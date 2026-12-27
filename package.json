@@ -6,10 +6,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "npm run build:sheets",
+    "build": "npm run build:sheets && npm run build:excel",
     "build:sheets": "node sheets/build.js",
+    "build:excel": "node excel/build.js",
     "test": "node --test \"test/**/*.test.js\"",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"core/**\" --test-coverage-include=\"functions/**\" --test-coverage-include=\"sheets/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info \"test/**/*.test.js\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"core/**\" --test-coverage-include=\"functions/**\" --test-coverage-include=\"sheets/**\" --test-coverage-include=\"excel/**\" --test-coverage-include=\"build/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info \"test/**/*.test.js\"",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

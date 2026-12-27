@@ -1,0 +1,273 @@
+// Copyright 2026 Isaac Brodsky
+// Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { after, before, test } from 'node:test';
+import vm from 'node:vm';
+import { buildExcel, normalizeBaseUrl } from '../excel/build.js';
+import { functions } from '../functions/index.js';
+
+// Tests the Excel add-in as it is built. Its script is loaded into a
+// JavaScript context that has only the language's own globals and a
+// stand-in for the `CustomFunctions` object that Excel provides, and the
+// functions it registers are called as Excel calls them: each argument a
+// range, which is an array of rows, and null for an optional argument
+// that is left out.
+//
+// This checks the add-in against how its documentation says Excel
+// behaves. It is not a test in Excel.
+
+const BASE_URL = 'https://example.com/h3';
+const CELL = '8928308280fffff';
+
+let outDir;
+let script;
+let metadata;
+let manifest;
+let context;
+/** The functions the script registered, by id. */
+const registered = new Map();
+
+class CustomFunctionsError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
+
+function read(file) {
+  return readFile(path.join(outDir, file), 'utf8');
+}
+
+/** Calls a function as Excel does, with single values as 1 by 1 ranges. */
+function excel(id, ...args) {
+  const ranges = args.map((arg) =>
+    arg === null || Array.isArray(arg) ? arg : [[arg]],
+  );
+  // Results come from another context, so they are copied to compare them.
+  return JSON.parse(JSON.stringify(registered.get(id)(...ranges)));
+}
+
+before(async () => {
+  outDir = await mkdtemp(path.join(tmpdir(), 'h3-excel-'));
+  await buildExcel(outDir, { baseUrl: BASE_URL });
+  script = await read('functions.js');
+  metadata = JSON.parse(await read('functions.json'));
+  manifest = await read('manifest.xml');
+  context = vm.createContext({
+    CustomFunctions: {
+      associate: (id, fn) => registered.set(id, fn),
+      Error: CustomFunctionsError,
+      ErrorCode: { invalidValue: '#VALUE!' },
+    },
+  });
+  vm.runInContext(script, context, { filename: 'functions.js' });
+});
+
+after(async () => {
+  await rm(outDir, { recursive: true });
+});
+
+test('the script loads in a host with no browser or Node globals', () => {
+  assert.equal(vm.runInContext('typeof H3Core.call', context), 'function');
+  for (const name of ['TextDecoder', 'setTimeout', 'window', 'process']) {
+    assert.equal(vm.runInContext(`typeof ${name}`, context), 'undefined');
+  }
+});
+
+test('the script uses no method newer than its target', () => {
+  const newer =
+    /\.(at|replaceAll|findLast|findLastIndex|toSorted|toReversed|toSpliced|with|hasOwn|matchAll|allSettled|any)\(/g;
+  assert.deepEqual(script.match(newer) ?? [], []);
+});
+
+test('every function is registered and described', () => {
+  const names = functions.map((def) => def.name);
+  assert.deepEqual([...registered.keys()], names);
+  assert.deepEqual(
+    metadata.functions.map((fn) => fn.id),
+    names,
+  );
+});
+
+test('the description of each function is as Excel requires', () => {
+  for (const fn of metadata.functions) {
+    // An id has letters, digits, underscores and periods, starts with a
+    // letter and has three characters or more. So does a name.
+    assert.match(fn.id, /^[A-Z][A-Z0-9_.]{2,}$/);
+    assert.equal(fn.name, fn.id);
+    // A name must not be a cell reference, such as AB12.
+    assert.doesNotMatch(fn.name, /^[A-Z]{1,3}[0-9]+$/);
+    assert.ok(fn.description.length > 0);
+    assert.match(
+      fn.helpUrl,
+      /^https:\/\/github\.com\/.+\/docs\/api\/.+\.md#h3_/,
+    );
+    assert.deepEqual(fn.result, { type: 'any', dimensionality: 'matrix' });
+  }
+});
+
+test('the parameters of each function are those of the table', () => {
+  for (const def of functions) {
+    const { parameters } = metadata.functions.find((fn) => fn.id === def.name);
+    assert.deepEqual(
+      parameters,
+      def.params.map((param) => ({
+        name: param.name,
+        description: param.description,
+        type: 'any',
+        dimensionality: 'matrix',
+        ...(param.optional ? { optional: true } : {}),
+      })),
+    );
+  }
+});
+
+test('the help for each function is a section of the reference', async () => {
+  for (const fn of metadata.functions) {
+    const [, page, anchor] = /\/blob\/main\/(docs\/api\/.+\.md)#(.+)$/.exec(
+      fn.helpUrl,
+    );
+    const text = await readFile(new URL(`../${page}`, import.meta.url), 'utf8');
+    assert.ok(
+      text.includes(`\n## ${anchor.toUpperCase()}\n`),
+      `${page} has no section ${anchor}`,
+    );
+  }
+});
+
+test('a formula with single values', () => {
+  assert.deepEqual(excel('LATLNG_TO_CELL', 37.7759, -122.418, 9), [[CELL]]);
+  assert.deepEqual(excel('IS_PENTAGON', CELL), [[false]]);
+  assert.match(excel('VERSION')[0][0], /^\d+\.\d+\.\d+/);
+});
+
+test('a formula with ranges', () => {
+  assert.deepEqual(
+    excel('LATLNG_TO_CELL', [[37.7759], [0]], [[-122.418], [0]], 9),
+    [[CELL], ['89754e64993ffff']],
+  );
+});
+
+test('a formula that fills cells', () => {
+  assert.equal(excel('GRID_DISK', CELL, 1).length, 7);
+  assert.deepEqual(excel('CELL_TO_LATLNG', CELL), [
+    [37.77670234943569, -122.41845932318311],
+  ]);
+  assert.deepEqual(excel('COMPACT_CELLS', excel('CELL_TO_CHILDREN', CELL)), [
+    [CELL],
+  ]);
+});
+
+test('an optional argument that is left out is null', () => {
+  assert.deepEqual(excel('CELL_TO_PARENT', CELL, null), [['8828308281fffff']]);
+  assert.deepEqual(excel('CELL_TO_PARENT', CELL, 3), [['832830fffffffff']]);
+  assert.deepEqual(
+    excel('CELL_AREA', CELL, null),
+    excel('CELL_AREA', CELL, 'km2'),
+  );
+  assert.deepEqual(excel('CONSTRUCT_CELL', 4, null), [['8009fffffffffff']]);
+});
+
+test('a blank cell gives a blank', () => {
+  assert.deepEqual(excel('CELL_TO_LAT', ''), [['']]);
+  assert.deepEqual(excel('CELL_TO_LAT', [[CELL], ['']]), [
+    [37.77670234943569],
+    [''],
+  ]);
+  assert.deepEqual(excel('GRID_DISK', '', 1), [['']]);
+});
+
+test('arguments that Excel adds after the parameters are left out', () => {
+  const invocation = { address: 'Sheet1!A1' };
+  const result = registered.get('IS_PENTAGON')([[CELL]], invocation);
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), [[false]]);
+});
+
+test('an error is a #VALUE! error with a message', () => {
+  assert.throws(
+    () => excel('CELL_TO_LAT', 5),
+    (error) => {
+      assert.ok(error instanceof CustomFunctionsError);
+      assert.equal(error.code, '#VALUE!');
+      assert.equal(
+        error.message,
+        'H3.CELL_TO_LAT: cell must be an H3 index as text, such as "8928308280fffff"',
+      );
+      return true;
+    },
+  );
+  assert.throws(() => excel('LATLNG_TO_CELL', 0, 0, 16), {
+    message:
+      'H3.LATLNG_TO_CELL: Resolution argument was outside of acceptable range',
+  });
+});
+
+test('the manifest points to the files at the base URL', () => {
+  for (const file of ['functions.js', 'functions.json', 'functions.html']) {
+    assert.ok(
+      manifest.includes(`DefaultValue="https://example.com/h3/${file}"`),
+    );
+  }
+  assert.ok(!manifest.includes('localhost'));
+  assert.ok(
+    manifest.includes(
+      '<bt:String id="Functions.Namespace" DefaultValue="H3" />',
+    ),
+  );
+  // The version of the package, with the fourth part Office versions have.
+  assert.match(manifest, /<Version>\d+\.\d+\.\d+\.0<\/Version>/);
+});
+
+test('the manifest is well-formed', () => {
+  const open = [];
+  const tags = manifest
+    .replace(/<\?xml[^>]*\?>/, '')
+    .matchAll(/<(\/?)([\w:]+)((?:\s+[\w:]+="[^"<]*")*)\s*(\/?)>/g);
+  let rest = manifest.replace(/<\?xml[^>]*\?>/, '');
+  for (const [tag, closing, name, , selfClosing] of tags) {
+    rest = rest.replace(tag, '');
+    if (closing) {
+      assert.equal(open.pop(), name, `</${name}> closes nothing`);
+    } else if (!selfClosing) {
+      open.push(name);
+    }
+  }
+  assert.deepEqual(open, []);
+  // Nothing is left but text, and none of it is a stray tag.
+  assert.doesNotMatch(rest, /[<>]/);
+});
+
+test('every resource the manifest names is defined', () => {
+  const used = [...manifest.matchAll(/resid="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(used.length > 0);
+  for (const id of used) {
+    assert.ok(manifest.includes(` id="${id}" `), `${id} is not defined`);
+  }
+});
+
+test('the page loads the Excel runtime and the script', async () => {
+  const page = await read('functions.html');
+  assert.match(page, /custom-functions-runtime\.js/);
+  assert.match(page, /src="functions\.js"/);
+});
+
+test('the base URL', () => {
+  assert.equal(normalizeBaseUrl('https://example.com'), 'https://example.com/');
+  assert.equal(
+    normalizeBaseUrl('https://example.com/a'),
+    'https://example.com/a/',
+  );
+  assert.equal(
+    normalizeBaseUrl('https://example.com/a/'),
+    'https://example.com/a/',
+  );
+  assert.throws(
+    () => normalizeBaseUrl('http://example.com/'),
+    /must be an https URL/,
+  );
+  assert.throws(() => normalizeBaseUrl('example'), /is not a URL/);
+});
