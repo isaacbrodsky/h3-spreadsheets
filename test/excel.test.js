@@ -121,6 +121,7 @@ test('the parameters of each function are those of the table', () => {
         type: 'any',
         dimensionality: 'matrix',
         ...(param.optional ? { optional: true } : {}),
+        ...(param.repeating ? { repeating: true } : {}),
       })),
     );
   }
@@ -169,7 +170,27 @@ test('an optional argument that is left out is null', () => {
     excel('CELL_AREA', CELL, null),
     excel('CELL_AREA', CELL, 'km2'),
   );
-  assert.deepEqual(excel('CONSTRUCT_CELL', 4, null), [['8009fffffffffff']]);
+});
+
+test('the arguments of a repeating parameter are one array of ranges', () => {
+  const construct = registered.get('CONSTRUCT_CELL');
+  const result = (...args) => JSON.parse(JSON.stringify(construct(...args)));
+  const { parameters } = metadata.functions.find(
+    (fn) => fn.id === 'CONSTRUCT_CELL',
+  );
+  assert.equal(parameters[1].repeating, true);
+  assert.deepEqual(result([[4]], []), [['8009fffffffffff']]);
+  assert.deepEqual(result([[4]], null), [['8009fffffffffff']]);
+  // =H3.CONSTRUCT_CELL(20, 0, 6, 0)
+  assert.deepEqual(result([[20]], [[[0]], [[6]], [[0]]]), [
+    ['832830fffffffff'],
+  ]);
+  // =H3.CONSTRUCT_CELL(20, 0, B1:C1)
+  assert.deepEqual(result([[20]], [[[0]], [[6, 0]]]), [['832830fffffffff']]);
+  // An argument that Excel adds after the parameters is still left out.
+  assert.deepEqual(result([[20]], [[[0]]], { address: 'Sheet1!A1' }), [
+    ['81283ffffffffff'],
+  ]);
 });
 
 test('a blank cell gives a blank', () => {
@@ -270,4 +291,13 @@ test('the base URL', () => {
     /must be an https URL/,
   );
   assert.throws(() => normalizeBaseUrl('example'), /is not a URL/);
+});
+
+test('the script carries the notices of what it includes', () => {
+  const header = script.slice(0, script.indexOf('*/'));
+  assert.match(header, /Includes h3-js \d+\.\d+\.\d+, copyright Uber/);
+  assert.match(
+    header,
+    /DGGRID Copyright \(c\) 2015 Southern Oregon University/,
+  );
 });

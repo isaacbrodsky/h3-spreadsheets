@@ -12,10 +12,16 @@ const START = `(function () {
    * gives null for an optional argument that is left out. The result goes
    * back as a range too: one cell for a single value. An error becomes
    * #VALUE! in the cell, with its message on the cell's error indicator.
+   *
+   * Excel gives the arguments of a repeating parameter as one array, with
+   * a range for each. They are passed on as arguments of their own.
    */
-  function formula(name, parameters) {
+  function formula(name, parameters, repeating) {
     return function () {
       var args = Array.prototype.slice.call(arguments, 0, parameters);
+      if (repeating) {
+        args = args.concat(args.pop() || []);
+      }
       var result;
       try {
         result = H3Core.call(name, args);
@@ -34,7 +40,8 @@ const END = '})();';
 
 function association(def) {
   const id = JSON.stringify(def.name);
-  return `  CustomFunctions.associate(${id}, formula(${id}, ${def.params.length}));`;
+  const repeating = def.params.some((param) => param.repeating);
+  return `  CustomFunctions.associate(${id}, formula(${id}, ${def.params.length}, ${repeating}));`;
 }
 
 export function associations(functions) {

@@ -27,6 +27,8 @@ function parameter(param) {
     type: 'any',
     dimensionality: 'matrix',
     ...(param.optional ? { optional: true } : {}),
+    // Excel then takes any number of arguments for it, each a range.
+    ...(param.repeating ? { repeating: true } : {}),
   };
 }
 
