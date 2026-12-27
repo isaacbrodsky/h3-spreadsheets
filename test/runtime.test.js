@@ -101,6 +101,13 @@ test('an omitted required argument is an error', () => {
 
 test('too many arguments is an error', () => {
   fails('T_ADD: takes at most 3 arguments, but was given 4', 'ADD', 1, 2, 3, 4);
+  fails('T_FAIL: takes at most 0 arguments, but was given 1', 'FAIL', 1);
+  fails(
+    'T_COUNT_TO: takes at most 1 argument, but was given 2',
+    'COUNT_TO',
+    1,
+    2,
+  );
 });
 
 test('an argument of the wrong type is an error', () => {

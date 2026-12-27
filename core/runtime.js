@@ -179,8 +179,9 @@ export function createRuntime(h3, functions, options = {}) {
 
   function run(def, args) {
     if (args.length > def.params.length) {
+      const most = def.params.length;
       throw new H3FunctionError(
-        `takes at most ${def.params.length} arguments, but was given ${args.length}`,
+        `takes at most ${most} argument${most === 1 ? '' : 's'}, but was given ${args.length}`,
       );
     }
     const usesSets =
