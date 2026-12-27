@@ -8,11 +8,9 @@
 
 You should see `8928308280fffff` as the result.
 
-This project is in development. The package for Google Sheets is built, with a first few functions. The package for Excel is not built yet.
-
 # Google Sheets
 
-1. Download `Code.js` from the [latest release](https://github.com/isaacbrodsky/h3-spreadsheets/releases), or build it as described under [Development](#development).
+1. Download `Code.js` from the [latest release](https://github.com/isaacbrodsky/h3-spreadsheets/releases), or build it as described in [DEVELOPMENT.md](DEVELOPMENT.md).
 2. In your spreadsheet, open Extensions > Apps Script.
 3. Paste the contents of `Code.js` into a script file, replacing what is there, and save.
 4. Back in the spreadsheet, enter a formula such as the one above.
