@@ -114,6 +114,31 @@ Each function is described in the [vertex reference](docs/api/vertexes.md), with
 | `H3_VERTEX_TO_LATLNG_GEOJSON(vertex)`                  | The position of a vertex as a GeoJSON `Point`                        |
 | `H3_IS_VALID_VERTEX(value)`                            | `TRUE` if the value is a valid vertex                                |
 
+## Measurement
+
+Each function is described in the [measurement reference](docs/api/measurement.md), with examples. A unit is `"km"`, `"m"` or `"rads"` for a length, and `"km2"`, `"m2"` or `"rads2"` for an area. Without one, the result is in kilometers.
+
+| Function                                                   | Returns                                              |
+| ---------------------------------------------------------- | ---------------------------------------------------- |
+| `H3_CELL_AREA(cell, [unit])`                               | The area of a cell                                   |
+| `H3_EDGE_LENGTH(edge, [unit])`                             | The length of a directed edge                        |
+| `H3_GREAT_CIRCLE_DISTANCE(lat1, lng1, lat2, lng2, [unit])` | The distance between two points                      |
+| `H3_GET_HEXAGON_AREA_AVG(res, [unit])`                     | The average area of a hexagon at a resolution        |
+| `H3_GET_HEXAGON_EDGE_LENGTH_AVG(res, [unit])`              | The average length of a hexagon edge at a resolution |
+
+## Miscellaneous
+
+Each function is described in the [miscellaneous reference](docs/api/miscellaneous.md), with examples.
+
+| Function                   | Returns                                                      |
+| -------------------------- | ------------------------------------------------------------ |
+| `H3_GET_NUM_CELLS(res)`    | The number of cells at a resolution                          |
+| `H3_GET_RES0_CELLS()`      | Each of the 122 cells at resolution 0, in the cells below    |
+| `H3_GET_PENTAGONS(res)`    | Each of the 12 pentagons at a resolution, in the cells below |
+| `H3_DEGS_TO_RADS(degrees)` | An angle in radians                                          |
+| `H3_RADS_TO_DEGS(radians)` | An angle in degrees                                          |
+| `H3_VERSION()`             | The version of these functions                               |
+
 # Conventions
 
 - Latitude and longitude are in degrees, both as arguments and as results.

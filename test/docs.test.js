@@ -18,11 +18,12 @@ import { call } from './helpers.js';
 // line that starts with `=` is a formula, and the lines after it are the
 // result it must give, a line for each row with ` | ` between cells. A
 // result line that starts with `Error: ` is the message the formula must
-// fail with.
+// fail with. A last line of `...` stands for more rows that are not shown.
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const docsDir = path.join(root, 'docs/api');
 const PREFIX = 'H3_';
+const MORE_ROWS = '...';
 
 function signature(def) {
   const params = def.params.map((param) =>
@@ -83,8 +84,15 @@ function checkExample({ formula, expected }) {
       { message: expected[0].slice('Error: '.length) },
       formula,
     );
+    return;
+  }
+  const actual = showResult(runFormula(formula));
+  if (expected.at(-1) === MORE_ROWS) {
+    const shown = expected.slice(0, -1);
+    assert.ok(actual.length > shown.length, `${formula} has no more rows`);
+    assert.deepEqual(actual.slice(0, shown.length), shown, formula);
   } else {
-    assert.deepEqual(showResult(runFormula(formula)), expected, formula);
+    assert.deepEqual(actual, expected, formula);
   }
 }
 

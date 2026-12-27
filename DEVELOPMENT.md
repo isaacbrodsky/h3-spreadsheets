@@ -10,7 +10,7 @@ npm run build
 
 `npm run build` writes the Google Sheets script to `dist/sheets`: `Code.js`, which is h3-js and the core library in one bundle followed by a function for each formula, and the `appsscript.json` manifest. The tests load that built file into a JavaScript context without the globals of a browser or of Node, as Apps Script is.
 
-Each run of the test workflow has the built script as an artifact, `h3-sheets`. Publishing a release attaches it to the release, as a zip file and as `Code.js` alone. The release's tag must be `v` followed by the version in `package.json`.
+Each run of the test workflow has the built script as an artifact, `h3-sheets`. Publishing a release attaches it to the release, as a zip file and as `Code.js` alone. The release's tag must be `v` followed by the version in `package.json`. `H3_VERSION()` returns that version, and its example in [docs/api/miscellaneous.md](docs/api/miscellaneous.md) shows it, so change the example along with `package.json`. The tests fail until the two agree.
 
 `npm run coverage` runs the tests with a coverage report, and writes the coverage data to `lcov.info`. The test workflow shows the report on the summary page of each run and uploads `lcov.info` as the `coverage` artifact. It also uploads to [Codecov](https://codecov.io/) if the repository has a `CODECOV_TOKEN` secret.
 
@@ -22,7 +22,7 @@ The functions are defined in [functions](functions), one file for each part of t
 
 Each function has a section in the reference under [docs/api](docs/api), on the page for its part of the H3 API. The tests check that every function in the table has one, that its signature there matches its parameters, and that it has an example. They also run the examples.
 
-An example is a code block marked `formula`. A line that starts with `=` is a formula, and the lines after it are the result it gives: a line for each row, with `|` between the cells of a row. A result that starts with `Error: ` is the message the formula fails with.
+An example is a code block marked `formula`. A line that starts with `=` is a formula, and the lines after it are the result it gives: a line for each row, with `|` between the cells of a row. A result that starts with `Error: ` is the message the formula fails with. A last line of `...` stands for more rows that are not shown.
 
 ````
 ```formula
