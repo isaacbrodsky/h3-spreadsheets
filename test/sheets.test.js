@@ -167,3 +167,13 @@ test('the script passes on every argument of a repeating parameter', () => {
     '832830fffffffff',
   );
 });
+
+test('the script carries the notices of what it includes', () => {
+  const header = code.slice(0, code.indexOf('*/'));
+  assert.match(header, /Includes h3-js \d+\.\d+\.\d+, copyright Uber/);
+  assert.match(header, /Apache License, Version 2\.0/);
+  assert.match(
+    header,
+    /DGGRID Copyright \(c\) 2015 Southern Oregon University/,
+  );
+});
