@@ -108,11 +108,11 @@ An angle in radians, converted to degrees.
 H3_VERSION()
 ```
 
-The version of these spreadsheet functions.
+The version of the H3 library that these functions are built on.
 
-- Returns text, such as `1.2.3`. It is the version of this project, not of the H3 library it is built on.
+- Returns text, such as `4.5.0`.
 
 ```formula
 =H3_VERSION()
-0.1.0
+4.5.0
 ```

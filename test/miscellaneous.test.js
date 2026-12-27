@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { H3_VERSION } from '../functions/miscellaneous.js';
 import { assertFails, call, column } from './helpers.js';
 
 const RES_DOMAIN = 'Resolution argument was outside of acceptable range';
@@ -77,10 +78,12 @@ test('DEGS_TO_RADS and RADS_TO_DEGS', () => {
   assertFails('H3_RADS_TO_DEGS: radians must be a number', 'RADS_TO_DEGS', 'x');
 });
 
-test('VERSION is the version of the package', () => {
-  const { version } = JSON.parse(
-    readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
-  );
+test('VERSION is the version of H3 that h3-js is built from', () => {
+  const version = readFileSync(
+    new URL('../node_modules/h3-js/H3_VERSION', import.meta.url),
+    'utf8',
+  ).trim();
   assert.equal(call('VERSION'), version);
-  assert.match(call('VERSION'), /^\d+\.\d+\.\d+/);
+  assert.equal(H3_VERSION, version);
+  assert.match(version, /^\d+\.\d+\.\d+$/);
 });
