@@ -10,7 +10,7 @@ npm run build
 
 `npm run build` writes the Google Sheets script to `dist/sheets`: `Code.js`, which is h3-js and the core library in one bundle followed by a function for each formula, and the `appsscript.json` manifest. The tests load that built file into a JavaScript context without the globals of a browser or of Node, as Apps Script is.
 
-Each run of the test workflow has the built script as an artifact, `h3-sheets`. Publishing a release attaches it to the release, as a zip file and as `Code.js` alone. The release's tag must be `v` followed by the version in `package.json`. `H3_VERSION()` returns that version, and its example in [docs/api/miscellaneous.md](docs/api/miscellaneous.md) shows it, so change the example along with `package.json`. The tests fail until the two agree.
+Each run of the test workflow has the built script as an artifact, `h3-sheets`. Publishing a release attaches it to the release, as a zip file and as `Code.js` alone. The release's tag must be `v` followed by the version in `package.json`.
 
 `npm run coverage` runs the tests with a coverage report, and writes the coverage data to `lcov.info`. The test workflow shows the report on the summary page of each run and uploads `lcov.info` as the `coverage` artifact. It also uploads to [Codecov](https://codecov.io/) if the repository has a `CODECOV_TOKEN` secret.
 
@@ -32,3 +32,7 @@ An example is a code block marked `formula`. A line that starts with `=` is a fo
 ````
 
 In an example, a range is written as an array, with commas between the cells of a row and semicolons between rows, such as `{37.7759; 0}` for a column of two cells.
+
+# Updating h3-js
+
+`H3_VERSION()` returns the version of the H3 library that h3-js is built from. h3-js does not export it, so it is a constant in [functions/miscellaneous.js](functions/miscellaneous.js), and its example in [docs/api/miscellaneous.md](docs/api/miscellaneous.md) shows it. Change both when the version of h3-js in `package.json` changes. The tests compare them with the `H3_VERSION` file of the h3-js package, and fail until they agree.
