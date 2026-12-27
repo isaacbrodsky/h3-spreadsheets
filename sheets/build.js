@@ -53,6 +53,8 @@ export async function buildSheets(outDir) {
     ` * Includes h3-js ${h3js.version}, copyright Uber Technologies, Inc.`,
     ' * Licensed under the Apache License, Version 2.0:',
     ' * https://www.apache.org/licenses/LICENSE-2.0',
+    ' *',
+    ' * DGGRID Copyright (c) 2015 Southern Oregon University',
     ' */',
   ].join('\n');
   const code = [header, await bundle(), wrappers(functions)].join('\n\n');

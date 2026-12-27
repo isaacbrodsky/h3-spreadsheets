@@ -25,9 +25,10 @@ const docsDir = path.join(root, 'docs/api');
 const PREFIX = 'H3_';
 
 function signature(def) {
-  const params = def.params.map((param) =>
-    param.optional ? `[${param.name}]` : param.name,
-  );
+  const params = def.params.map((param) => {
+    const name = param.repeating ? `${param.name}, ...` : param.name;
+    return param.optional ? `[${name}]` : name;
+  });
   return `${PREFIX}${def.name}(${params.join(', ')})`;
 }
 
