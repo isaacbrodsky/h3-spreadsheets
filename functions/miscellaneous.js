@@ -1,7 +1,10 @@
 // Copyright 2026 Isaac Brodsky
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-import packageJson from '../package.json' with { type: 'json' };
+// The version of the H3 library that h3-js is built from, which h3-js
+// records in its H3_VERSION file but does not export. A test checks this
+// against that file, so it has to change when h3-js is updated.
+export const H3_VERSION = '4.5.0';
 
 const RES = { name: 'res', type: 'res', description: 'Resolution, 0 to 15.' };
 
@@ -53,9 +56,9 @@ export const miscellaneous = [
   {
     name: 'VERSION',
     group: 'miscellaneous',
-    description: 'The version of these H3 functions.',
+    description: 'The version of the H3 library.',
     params: [],
-    returns: { shape: 'value', description: 'The version, such as 1.2.3.' },
-    impl: () => packageJson.version,
+    returns: { shape: 'value', description: 'The version, such as 4.5.0.' },
+    impl: () => H3_VERSION,
   },
 ];
