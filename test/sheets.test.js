@@ -142,3 +142,28 @@ test('a formula function has the help that Sheets shows', () => {
     ].join('\n'),
   );
 });
+
+test('a repeating parameter is shown as any number of arguments', () => {
+  const source = wrapper({
+    name: 'EXAMPLE',
+    description: 'An example.',
+    params: [
+      {
+        name: 'digit',
+        type: 'ints',
+        description: 'A digit.',
+        optional: true,
+        repeating: true,
+      },
+    ],
+    returns: { shape: 'value', description: 'A result.' },
+  });
+  assert.match(source, /^ \* @param \{\.\.\.number\} \[digit\] A digit\.$/m);
+});
+
+test('the script passes on every argument of a repeating parameter', () => {
+  assert.equal(
+    evaluate('H3_CONSTRUCT_CELL(20, 0, [[6, 0]])'),
+    '832830fffffffff',
+  );
+});
