@@ -11,7 +11,8 @@ const AREA = ['km2', 'm2', 'rads2'];
 /** The list of units in a message: "km", "m" or "rads". */
 function listOf(units) {
   const quoted = units.map((unit) => `"${unit}"`);
-  return `${quoted.slice(0, -1).join(', ')} or ${quoted.at(-1)}`;
+  const last = quoted.pop();
+  return `${quoted.join(', ')} or ${last}`;
 }
 
 /** The unit to give h3-js, from the unit argument and the units allowed. */
