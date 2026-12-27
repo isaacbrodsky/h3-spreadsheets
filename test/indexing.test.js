@@ -66,3 +66,67 @@ test('CELL_TO_LAT errors', () => {
     'not a cell',
   );
 });
+
+const PENTAGON = '8009fffffffffff';
+
+test('CELL_TO_LATLNG', () => {
+  assert.deepEqual(call('CELL_TO_LATLNG', CELL), [
+    [37.77670234943569, -122.41845932318311],
+  ]);
+  assert.equal(call('CELL_TO_LATLNG', ''), '');
+  assertFails(
+    'H3_CELL_TO_LATLNG: cell must be a single value, not a range',
+    'CELL_TO_LATLNG',
+    column(CELL, CELL),
+  );
+});
+
+test('CELL_TO_LATLNG_WKT and CELL_TO_LATLNG_GEOJSON', () => {
+  assert.equal(
+    call('CELL_TO_LATLNG_WKT', CELL),
+    'POINT(-122.418459323183 37.7767023494357)',
+  );
+  assert.equal(
+    call('CELL_TO_LATLNG_GEOJSON', CELL),
+    '{"type":"Point","coordinates":[-122.418459323183,37.7767023494357]}',
+  );
+  assert.deepEqual(JSON.parse(call('CELL_TO_LATLNG_GEOJSON', CELL)), {
+    type: 'Point',
+    coordinates: [-122.418459323183, 37.7767023494357],
+  });
+  assert.deepEqual(
+    call('CELL_TO_LATLNG_WKT', column(CELL, '')),
+    column('POINT(-122.418459323183 37.7767023494357)', ''),
+  );
+});
+
+test('CELL_TO_BOUNDARY', () => {
+  const boundary = call('CELL_TO_BOUNDARY', CELL);
+  assert.equal(boundary.length, 6);
+  assert.deepEqual(boundary[0], [37.775197782893386, -122.41719971841658]);
+  assert.equal(call('CELL_TO_BOUNDARY', PENTAGON).length, 5);
+  // A pentagon whose edges cross the edges of the icosahedron.
+  assert.equal(call('CELL_TO_BOUNDARY', '81083ffffffffff').length, 10);
+  assert.equal(call('CELL_TO_BOUNDARY', ''), '');
+});
+
+test('CELL_TO_BOUNDARY_WKT', () => {
+  assert.equal(
+    call('CELL_TO_BOUNDARY_WKT', CELL),
+    'POLYGON((-122.417199718417 37.7751977828934,-122.416128357793 37.7768804484023,-122.417387976176 37.7783850049309,-122.419718954148 37.7782068726224,-122.420790245419 37.7765242069932,-122.419530628073 37.7750196737926,-122.417199718417 37.7751977828934))',
+  );
+});
+
+test('CELL_TO_BOUNDARY_GEOJSON', () => {
+  assert.equal(
+    call('CELL_TO_BOUNDARY_GEOJSON', CELL),
+    '{"type":"Polygon","coordinates":[[[-122.417199718417,37.7751977828934],[-122.416128357793,37.7768804484023],[-122.417387976176,37.7783850049309],[-122.419718954148,37.7782068726224],[-122.420790245419,37.7765242069932],[-122.419530628073,37.7750196737926],[-122.417199718417,37.7751977828934]]]}',
+  );
+  // The ring is closed: the first point is repeated at the end.
+  const ring = (cell) =>
+    JSON.parse(call('CELL_TO_BOUNDARY_GEOJSON', cell)).coordinates[0];
+  assert.equal(ring(CELL).length, 7);
+  assert.deepEqual(ring(CELL)[0], ring(CELL)[6]);
+  assert.equal(ring(PENTAGON).length, 6);
+  assert.equal(ring('81083ffffffffff').length, 11);
+});

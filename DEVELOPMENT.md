@@ -17,3 +17,18 @@ Each run of the test workflow has the built script as an artifact, `h3-sheets`. 
 The functions are defined in [functions](functions), one file for each part of the H3 API. Each definition has the function's name, parameters and help text along with its implementation, so that the same table can drive both spreadsheets. [sheets](sheets) generates the Google Sheets script from it. [core](core) checks and converts arguments, applies a function to ranges, and reports errors.
 
 `npm run format` formats the source with [Prettier](https://prettier.io/).
+
+# Documentation
+
+Each function has a section in the reference under [docs/api](docs/api), on the page for its part of the H3 API. The tests check that every function in the table has one, that its signature there matches its parameters, and that it has an example. They also run the examples.
+
+An example is a code block marked `formula`. A line that starts with `=` is a formula, and the lines after it are the result it gives: a line for each row, with `|` between the cells of a row. A result that starts with `Error: ` is the message the formula fails with.
+
+````
+```formula
+=H3_LATLNG_TO_CELL(37.7759, -122.418, 9)
+8928308280fffff
+```
+````
+
+In an example, a range is written as an array, with commas between the cells of a row and semicolons between rows, such as `{37.7759; 0}` for a column of two cells.

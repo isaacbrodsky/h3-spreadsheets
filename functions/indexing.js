@@ -1,6 +1,13 @@
 // Copyright 2026 Isaac Brodsky
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
+import {
+  pointGeoJson,
+  pointWkt,
+  polygonGeoJson,
+  polygonWkt,
+} from './geometry.js';
+
 const CELL = {
   name: 'cell',
   type: 'index',
@@ -35,5 +42,59 @@ export const indexing = [
     params: [CELL],
     returns: { shape: 'value', description: 'Longitude in degrees.' },
     impl: (h3, cell) => h3.cellToLatLng(cell)[1],
+  },
+  {
+    name: 'CELL_TO_LATLNG',
+    group: 'indexing',
+    description: 'The center of a cell, as a latitude and a longitude.',
+    params: [CELL],
+    returns: {
+      shape: 'table',
+      description: 'Latitude and longitude in degrees, in two cells.',
+    },
+    impl: (h3, cell) => [h3.cellToLatLng(cell)],
+  },
+  {
+    name: 'CELL_TO_LATLNG_WKT',
+    group: 'indexing',
+    description: 'The center of a cell, as a WKT point.',
+    params: [CELL],
+    returns: { shape: 'value', description: 'A WKT POINT.' },
+    impl: (h3, cell) => pointWkt(h3.cellToLatLng(cell)),
+  },
+  {
+    name: 'CELL_TO_LATLNG_GEOJSON',
+    group: 'indexing',
+    description: 'The center of a cell, as a GeoJSON point.',
+    params: [CELL],
+    returns: { shape: 'value', description: 'A GeoJSON Point.' },
+    impl: (h3, cell) => pointGeoJson(h3.cellToLatLng(cell)),
+  },
+  {
+    name: 'CELL_TO_BOUNDARY',
+    group: 'indexing',
+    description: 'The corners of a cell.',
+    params: [CELL],
+    returns: {
+      shape: 'table',
+      description: 'A row for each corner, with its latitude and longitude.',
+    },
+    impl: (h3, cell) => h3.cellToBoundary(cell),
+  },
+  {
+    name: 'CELL_TO_BOUNDARY_WKT',
+    group: 'indexing',
+    description: 'The outline of a cell, as a WKT polygon.',
+    params: [CELL],
+    returns: { shape: 'value', description: 'A WKT POLYGON.' },
+    impl: (h3, cell) => polygonWkt([h3.cellToBoundary(cell)]),
+  },
+  {
+    name: 'CELL_TO_BOUNDARY_GEOJSON',
+    group: 'indexing',
+    description: 'The outline of a cell, as a GeoJSON polygon.',
+    params: [CELL],
+    returns: { shape: 'value', description: 'A GeoJSON Polygon.' },
+    impl: (h3, cell) => polygonGeoJson([h3.cellToBoundary(cell)]),
   },
 ];

@@ -19,13 +19,30 @@ The functions are then available in that spreadsheet, and in copies made of it. 
 
 # Functions
 
-Names follow the [H3 API](https://h3geo.org/docs/api/indexing), in upper case with underscores and an `H3_` prefix.
+Names follow the [H3 API](https://h3geo.org/docs/api/indexing), in upper case with underscores and an `H3_` prefix. `cell` arguments are H3 cells.
 
-| Function                                       | Returns                                                      |
-| ---------------------------------------------- | ------------------------------------------------------------ |
-| `H3_LATLNG_TO_CELL(lat, lng, res)`             | The cell containing a point                                  |
-| `H3_CELL_TO_LAT(cell)`, `H3_CELL_TO_LNG(cell)` | The center of a cell                                         |
-| `H3_GRID_DISK(origin, k)`                      | Each cell within `k` cells of the origin, in the cells below |
+## Indexing
+
+Each function is described in the [indexing reference](docs/api/indexing.md), with examples.
+
+| Function                                       | Returns                                                               |
+| ---------------------------------------------- | --------------------------------------------------------------------- |
+| `H3_LATLNG_TO_CELL(lat, lng, res)`             | The cell containing a point                                           |
+| `H3_CELL_TO_LAT(cell)`, `H3_CELL_TO_LNG(cell)` | The center of a cell                                                  |
+| `H3_CELL_TO_LATLNG(cell)`                      | The center of a cell, as a latitude and a longitude in two cells      |
+| `H3_CELL_TO_LATLNG_WKT(cell)`                  | The center of a cell as a WKT `POINT`                                 |
+| `H3_CELL_TO_LATLNG_GEOJSON(cell)`              | The center of a cell as a GeoJSON `Point`                             |
+| `H3_CELL_TO_BOUNDARY(cell)`                    | The corners of a cell, a row for each with its latitude and longitude |
+| `H3_CELL_TO_BOUNDARY_WKT(cell)`                | The outline of a cell as a WKT `POLYGON`                              |
+| `H3_CELL_TO_BOUNDARY_GEOJSON(cell)`            | The outline of a cell as a GeoJSON `Polygon`                          |
+
+## Traversal
+
+Each function is described in the [traversal reference](docs/api/traversal.md), with examples.
+
+| Function                  | Returns                                                      |
+| ------------------------- | ------------------------------------------------------------ |
+| `H3_GRID_DISK(origin, k)` | Each cell within `k` cells of the origin, in the cells below |
 
 # Conventions
 
@@ -34,6 +51,7 @@ Names follow the [H3 API](https://h3geo.org/docs/api/indexing), in upper case wi
 - A function returns a blank if any of its required arguments is a blank cell.
 - A function that returns one value can be given ranges in place of single values. It then returns one result for each cell of the range, which is much faster than a formula in every row. Ranges given to one call must be the same size.
 - A function that returns several values, such as `H3_GRID_DISK`, fills the cells below it.
+- Text results are WKT or GeoJSON, with the longitude first and coordinates to 15 significant digits.
 - A result of more than 100,000 rows, or text longer than 32,767 characters, is an error.
 
 # Development
