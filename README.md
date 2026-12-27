@@ -56,3 +56,11 @@ Each run of the test workflow has the built script as an artifact, `h3-sheets`. 
 The functions are defined in [functions](functions), one file for each part of the H3 API. Each definition has the function's name, parameters and help text along with its implementation, so that the same table can drive both spreadsheets. [sheets](sheets) generates the Google Sheets script from it. [core](core) checks and converts arguments, applies a function to ranges, and reports errors.
 
 `npm run format` formats the source with [Prettier](https://prettier.io/).
+
+# License
+
+Copyright (c) 2026 Isaac Brodsky
+
+The h3-js library is licensed under the [Apache 2.0 License](https://github.com/uber/h3-js/blob/master/LICENSE).
+
+DGGRID Copyright (c) 2015 Southern Oregon University
