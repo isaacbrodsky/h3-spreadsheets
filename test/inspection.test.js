@@ -56,10 +56,22 @@ test('GET_INDEX_DIGIT', () => {
 test('CONSTRUCT_CELL', () => {
   assert.equal(call('CONSTRUCT_CELL', 4), PENTAGON);
   assert.equal(call('CONSTRUCT_CELL', 4, ''), PENTAGON);
+  assert.equal(call('CONSTRUCT_CELL', 20, 0), '81283ffffffffff');
+  // The digits can each be an argument, as the arguments of SUM are.
+  assert.equal(call('CONSTRUCT_CELL', 20, 0, 6, 0), '832830fffffffff');
+  // Or a range, across or down.
   assert.equal(call('CONSTRUCT_CELL', 20, [[0, 6, 0]]), '832830fffffffff');
   assert.equal(call('CONSTRUCT_CELL', 20, column(0, 6, 0)), '832830fffffffff');
-  assert.equal(call('CONSTRUCT_CELL', 20, 0), '81283ffffffffff');
+  // Or both.
+  assert.equal(call('CONSTRUCT_CELL', 20, 0, [[6, 0]]), '832830fffffffff');
+  assert.equal(call('CONSTRUCT_CELL', 20, [[0, 6]], 0), '832830fffffffff');
+  // Blank cells are left out.
+  assert.equal(
+    call('CONSTRUCT_CELL', 20, 0, '', [[6, '', 0]]),
+    '832830fffffffff',
+  );
   assert.equal(call('CONSTRUCT_CELL', ''), '');
+  assert.equal(call('CONSTRUCT_CELL', '', 0, 6, 0), '');
 });
 
 test('CONSTRUCT_CELL from the digits of a cell', () => {
@@ -68,6 +80,7 @@ test('CONSTRUCT_CELL from the digits of a cell', () => {
   );
   const baseCell = call('GET_BASE_CELL_NUMBER', CELL);
   assert.equal(call('CONSTRUCT_CELL', baseCell, [digits]), CELL);
+  assert.equal(call('CONSTRUCT_CELL', baseCell, ...digits), CELL);
 });
 
 test('CONSTRUCT_CELL errors', () => {
@@ -97,10 +110,29 @@ test('CONSTRUCT_CELL errors', () => {
     [Array(16).fill(1)],
   );
   assertFails(
-    'H3_CONSTRUCT_CELL: digits must be a whole number',
+    'H3_CONSTRUCT_CELL: digit must be a whole number',
     'CONSTRUCT_CELL',
     0,
     [[1, 'x']],
+  );
+  assertFails(
+    'H3_CONSTRUCT_CELL: digit must be a whole number',
+    'CONSTRUCT_CELL',
+    0,
+    1,
+    2.5,
+  );
+  assertFails(
+    'H3_CONSTRUCT_CELL: Child indexing digits invalid',
+    'CONSTRUCT_CELL',
+    0,
+    ...Array(16).fill(1),
+  );
+  assertFails(
+    'H3_CONSTRUCT_CELL: base_cell must be a single value, not a range',
+    'CONSTRUCT_CELL',
+    [[0, 1]],
+    1,
   );
 });
 

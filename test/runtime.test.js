@@ -76,6 +76,15 @@ const functions = [
     impl: (h3, numbers) => numbers.reduce((a, b) => a + b, 0),
   },
   {
+    name: 'JOIN',
+    params: [
+      { name: 'separator', type: 'text' },
+      { name: 'number', type: 'ints', optional: true, repeating: true },
+    ],
+    returns: { shape: 'value' },
+    impl: (h3, separator, numbers) => numbers.join(separator),
+  },
+  {
     name: 'FAIL',
     params: [],
     returns: { shape: 'value' },
@@ -281,4 +290,36 @@ test('a set of whole numbers', () => {
 test('an optional set that is left out is empty', () => {
   assert.equal(call('SUM'), 0);
   assert.equal(call('SUM', ''), 0);
+});
+
+test('a repeating parameter takes every argument from its place on', () => {
+  assert.equal(call('JOIN', '-'), '');
+  assert.equal(call('JOIN', '-', 1), '1');
+  assert.equal(call('JOIN', '-', 1, 2, 3), '1-2-3');
+  assert.equal(call('JOIN', '-', [[1, 2, 3]]), '1-2-3');
+  assert.equal(call('JOIN', '-', 1, [[2], [3]], 4), '1-2-3-4');
+  // A range is read row by row.
+  assert.equal(
+    call(
+      'JOIN',
+      '-',
+      [
+        [1, 2],
+        [3, 4],
+      ],
+      5,
+    ),
+    '1-2-3-4-5',
+  );
+});
+
+test('a repeating parameter leaves out blanks and checks each value', () => {
+  assert.equal(call('JOIN', '-', 1, '', [[2, '', 3]], null), '1-2-3');
+  fails('T_JOIN: number must be a whole number', 'JOIN', '-', 1, 'x');
+  fails('T_JOIN: number must be a whole number', 'JOIN', '-', 1, [[2, 1.5]]);
+  // The other arguments are still single values.
+  fails('T_JOIN: separator must be a single value, not a range', 'JOIN', [
+    ['-', '+'],
+  ]);
+  assert.equal(call('JOIN', '', 1, 2), '');
 });

@@ -43,6 +43,9 @@ function messageOf(error) {
  * `call(name, args)` takes the arguments as the spreadsheet gives them: a
  * value for a single cell, or an array of rows for a range. An omitted
  * argument is `undefined`.
+ *
+ * The last parameter of a function can be `repeating`, if its type is a set.
+ * The set is then every argument from that place on, each a value or a range.
  */
 export function createRuntime(h3, functions, options = {}) {
   const prefix = options.prefix ?? 'H3_';
@@ -170,7 +173,11 @@ export function createRuntime(h3, functions, options = {}) {
           throw new H3FunctionError(`${param.name} is required`);
         }
         const item = { ...param, type: SET_TYPES[param.type] };
-        return (isRange(arg) ? arg.flat() : [arg])
+        // A repeating parameter takes each of the arguments from its place
+        // on, as the arguments of SUM are taken.
+        const given = param.repeating ? args.slice(i) : [arg];
+        return given
+          .flatMap((each) => (isRange(each) ? each.flat() : [each]))
           .filter((value) => !isBlank(value))
           .map((value) => convert(item, value));
       }
@@ -186,7 +193,8 @@ export function createRuntime(h3, functions, options = {}) {
   }
 
   function run(def, args) {
-    if (args.length > def.params.length) {
+    const last = def.params[def.params.length - 1];
+    if (args.length > def.params.length && !(last && last.repeating)) {
       const most = def.params.length;
       const takes =
         most === 0
