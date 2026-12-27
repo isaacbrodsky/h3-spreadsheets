@@ -83,6 +83,37 @@ Each function is described in the [traversal reference](docs/api/traversal.md), 
 | `H3_CELL_TO_LOCAL_I(origin, cell)`, `H3_CELL_TO_LOCAL_J(origin, cell)` | One coordinate of a cell relative to an origin                                 |
 | `H3_LOCAL_IJ_TO_CELL(origin, i, j)`                                    | The cell at I and J coordinates relative to an origin                          |
 
+## Directed edges
+
+Each function is described in the [directed edge reference](docs/api/directed-edges.md), with examples.
+
+| Function                                         | Returns                                                                                   |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `H3_CELLS_TO_DIRECTED_EDGE(origin, destination)` | The directed edge from a cell to a neighbor                                               |
+| `H3_IS_VALID_DIRECTED_EDGE(value)`               | `TRUE` if the value is a valid directed edge                                              |
+| `H3_GET_DIRECTED_EDGE_ORIGIN(edge)`              | The cell a directed edge is from                                                          |
+| `H3_GET_DIRECTED_EDGE_DESTINATION(edge)`         | The cell a directed edge is to                                                            |
+| `H3_REVERSE_DIRECTED_EDGE(edge)`                 | The directed edge between the same cells the other way                                    |
+| `H3_DIRECTED_EDGE_TO_CELLS(edge)`                | The origin and the destination of a directed edge, in two cells                           |
+| `H3_ORIGIN_TO_DIRECTED_EDGES(origin)`            | Each directed edge from a cell, in the cells below                                        |
+| `H3_DIRECTED_EDGE_TO_BOUNDARY(edge)`             | The points of the line of a directed edge, a row for each with its latitude and longitude |
+| `H3_DIRECTED_EDGE_TO_BOUNDARY_WKT(edge)`         | The line of a directed edge as a WKT `LINESTRING`                                         |
+| `H3_DIRECTED_EDGE_TO_BOUNDARY_GEOJSON(edge)`     | The line of a directed edge as a GeoJSON `LineString`                                     |
+
+## Vertexes
+
+Each function is described in the [vertex reference](docs/api/vertexes.md), with examples.
+
+| Function                                               | Returns                                                              |
+| ------------------------------------------------------ | -------------------------------------------------------------------- |
+| `H3_CELL_TO_VERTEX(cell, vertex_num)`                  | One vertex of a cell                                                 |
+| `H3_CELL_TO_VERTEXES(cell)`                            | Each vertex of a cell, in the cells below                            |
+| `H3_VERTEX_TO_LAT(vertex)`, `H3_VERTEX_TO_LNG(vertex)` | The position of a vertex                                             |
+| `H3_VERTEX_TO_LATLNG(vertex)`                          | The position of a vertex, as a latitude and a longitude in two cells |
+| `H3_VERTEX_TO_LATLNG_WKT(vertex)`                      | The position of a vertex as a WKT `POINT`                            |
+| `H3_VERTEX_TO_LATLNG_GEOJSON(vertex)`                  | The position of a vertex as a GeoJSON `Point`                        |
+| `H3_IS_VALID_VERTEX(value)`                            | `TRUE` if the value is a valid vertex                                |
+
 # Conventions
 
 - Latitude and longitude are in degrees, both as arguments and as results.

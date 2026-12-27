@@ -44,3 +44,13 @@ export function polygonWkt(rings) {
 export function polygonGeoJson(rings) {
   return `{"type":"Polygon","coordinates":[${rings.map(ringGeoJson).join(',')}]}`;
 }
+
+export function lineWkt(points) {
+  const positions = points.map((point) => position(point, ' '));
+  return `LINESTRING(${positions.join(',')})`;
+}
+
+export function lineGeoJson(points) {
+  const positions = points.map((point) => `[${position(point, ',')}]`);
+  return `{"type":"LineString","coordinates":[${positions.join(',')}]}`;
+}
