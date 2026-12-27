@@ -62,16 +62,23 @@ The digit of a cell at a resolution: which of its parent's children the cell's a
 ## H3_CONSTRUCT_CELL
 
 ```
-H3_CONSTRUCT_CELL(base_cell, [digits])
+H3_CONSTRUCT_CELL(base_cell, [digit, ...])
 ```
 
 The cell with a base cell number and digits. The resolution of the cell is the number of digits.
 
 - `base_cell`: the base cell number, 0 to 121.
-- `digits`: a range with the digit for each resolution, starting from resolution 1. Blank cells in the range are left out. Without it, the result is the resolution 0 cell.
+- `digit`: the digit for each resolution, starting from resolution 1. As for `SUM`, there can be any number of these, and each can be a value or a range. A range is read row by row, and blank cells are left out. Without any, the result is the resolution 0 cell.
 - Returns the cell, as text.
 - Fails if the base cell number or a digit is out of range, if there are more than 15 digits, or if the digits lead to a child that a pentagon does not have.
 - H3 function: [constructCell](https://h3geo.org/docs/api/inspect#constructcell)
+
+```formula
+=H3_CONSTRUCT_CELL(20, 0, 6, 0)
+832830fffffffff
+```
+
+The digits can also be in a range, such as `B1:D1`. A range is written here as an array:
 
 ```formula
 =H3_CONSTRUCT_CELL(20, {0, 6, 0})

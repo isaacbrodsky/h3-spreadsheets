@@ -150,3 +150,38 @@ test('a formula function has the help that Sheets shows', () => {
     ].join('\n'),
   );
 });
+
+test('a repeating parameter is shown as any number of arguments', () => {
+  const source = wrapper({
+    name: 'EXAMPLE',
+    description: 'An example.',
+    params: [
+      {
+        name: 'digit',
+        type: 'ints',
+        description: 'A digit.',
+        optional: true,
+        repeating: true,
+      },
+    ],
+    returns: { shape: 'value', description: 'A result.' },
+  });
+  assert.match(source, /^ \* @param \{\.\.\.number\} \[digit\] A digit\.$/m);
+});
+
+test('the script passes on every argument of a repeating parameter', () => {
+  assert.equal(
+    evaluate('H3_CONSTRUCT_CELL(20, 0, [[6, 0]])'),
+    '832830fffffffff',
+  );
+});
+
+test('the script carries the notices of what it includes', () => {
+  const header = code.slice(0, code.indexOf('*/'));
+  assert.match(header, /Includes h3-js \d+\.\d+\.\d+, copyright Uber/);
+  assert.match(header, /Apache License, Version 2\.0/);
+  assert.match(
+    header,
+    /DGGRID Copyright \(c\) 2015 Southern Oregon University/,
+  );
+});
