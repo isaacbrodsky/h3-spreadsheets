@@ -8,8 +8,6 @@
 
 You should see `8928308280fffff` as the result.
 
-This project is in development. So far it has the library that the spreadsheet functions are built from, and a first few functions. The packages for Google Sheets and Excel are not built yet.
-
 # Functions
 
 Names follow the [H3 API](https://h3geo.org/docs/api/indexing), in upper case with underscores and an `H3_` prefix.
