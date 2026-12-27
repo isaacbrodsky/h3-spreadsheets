@@ -32,16 +32,7 @@ Names follow the [H3 API](https://h3geo.org/docs/api/indexing), in upper case wi
 
 # Development
 
-You need [Node.js](https://nodejs.org/) 22 or later.
-
-```bash
-npm ci
-npm test
-```
-
-The functions are defined in [functions](functions), one file for each part of the H3 API. Each definition has the function's name, parameters and help text along with its implementation, so that the same table can drive both spreadsheets. [core](core) checks and converts arguments, applies a function to ranges, and reports errors.
-
-`npm run format` formats the source with [Prettier](https://prettier.io/).
+See [DEVELOPMENT.md](DEVELOPMENT.md) for how to build and test, and how the code is laid out.
 
 # License
 

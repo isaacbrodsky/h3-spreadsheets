@@ -14,6 +14,8 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
+    env:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
     steps:
       - uses: actions/checkout@v6
@@ -29,5 +31,33 @@ jobs:
       - name: Formatting check
         run: npm run format:check
 
-      - name: Tests
-        run: npm test
+      - name: Tests with coverage
+        run: |
+          set -o pipefail
+          npm run --silent coverage | tee test-output.txt
+
+      # Shows the coverage table on the run's summary page.
+      - name: Coverage summary
+        run: |
+          {
+            echo '```'
+            sed -n '/start of coverage report/,/end of coverage report/p' test-output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the coverage data
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage
+          path: lcov.info
+          if-no-files-found: error
+
+      # Skipped until the repository has a CODECOV_TOKEN secret.
+      - name: Upload to Codecov
+        if: env.CODECOV_TOKEN != ''
+        uses: codecov/codecov-action@v7
+        with:
+          files: lcov.info
+          disable_search: true
+          fail_ci_if_error: true
+          token: ${{ secrets.CODECOV_TOKEN }}
