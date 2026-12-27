@@ -59,10 +59,12 @@ export const inspection = [
         description: 'The base cell number, 0 to 121.',
       },
       {
-        name: 'digits',
+        name: 'digit',
         type: 'ints',
         optional: true,
-        description: 'The digit for each resolution from 1, as a range.',
+        repeating: true,
+        description:
+          'The digit for each resolution from 1, as values or ranges.',
       },
     ],
     returns: { shape: 'value', description: 'The cell, as text.' },
