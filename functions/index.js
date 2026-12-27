@@ -20,8 +20,9 @@
  *     - `text`: text
  *     - `any`: any value, passed through unchecked
  *     - `indexes`: a set of indexes, given as a range or as one index
+ *     - `ints`: a set of whole numbers, given as a range or as one number
  *   and may be `optional`, in which case the implementation gets `undefined`
- *   for it when it is left out or blank.
+ *   for it when it is left out or blank, or an empty set.
  * - `returns`: a `description` and a `shape`:
  *     - `value`: one value. Given ranges as arguments, the function returns
  *       one result for each cell.
@@ -34,6 +35,7 @@
  *   large is refused before it is computed.
  */
 import { indexing } from './indexing.js';
+import { inspection } from './inspection.js';
 import { traversal } from './traversal.js';
 
-export const functions = [...indexing, ...traversal];
+export const functions = [...indexing, ...inspection, ...traversal];

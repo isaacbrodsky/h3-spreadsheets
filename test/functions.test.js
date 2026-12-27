@@ -4,12 +4,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { functions } from '../core/index.js';
-import { VALUE_TYPES } from '../core/types.js';
+import { SET_TYPES, VALUE_TYPES } from '../core/types.js';
 
 // Checks that every definition in the function table is complete, as the
 // builds for Sheets and Excel generate code and help text from it.
 
-const PARAM_TYPES = [...VALUE_TYPES, 'indexes'];
+const PARAM_TYPES = [...VALUE_TYPES, ...Object.keys(SET_TYPES)];
 const SHAPES = ['value', 'column', 'table'];
 const sentence = /^[A-Z].*\.$/;
 

@@ -2,7 +2,7 @@
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 import { H3FunctionError } from './errors.js';
-import { convert, isBlank } from './types.js';
+import { SET_TYPES, convert, isBlank } from './types.js';
 
 export const DEFAULT_LIMITS = {
   // The most rows a function may return. A larger result would make the
@@ -28,10 +28,13 @@ function unwrap(arg) {
   return arg;
 }
 
-/** h3-js ends its messages with the H3 error code, which is left out. */
+/**
+ * h3-js ends its messages with the H3 error code, and sometimes the value
+ * that was wrong, as in "(code: 18, value: 16)". That is left out.
+ */
 function messageOf(error) {
   const message = error instanceof Error ? error.message : String(error);
-  return message.replace(/ \(code: \d+\)$/, '');
+  return message.replace(/ \(code: \d+[^)]*\)$/, '');
 }
 
 /**
@@ -55,7 +58,7 @@ export function createRuntime(h3, functions, options = {}) {
     let blank = false;
     def.params.forEach((param, i) => {
       const value = values[i];
-      if (param.type === 'indexes') {
+      if (param.type in SET_TYPES) {
         converted.push(value);
       } else if (value === undefined || isBlank(value)) {
         if (!param.optional) {
@@ -152,16 +155,19 @@ export function createRuntime(h3, functions, options = {}) {
 
   /**
    * Runs a function that returns several rows, or that takes a set of
-   * indexes. Its other arguments must each be a single value.
+   * values. Its other arguments must each be a single value.
    */
   function runWithSets(def, args) {
     const values = def.params.map((param, i) => {
       const arg = args[i];
-      if (param.type === 'indexes') {
+      if (param.type in SET_TYPES) {
         if (arg === undefined) {
+          if (param.optional) {
+            return [];
+          }
           throw new H3FunctionError(`${param.name} is required`);
         }
-        const item = { ...param, type: 'index' };
+        const item = { ...param, type: SET_TYPES[param.type] };
         return (isRange(arg) ? arg.flat() : [arg])
           .filter((value) => !isBlank(value))
           .map((value) => convert(item, value));
@@ -186,7 +192,7 @@ export function createRuntime(h3, functions, options = {}) {
     }
     const usesSets =
       def.returns.shape !== 'value' ||
-      def.params.some((param) => param.type === 'indexes');
+      def.params.some((param) => param.type in SET_TYPES);
     return usesSets ? runWithSets(def, args) : runForEachCell(def, args);
   }
 

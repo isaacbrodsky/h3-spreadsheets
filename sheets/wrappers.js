@@ -17,6 +17,7 @@ const JSDOC_TYPES = {
   text: 'string',
   any: '*',
   indexes: 'string[]',
+  ints: 'number[]',
 };
 
 function paramLine(param) {
