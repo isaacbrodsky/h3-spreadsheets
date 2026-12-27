@@ -25,7 +25,6 @@ Names follow the [H3 API](https://h3geo.org/docs/api/indexing), in upper case wi
 - A function returns a blank if any of its required arguments is a blank cell.
 - A function that returns one value can be given ranges in place of single values. It then returns one result for each cell of the range, which is much faster than a formula in every row. Ranges given to one call must be the same size.
 - A function that returns several values, such as `H3_GRID_DISK`, fills the cells below it.
-- An error fails the formula, with a message that starts with the function's name, for example `H3_LATLNG_TO_CELL: Resolution argument was outside of acceptable range`. An error in a range also names the row.
 - A result of more than 100,000 rows, or text longer than 32,767 characters, is an error.
 
 # Development
