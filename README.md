@@ -71,9 +71,17 @@ Each function is described in the [hierarchy reference](docs/api/hierarchy.md), 
 
 Each function is described in the [traversal reference](docs/api/traversal.md), with examples.
 
-| Function                  | Returns                                                      |
-| ------------------------- | ------------------------------------------------------------ |
-| `H3_GRID_DISK(origin, k)` | Each cell within `k` cells of the origin, in the cells below |
+| Function                                                               | Returns                                                                        |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `H3_GRID_DISTANCE(origin, destination)`                                | The distance between two cells, in cells                                       |
+| `H3_ARE_NEIGHBOR_CELLS(origin, destination)`                           | `TRUE` if two cells share an edge                                              |
+| `H3_GRID_DISK(origin, k)`                                              | Each cell within `k` cells of the origin, in the cells below                   |
+| `H3_GRID_DISK_DISTANCES(origin, k)`                                    | Each cell within `k` cells of the origin, and its distance, in the cells below |
+| `H3_GRID_RING(origin, k)`                                              | Each cell at exactly `k` cells from the origin, in the cells below             |
+| `H3_GRID_PATH_CELLS(origin, destination)`                              | Each cell of a line from one cell to another, in the cells below               |
+| `H3_CELL_TO_LOCAL_IJ(origin, cell)`                                    | The I and J coordinates of a cell relative to an origin, in two cells          |
+| `H3_CELL_TO_LOCAL_I(origin, cell)`, `H3_CELL_TO_LOCAL_J(origin, cell)` | One coordinate of a cell relative to an origin                                 |
+| `H3_LOCAL_IJ_TO_CELL(origin, i, j)`                                    | The cell at I and J coordinates relative to an origin                          |
 
 # Conventions
 
