@@ -1,0 +1,19 @@
+{
+  "name": "h3-spreadsheets",
+  "version": "0.1.0",
+  "description": "H3 functions for Google Sheets and Excel",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "h3-js": "4.5.0"
+  },
+  "devDependencies": {
+    "prettier": "3.6.2"
+  }
+}
