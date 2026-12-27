@@ -1,0 +1,144 @@
+// Copyright 2026 Isaac Brodsky
+// Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { after, before, test } from 'node:test';
+import vm from 'node:vm';
+import { functions } from '../functions/index.js';
+import { buildSheets } from '../sheets/build.js';
+import { wrapper } from '../sheets/wrappers.js';
+
+// Tests the Sheets script as it is built: the file is loaded into a
+// JavaScript context that has only the language's own globals, and its
+// formula functions are called there. Apps Script is such a host. It has
+// no TextDecoder, no timers, and none of the globals of a browser or of
+// Node.
+
+let outDir;
+let code;
+let context;
+
+/** Evaluates a formula, written as JavaScript, in the script's context. */
+function evaluate(source) {
+  // The result is copied out of the context as JSON, so that it compares
+  // equal to values made here.
+  return JSON.parse(vm.runInContext(`JSON.stringify(${source})`, context));
+}
+
+/** The message of the error that a formula fails with. */
+function errorOf(source) {
+  return vm.runInContext(
+    `(function () { try { ${source}; } catch (e) { return e.message; } })()`,
+    context,
+  );
+}
+
+before(async () => {
+  outDir = await mkdtemp(path.join(tmpdir(), 'h3-sheets-'));
+  await buildSheets(outDir);
+  code = await readFile(path.join(outDir, 'Code.js'), 'utf8');
+  context = vm.createContext({});
+  vm.runInContext(code, context, { filename: 'Code.js' });
+});
+
+after(async () => {
+  await rm(outDir, { recursive: true });
+});
+
+test('the script loads in a host with no browser or Node globals', () => {
+  assert.equal(vm.runInContext('typeof H3Core.call', context), 'function');
+  for (const name of ['TextDecoder', 'setTimeout', 'window', 'process']) {
+    assert.equal(vm.runInContext(`typeof ${name}`, context), 'undefined');
+  }
+});
+
+test('every function in the table is a top-level function', () => {
+  for (const def of functions) {
+    assert.equal(
+      vm.runInContext(`typeof H3_${def.name}`, context),
+      'function',
+      def.name,
+    );
+  }
+});
+
+test('a formula with single values', () => {
+  assert.equal(
+    evaluate('H3_LATLNG_TO_CELL(37.7759, -122.418, 9)'),
+    '8928308280fffff',
+  );
+  assert.equal(
+    evaluate('H3_CELL_TO_LAT("8928308280fffff")'),
+    37.77670234943569,
+  );
+});
+
+test('a formula with ranges', () => {
+  assert.deepEqual(
+    evaluate('H3_LATLNG_TO_CELL([[37.7759], [""]], [[-122.418], [0]], 9)'),
+    [['8928308280fffff'], ['']],
+  );
+});
+
+test('a formula that fills the cells below', () => {
+  const disk = evaluate('H3_GRID_DISK("8928308280fffff", 1)');
+  assert.equal(disk.length, 7);
+  assert.deepEqual(disk[0], ['8928308280fffff']);
+});
+
+test('a formula that fails', () => {
+  assert.equal(
+    errorOf('H3_LATLNG_TO_CELL(37.7759, -122.418, 16)'),
+    'H3_LATLNG_TO_CELL: Resolution argument was outside of acceptable range',
+  );
+  assert.equal(
+    errorOf('H3_LATLNG_TO_CELL(37.7759, -122.418)'),
+    'H3_LATLNG_TO_CELL: res is required',
+  );
+  assert.equal(
+    errorOf('H3_CELL_TO_LAT("8928308280fffff", 1)'),
+    'H3_CELL_TO_LAT: takes at most 1 argument, but was given 2',
+  );
+});
+
+test('the manifest selects the V8 runtime', async () => {
+  const manifest = JSON.parse(
+    await readFile(path.join(outDir, 'appsscript.json'), 'utf8'),
+  );
+  assert.equal(manifest.runtimeVersion, 'V8');
+});
+
+test('a formula function has the help that Sheets shows', () => {
+  assert.equal(
+    wrapper({
+      name: 'EXAMPLE',
+      description: 'An example.',
+      params: [
+        { name: 'cell', type: 'index', description: 'A cell.' },
+        {
+          name: 'res',
+          type: 'res',
+          description: 'A resolution.',
+          optional: true,
+        },
+      ],
+      returns: { shape: 'value', description: 'A result.' },
+    }),
+    [
+      '/**',
+      ' * An example.',
+      ' *',
+      ' * @param {string} cell A cell.',
+      ' * @param {number} [res] A resolution.',
+      ' * @return A result.',
+      ' * @customfunction',
+      ' */',
+      'function H3_EXAMPLE(cell, res) {',
+      "  return H3Core.call('EXAMPLE', Array.prototype.slice.call(arguments));",
+      '}',
+    ].join('\n'),
+  );
+});

@@ -8,7 +8,16 @@
 
 You should see `8928308280fffff` as the result.
 
-This project is in development. So far it has the library that the spreadsheet functions are built from, and a first few functions. The packages for Google Sheets and Excel are not built yet.
+This project is in development. The package for Google Sheets is built, with a first few functions. The package for Excel is not built yet.
+
+# Google Sheets
+
+1. Download `Code.js` from the [latest release](https://github.com/isaacbrodsky/h3-spreadsheets/releases), or build it as described under [Development](#development).
+2. In your spreadsheet, open Extensions > Apps Script.
+3. Paste the contents of `Code.js` into a script file, replacing what is there, and save.
+4. Back in the spreadsheet, enter a formula such as the one above.
+
+The functions are then available in that spreadsheet, and in copies made of it. To update, paste the new `Code.js` over the old one.
 
 # Functions
 
@@ -37,8 +46,13 @@ You need [Node.js](https://nodejs.org/) 22 or later.
 ```bash
 npm ci
 npm test
+npm run build
 ```
 
-The functions are defined in [functions](functions), one file for each part of the H3 API. Each definition has the function's name, parameters and help text along with its implementation, so that the same table can drive both spreadsheets. [core](core) checks and converts arguments, applies a function to ranges, and reports errors.
+`npm run build` writes the Google Sheets script to `dist/sheets`: `Code.js`, which is h3-js and the core library in one bundle followed by a function for each formula, and the `appsscript.json` manifest. The tests load that built file into a JavaScript context without the globals of a browser or of Node, as Apps Script is.
+
+Each run of the test workflow has the built script as an artifact, `h3-sheets`. Publishing a release attaches it to the release, as a zip file and as `Code.js` alone. The release's tag must be `v` followed by the version in `package.json`.
+
+The functions are defined in [functions](functions), one file for each part of the H3 API. Each definition has the function's name, parameters and help text along with its implementation, so that the same table can drive both spreadsheets. [sheets](sheets) generates the Google Sheets script from it. [core](core) checks and converts arguments, applies a function to ranges, and reports errors.
 
 `npm run format` formats the source with [Prettier](https://prettier.io/).
