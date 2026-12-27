@@ -20,8 +20,9 @@ const CELLS = {
   description: 'A range of cells, all at one resolution.',
 };
 
-// The h3-js flag for each containment, other than "center".
+// The h3-js flag for each containment.
 const FLAGS = {
+  center: 'containmentCenter',
   full: 'containmentFull',
   overlapping: 'containmentOverlapping',
   overlapping_bbox: 'containmentOverlappingBbox',
@@ -55,13 +56,8 @@ function cellsInBounds(h3, outline, res) {
   return area / h3.getHexagonAreaAvg(res, 'km2');
 }
 
-function polygonToCells(h3, rings, res, containment) {
-  const name = containment?.trim().toLowerCase() ?? 'center';
-  if (name !== 'center' && !(name in FLAGS)) {
-    throw new Error(
-      'containment must be "center", "full", "overlapping" or "overlapping_bbox"',
-    );
-  }
+/** Refuses a polygon that is far too large for the resolution. */
+function checkSize(h3, rings, res) {
   const estimate = cellsInBounds(h3, rings[0], res);
   if (estimate > MAX_CELLS_IN_BOUNDS) {
     const about = Number(estimate.toPrecision(2));
@@ -69,10 +65,53 @@ function polygonToCells(h3, rings, res, containment) {
       `the polygon is too large for resolution ${res}: its bounding box holds about ${about} cells`,
     );
   }
-  return name === 'center'
-    ? h3.polygonToCells(rings, res)
-    : h3.polygonToCellsExperimental(rings, res, FLAGS[name]);
 }
+
+function polygonToCells(h3, rings, res) {
+  checkSize(h3, rings, res);
+  return h3.polygonToCells(rings, res);
+}
+
+function polygonToCellsExperimental(h3, rings, res, containment) {
+  const name =
+    containment === undefined ? 'center' : containment.trim().toLowerCase();
+  if (!Object.keys(FLAGS).includes(name)) {
+    throw new Error(
+      'containment must be "center", "full", "overlapping" or "overlapping_bbox"',
+    );
+  }
+  checkSize(h3, rings, res);
+  return h3.polygonToCellsExperimental(rings, res, FLAGS[name]);
+}
+
+/** The rings of a polygon that is given as WKT. */
+function fromWkt(wkt) {
+  const rings = polygonFromWkt(wkt);
+  if (!rings) {
+    throw new Error('wkt must be a WKT POLYGON');
+  }
+  return rings;
+}
+
+/** The rings of a polygon that is given as GeoJSON. */
+function fromGeoJson(geojson) {
+  const rings = polygonFromGeoJson(geojson);
+  if (!rings) {
+    throw new Error('geojson must be a GeoJSON Polygon');
+  }
+  return rings;
+}
+
+const WKT = { name: 'wkt', type: 'text', description: 'A WKT POLYGON.' };
+const GEOJSON = {
+  name: 'geojson',
+  type: 'text',
+  description: 'A GeoJSON Polygon.',
+};
+const CELLS_IN_POLYGON = {
+  shape: 'column',
+  description: 'Each cell, in no order.',
+};
 
 /** The polygons of a set of cells, as rings of [latitude, longitude]. */
 const multiPolygon = (h3, cells) => h3.cellsToMultiPolygon(cells);
@@ -81,38 +120,37 @@ export const regions = [
   {
     name: 'POLYGON_WKT_TO_CELLS',
     group: 'regions',
-    description: 'The cells in a polygon that is given as WKT.',
-    params: [
-      { name: 'wkt', type: 'text', description: 'A WKT POLYGON.' },
-      RES,
-      CONTAINMENT,
-    ],
-    returns: { shape: 'column', description: 'Each cell, in no order.' },
-    impl: (h3, wkt, res, containment) => {
-      const rings = polygonFromWkt(wkt);
-      if (!rings) {
-        throw new Error('wkt must be a WKT POLYGON');
-      }
-      return polygonToCells(h3, rings, res, containment);
-    },
+    description: 'The cells whose centers are in a polygon that is WKT.',
+    params: [WKT, RES],
+    returns: CELLS_IN_POLYGON,
+    impl: (h3, wkt, res) => polygonToCells(h3, fromWkt(wkt), res),
   },
   {
     name: 'POLYGON_GEOJSON_TO_CELLS',
     group: 'regions',
-    description: 'The cells in a polygon that is given as GeoJSON.',
-    params: [
-      { name: 'geojson', type: 'text', description: 'A GeoJSON Polygon.' },
-      RES,
-      CONTAINMENT,
-    ],
-    returns: { shape: 'column', description: 'Each cell, in no order.' },
-    impl: (h3, geojson, res, containment) => {
-      const rings = polygonFromGeoJson(geojson);
-      if (!rings) {
-        throw new Error('geojson must be a GeoJSON Polygon');
-      }
-      return polygonToCells(h3, rings, res, containment);
-    },
+    description: 'The cells whose centers are in a polygon that is GeoJSON.',
+    params: [GEOJSON, RES],
+    returns: CELLS_IN_POLYGON,
+    impl: (h3, geojson, res) => polygonToCells(h3, fromGeoJson(geojson), res),
+  },
+  {
+    name: 'POLYGON_WKT_TO_CELLS_EXPERIMENTAL',
+    group: 'regions',
+    description: 'The cells in a polygon that is WKT, with a choice of which.',
+    params: [WKT, RES, CONTAINMENT],
+    returns: CELLS_IN_POLYGON,
+    impl: (h3, wkt, res, containment) =>
+      polygonToCellsExperimental(h3, fromWkt(wkt), res, containment),
+  },
+  {
+    name: 'POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL',
+    group: 'regions',
+    description:
+      'The cells in a polygon that is GeoJSON, with a choice of which.',
+    params: [GEOJSON, RES, CONTAINMENT],
+    returns: CELLS_IN_POLYGON,
+    impl: (h3, geojson, res, containment) =>
+      polygonToCellsExperimental(h3, fromGeoJson(geojson), res, containment),
   },
   {
     name: 'CELLS_TO_MULTI_POLYGON_WKT',

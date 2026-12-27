@@ -172,14 +172,14 @@ test('POLYGON_GEOJSON_TO_CELLS', () => {
   assert.equal(call('POLYGON_GEOJSON_TO_CELLS', '', 7), '');
 });
 
-test('containment', () => {
-  const cells = (containment) =>
+test('POLYGON_WKT_TO_CELLS_EXPERIMENTAL and its containments', () => {
+  const cells = (...containment) =>
     sorted(
       call(
-        'POLYGON_WKT_TO_CELLS',
+        'POLYGON_WKT_TO_CELLS_EXPERIMENTAL',
         call('CELL_TO_BOUNDARY_WKT', CELL),
         10,
-        containment,
+        ...containment,
       ),
     );
   const center = cells('center');
@@ -187,6 +187,8 @@ test('containment', () => {
   const overlapping = cells('overlapping');
   const bbox = cells('overlapping_bbox');
   assert.deepEqual(center, CHILDREN);
+  // Without a containment, it is the cells whose centers are inside.
+  assert.deepEqual(cells(), center);
   assert.deepEqual(cells(''), center);
   assert.deepEqual(cells(' Center '), center);
   // Only the center child is wholly inside its parent.
@@ -196,16 +198,39 @@ test('containment', () => {
   assert.ok(overlapping.every((cell) => bbox.includes(cell)));
   assert.ok(overlapping.length > center.length);
   assert.ok(bbox.length > overlapping.length);
+  assert.equal(
+    call('POLYGON_WKT_TO_CELLS_EXPERIMENTAL', WITH_HOLE, 7).length,
+    26,
+  );
+  assert.equal(call('POLYGON_WKT_TO_CELLS_EXPERIMENTAL', '', 7), '');
+  assert.equal(call('POLYGON_WKT_TO_CELLS_EXPERIMENTAL', RECTANGLE, ''), '');
+});
+
+test('POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL', () => {
+  const boundary = call('CELL_TO_BOUNDARY_GEOJSON', CELL);
   assert.deepEqual(
-    sorted(
-      call(
-        'POLYGON_GEOJSON_TO_CELLS',
-        call('CELL_TO_BOUNDARY_GEOJSON', CELL),
-        10,
-        'full',
-      ),
-    ),
-    full,
+    sorted(call('POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL', boundary, 10)),
+    CHILDREN,
+  );
+  assert.deepEqual(
+    sorted(call('POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL', boundary, 10, 'full')),
+    ['8a28308280c7fff'],
+  );
+  assertFails(
+    'H3_POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL: geojson must be a GeoJSON Polygon',
+    'POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL',
+    '{"type":"Point"}',
+    7,
+  );
+});
+
+test('the functions that are not experimental take no containment', () => {
+  assertFails(
+    'H3_POLYGON_WKT_TO_CELLS: takes at most 2 arguments, but was given 3',
+    'POLYGON_WKT_TO_CELLS',
+    RECTANGLE,
+    7,
+    'full',
   );
 });
 
@@ -247,11 +272,17 @@ test('polygon errors', () => {
     16,
   );
   assertFails(
-    'H3_POLYGON_WKT_TO_CELLS: containment must be "center", "full", "overlapping" or "overlapping_bbox"',
-    'POLYGON_WKT_TO_CELLS',
+    'H3_POLYGON_WKT_TO_CELLS_EXPERIMENTAL: containment must be "center", "full", "overlapping" or "overlapping_bbox"',
+    'POLYGON_WKT_TO_CELLS_EXPERIMENTAL',
     RECTANGLE,
     7,
     'inside',
+  );
+  assertFails(
+    'H3_POLYGON_WKT_TO_CELLS_EXPERIMENTAL: Resolution argument was outside of acceptable range',
+    'POLYGON_WKT_TO_CELLS_EXPERIMENTAL',
+    RECTANGLE,
+    16,
   );
   assertFails(
     'H3_POLYGON_WKT_TO_CELLS: wkt must be a single value, not a range',
@@ -277,8 +308,8 @@ test('a polygon that is too large for the resolution', () => {
     15,
   );
   assertFails(
-    /^H3_POLYGON_GEOJSON_TO_CELLS: the polygon is too large for resolution 15/,
-    'POLYGON_GEOJSON_TO_CELLS',
+    /^H3_POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL: the polygon is too large for resolution 15/,
+    'POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL',
     RECTANGLE_GEOJSON,
     15,
     'overlapping',
