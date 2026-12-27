@@ -36,13 +36,25 @@ function ringGeoJson(points) {
   return `[${positions.join(',')}]`;
 }
 
+const ringsWkt = (rings) => `(${rings.map(ringWkt).join(',')})`;
+const ringsGeoJson = (rings) => `[${rings.map(ringGeoJson).join(',')}]`;
+
 /** A polygon is an array of rings: the outline, then any holes. */
 export function polygonWkt(rings) {
-  return `POLYGON(${rings.map(ringWkt).join(',')})`;
+  return `POLYGON${ringsWkt(rings)}`;
+}
+
+export function multiPolygonWkt(polygons) {
+  return `MULTIPOLYGON(${polygons.map(ringsWkt).join(',')})`;
+}
+
+export function multiPolygonGeoJson(polygons) {
+  const coordinates = polygons.map(ringsGeoJson).join(',');
+  return `{"type":"MultiPolygon","coordinates":[${coordinates}]}`;
 }
 
 export function polygonGeoJson(rings) {
-  return `{"type":"Polygon","coordinates":[${rings.map(ringGeoJson).join(',')}]}`;
+  return `{"type":"Polygon","coordinates":${ringsGeoJson(rings)}}`;
 }
 
 export function lineWkt(points) {

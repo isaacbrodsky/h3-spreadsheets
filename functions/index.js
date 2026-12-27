@@ -40,6 +40,7 @@ import { indexing } from './indexing.js';
 import { inspection } from './inspection.js';
 import { measurement } from './measurement.js';
 import { miscellaneous } from './miscellaneous.js';
+import { regions } from './regions.js';
 import { traversal } from './traversal.js';
 import { vertexes } from './vertexes.js';
 
@@ -51,5 +52,6 @@ export const functions = [
   ...directedEdges,
   ...vertexes,
   ...measurement,
+  ...regions,
   ...miscellaneous,
 ];
