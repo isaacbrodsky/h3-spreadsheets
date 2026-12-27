@@ -52,6 +52,21 @@ Each function is described in the [inspection reference](docs/api/inspection.md)
 | `H3_IS_PENTAGON(cell)`                   | `TRUE` if the cell is a pentagon                                               |
 | `H3_GET_ICOSAHEDRON_FACES(cell)`         | Each icosahedron face the cell intersects, 0 to 19, in the cells below         |
 
+## Hierarchy
+
+Each function is described in the [hierarchy reference](docs/api/hierarchy.md), with examples.
+
+| Function                                       | Returns                                                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `H3_CELL_TO_PARENT(cell, [res])`               | The ancestor of a cell at a coarser resolution                                              |
+| `H3_CELL_TO_CENTER_CHILD(cell, [res])`         | The center descendant of a cell at a finer resolution                                       |
+| `H3_CELL_TO_CHILDREN_SIZE(cell, [res])`        | How many descendants a cell has at a finer resolution                                       |
+| `H3_CELL_TO_CHILD_POS(child, parent_res)`      | The position of a cell among the descendants of its ancestor at `parent_res`                |
+| `H3_CHILD_POS_TO_CELL(pos, parent, child_res)` | The descendant of `parent` at that position                                                 |
+| `H3_CELL_TO_CHILDREN(cell, [res])`             | Each descendant of a cell at a finer resolution, in the cells below                         |
+| `H3_COMPACT_CELLS(cells)`                      | The smallest set of cells that covers the same area as a range of cells, in the cells below |
+| `H3_UNCOMPACT_CELLS(cells, res)`               | Each cell at a resolution that a range of cells covers, in the cells below                  |
+
 ## Traversal
 
 Each function is described in the [traversal reference](docs/api/traversal.md), with examples.
@@ -67,6 +82,8 @@ Each function is described in the [traversal reference](docs/api/traversal.md), 
 - A function returns a blank if any of its required arguments is a blank cell.
 - A function that returns one value can be given ranges in place of single values. It then returns one result for each cell of the range, which is much faster than a formula in every row. Ranges given to one call must be the same size.
 - A function that returns several values, such as `H3_GRID_DISK`, fills the cells below it.
+- A function that takes a set of cells, such as `H3_COMPACT_CELLS`, takes it as a range. Blank cells in the range are left out.
+- An argument in square brackets can be left out.
 - Text results are WKT or GeoJSON, with the longitude first and coordinates to 15 significant digits.
 - A result of more than 100,000 rows, or text longer than 32,767 characters, is an error.
 

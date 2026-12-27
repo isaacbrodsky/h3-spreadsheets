@@ -34,8 +34,14 @@
  *   with the same arguments before `impl`, so that a result that is too
  *   large is refused before it is computed.
  */
+import { hierarchy } from './hierarchy.js';
 import { indexing } from './indexing.js';
 import { inspection } from './inspection.js';
 import { traversal } from './traversal.js';
 
-export const functions = [...indexing, ...inspection, ...traversal];
+export const functions = [
+  ...indexing,
+  ...inspection,
+  ...hierarchy,
+  ...traversal,
+];
