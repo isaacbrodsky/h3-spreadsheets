@@ -247,7 +247,7 @@ test('the script has the copyright and license notices', async () => {
   );
 });
 
-test('the notices of the script are in the NOTICE file, beside it', async () => {
+test('the NOTICE file beside the script has the same notices', async () => {
   const notice = await readFile(path.join(outDir, 'NOTICE'), 'utf8');
   const lines = code.slice(0, code.indexOf('*/')).match(/Copyright.+/g);
   assert.equal(lines?.length, 4);

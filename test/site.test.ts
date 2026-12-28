@@ -214,7 +214,7 @@ test('after the first title, each heading is a level lower', () => {
   );
 });
 
-test('a paragraph of badges is left out', () => {
+test('a paragraph of badges is removed', () => {
   assert.equal(
     render(
       '# A\n\n' +

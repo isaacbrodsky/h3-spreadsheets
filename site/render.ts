@@ -103,7 +103,7 @@ export function siteLink(
     : `${REPOSITORY}/blob/main/${source}${fragment}`;
 }
 
-/** Whether inline Markdown is only images from other sites, as badges are. */
+/** Checks whether inline Markdown is only images from other sites (badges). */
 function isBadges(tokens: readonly Token[]): boolean {
   return tokens.every((token) =>
     isImage(token)
@@ -119,7 +119,7 @@ function isBadges(tokens: readonly Token[]): boolean {
  * path of each image the page uses from the repository to `images`.
  *
  * A page has one `<h1>`, so from the second `#` heading on, each heading is
- * a level lower. A paragraph of badges is left out, so that the page loads
+ * a level lower. A paragraph of badges is removed, so that the page loads
  * nothing from other sites.
  */
 export function render(
