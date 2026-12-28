@@ -198,7 +198,7 @@ export function createRuntime<H>(
     }
     if (def.size) {
       // When the size is known in advance, a result that is too large is
-      // rejected before it is computed.
+      // refused before it is computed.
       checkRows(def.size(h3, ...converted));
     }
     if (def.estimate) {

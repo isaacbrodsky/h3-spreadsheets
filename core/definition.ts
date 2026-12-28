@@ -156,13 +156,13 @@ export interface FunctionDef<H = H3> {
   /**
    * Returns the number of rows the result will have. It is called before
    * `impl` with the same arguments, so that a result that is too large is
-   * rejected before it is computed.
+   * refused before it is computed.
    */
   size?(h3: H, ...args: Converted[]): number;
   /**
    * Returns an estimate of the number of rows the result will have, where
    * `size` cannot be known. A result estimated at well over the limit is
-   * rejected before it is computed.
+   * refused before it is computed.
    */
   estimate?(h3: H, ...args: Converted[]): number;
 }

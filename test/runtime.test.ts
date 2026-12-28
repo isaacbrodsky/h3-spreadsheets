@@ -298,7 +298,7 @@ test('a function that returns a column does not take a range for a single value'
   assert.deepEqual(call('COUNT_TO', [[2]]), [[1], [2]]);
 });
 
-test('a result that is too large is rejected before it is computed', () => {
+test('a result that is too large is refused before it is computed', () => {
   fails(
     'T_COUNT_TO: the result has 2000000000 rows, more than the limit of 5',
     'COUNT_TO',

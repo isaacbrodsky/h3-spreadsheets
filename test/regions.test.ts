@@ -315,7 +315,7 @@ test('POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL', () => {
   );
 });
 
-test('the functions that are not experimental reject a containment argument', () => {
+test('the functions that are not experimental refuse a containment argument', () => {
   assertFails(
     'H3_POLYGON_WKT_TO_CELLS: takes at most 2 arguments, but was given 3',
     'POLYGON_WKT_TO_CELLS',
@@ -383,8 +383,8 @@ test('polygon errors', () => {
   );
 });
 
-// H3 fails on these when given them whole at a finer resolution, for the
-// memory it sets aside for their bounding boxes.
+// H3 fails on these when given them whole at a finer resolution, because
+// of the memory it allocates for their bounding boxes.
 test('a thin polygon with a large bounding box is given to H3 in parts', () => {
   assert.deepEqual(
     sorted(call('POLYGON_WKT_TO_CELLS', DIAGONAL, 8)),
@@ -493,7 +493,7 @@ test('multi-polygons, features and empty polygons', () => {
 });
 
 test('a polygon that is too large for the resolution', () => {
-  // More cells than a result can have rows. H3 is not asked for them.
+  // More cells than the limit on rows, so H3 is not called.
   for (const [name, polygon] of [
     ['POLYGON_WKT_TO_CELLS', RECTANGLE],
     ['POLYGON_GEOJSON_TO_CELLS', RECTANGLE_GEOJSON],
