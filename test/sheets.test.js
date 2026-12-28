@@ -150,6 +150,7 @@ test('a formula function has the help that Sheets shows', () => {
 
 test('the script carries the notices of what it includes', () => {
   const header = code.slice(0, code.indexOf('*/'));
+  assert.match(header, /^ \* Copyright 2026 Isaac Brodsky$/m);
   assert.match(header, /Includes h3-js \d+\.\d+\.\d+, copyright Uber/);
   assert.match(header, /Apache License, Version 2\.0/);
   assert.match(
