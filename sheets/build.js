@@ -46,6 +46,8 @@ export async function buildSheets(outDir) {
     '/**',
     ` * h3-spreadsheets ${pkg.version}: H3 functions for Google Sheets.`,
     ' * https://github.com/isaacbrodsky/h3-spreadsheets',
+    ' * Copyright 2026 Isaac Brodsky',
+    ' * Licensed under the Apache License, Version 2.0.',
     ' *',
     ' * Generated file. To use it, paste it into a script file under',
     ' * Extensions > Apps Script in a spreadsheet.',
