@@ -1,5 +1,8 @@
 # h3-spreadsheets
 
+[![test](https://github.com/isaacbrodsky/h3-spreadsheets/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/isaacbrodsky/h3-spreadsheets/actions/workflows/test.yml)
+[![codecov](https://codecov.io/gh/isaacbrodsky/h3-spreadsheets/branch/main/graph/badge.svg)](https://codecov.io/gh/isaacbrodsky/h3-spreadsheets)
+
 [h3-spreadsheets](https://github.com/isaacbrodsky/h3-spreadsheets) provides the [H3](https://github.com/uber/h3) geospatial indexing functions as spreadsheet formulas, for Google Sheets and Excel. It is built on [h3-js](https://github.com/uber/h3-js).
 
 ```
