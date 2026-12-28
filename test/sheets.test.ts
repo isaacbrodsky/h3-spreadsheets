@@ -161,6 +161,45 @@ test('a formula function has the help that Sheets shows', () => {
   );
 });
 
+test('every formula function of the script has its help', () => {
+  for (const def of functions) {
+    const source = new RegExp(
+      `/\\*\\*\\n((?: \\*.*\\n)+?) \\*/\\nfunction H3_${def.name}\\((.*)\\) \\{\\n`,
+    ).exec(code);
+    assert.ok(source, def.name);
+    const [, comment = '', names = ''] = source;
+    const lines = comment.trimEnd().split('\n');
+    assert.deepEqual(
+      names ? names.split(', ') : [],
+      def.params.map((param) => param.name),
+    );
+    // The description, a line for each parameter, what it returns, and the
+    // tag that makes it a formula function.
+    assert.equal(lines.length, def.params.length + 4, def.name);
+    assert.equal(lines[0], ` * ${def.description}`);
+    assert.equal(lines[1], ' *');
+    def.params.forEach((param, i) => {
+      const [, type, optional, name, description] =
+        /^ \* @param \{(.+?)\} (\[?)(\w+)\]? (.+)$/.exec(lines[i + 2] ?? '') ??
+        [];
+      assert.match(type ?? '', /^(\.\.\.)?(string|number|\*)(\[\])?$/);
+      assert.equal(optional === '[', param.optional === true, param.name);
+      assert.equal(name, param.name);
+      assert.equal(description, param.description);
+    });
+    assert.equal(lines.at(-2), ` * @return ${def.returns.description}`);
+    assert.equal(lines.at(-1), ' * @customfunction');
+    // Nothing in the text ends the comment or reads as a tag.
+    for (const text of [
+      def.description,
+      def.returns.description,
+      ...def.params.map((param) => param.description),
+    ]) {
+      assert.doesNotMatch(text, /\*\/|[@{}\n]/, def.name);
+    }
+  }
+});
+
 test('a repeating parameter is shown as any number of arguments', () => {
   const source = wrapper({
     name: 'EXAMPLE',
