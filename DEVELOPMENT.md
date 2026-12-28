@@ -72,7 +72,7 @@ The tests load the built `functions.js` with a stand-in for the `CustomFunctions
 
 - The README is the home page, with links to download the packages.
 - Each file of the function reference in `docs/api` is a page.
-- `sheets/` has the Google Sheets script, and `excel/` has the Excel add-in, as `npm run build` writes them.
+- `sheets/` has the built Google Sheets script and `excel/` has the built Excel add-in, the same files that `npm run build` writes.
 
 The Excel add-in in the site is served by the site, so the build needs the address of the site for the add-in's manifest:
 
