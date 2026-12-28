@@ -38,6 +38,8 @@ import { directedEdges } from './directedEdges.js';
 import { hierarchy } from './hierarchy.js';
 import { indexing } from './indexing.js';
 import { inspection } from './inspection.js';
+import { measurement } from './measurement.js';
+import { miscellaneous } from './miscellaneous.js';
 import { traversal } from './traversal.js';
 import { vertexes } from './vertexes.js';
 
@@ -48,4 +50,6 @@ export const functions = [
   ...traversal,
   ...directedEdges,
   ...vertexes,
+  ...measurement,
+  ...miscellaneous,
 ];

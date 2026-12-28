@@ -4,7 +4,7 @@ A directed edge is an index for the step from one cell to a neighboring cell. Th
 
 A directed edge is text, as a cell is. The functions that take one fail with "Directed edge argument was not valid" when they are given another kind of index.
 
-`H3_ARE_NEIGHBOR_CELLS` is with the [traversal functions](traversal.md#h3_are_neighbor_cells).
+`H3_ARE_NEIGHBOR_CELLS` is with the [traversal functions](traversal.md#h3_are_neighbor_cells), and `H3_EDGE_LENGTH` is with the [measurement functions](measurement.md#h3_edge_length).
 
 ## H3_CELLS_TO_DIRECTED_EDGE
 

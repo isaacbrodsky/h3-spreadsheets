@@ -17,3 +17,13 @@ Each run of the test workflow has the built script as an artifact, `h3-sheets`. 
 The functions are defined in [functions](functions), one file for each part of the H3 API. Each definition has the function's name, parameters and help text along with its implementation, so that the same table can drive both spreadsheets. [sheets](sheets) generates the Google Sheets script from it. [core](core) checks and converts arguments, applies a function to ranges, and reports errors.
 
 `npm run format` formats the source with [Prettier](https://prettier.io/).
+
+# Updating h3-js
+
+When you change the version of h3-js in `package.json`, update the H3 version in three places:
+
+- the constant in [functions/miscellaneous.js](functions/miscellaneous.js) that `H3_VERSION()` returns
+- the `H3_VERSION` example in [docs/api/miscellaneous.md](docs/api/miscellaneous.md)
+- the H3 version badge in the README
+
+The version is a constant here because h3-js does not export it. Note: the three above are checked in tests.

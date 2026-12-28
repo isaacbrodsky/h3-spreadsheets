@@ -60,6 +60,14 @@ test('the script loads in a host with no browser or Node globals', () => {
   }
 });
 
+test('the script uses no method newer than its target', () => {
+  // The build converts newer syntax to ES2019, which every host of the
+  // script has, but it cannot convert a call to a newer method.
+  const newer =
+    /\.(at|replaceAll|findLast|findLastIndex|toSorted|toReversed|toSpliced|with|hasOwn|matchAll|allSettled|any)\(/g;
+  assert.deepEqual(code.match(newer) ?? [], []);
+});
+
 test('every function in the table is a top-level function', () => {
   for (const def of functions) {
     assert.equal(

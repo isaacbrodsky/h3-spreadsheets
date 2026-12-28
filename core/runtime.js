@@ -194,9 +194,11 @@ export function createRuntime(h3, functions, options = {}) {
     const last = def.params[def.params.length - 1];
     if (args.length > def.params.length && !(last && last.repeating)) {
       const most = def.params.length;
-      throw new H3FunctionError(
-        `takes at most ${most} argument${most === 1 ? '' : 's'}, but was given ${args.length}`,
-      );
+      const takes =
+        most === 0
+          ? 'takes no arguments'
+          : `takes at most ${most} argument${most === 1 ? '' : 's'}`;
+      throw new H3FunctionError(`${takes}, but was given ${args.length}`);
     }
     const usesSets =
       def.returns.shape !== 'value' ||
