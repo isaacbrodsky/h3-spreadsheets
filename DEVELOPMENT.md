@@ -50,7 +50,7 @@ The source is in these directories:
 
 - The README is the home page, with a link to download the Google Sheets script.
 - Each file of the function reference in `docs/api` is a page.
-- `sheets/` has the built Google Sheets script, the same files that `npm run build` writes.
+- `sheets/` has the built Google Sheets script (written by `npm run build`).
 
 The `pages` workflow builds the site and publishes it with [GitHub Pages](https://docs.github.com/pages) on each push to `main`. For the workflow to work, turn on GitHub Pages for the repository with GitHub Actions as its source, under Settings > Pages.
 
