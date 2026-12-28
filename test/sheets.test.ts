@@ -139,7 +139,7 @@ test('a formula function has the help that Sheets shows', () => {
       description: 'An example.',
       impl: () => '',
       params: [
-        { name: 'cell', type: 'index', description: 'A cell.' },
+        { name: 'cell', type: 'cell', description: 'A cell.' },
         {
           name: 'res',
           type: 'res',

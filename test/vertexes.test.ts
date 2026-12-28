@@ -52,7 +52,7 @@ test('CELL_TO_VERTEXES', () => {
   assert.equal(rows('CELL_TO_VERTEXES', PENTAGON).length, 5);
   assert.equal(call('CELL_TO_VERTEXES', ''), '');
   assertFails(
-    'H3_CELL_TO_VERTEXES: The operation failed but a more specific error is not available',
+    'H3_CELL_TO_VERTEXES: cell is not a valid H3 cell: "80fffffffffffff"',
     'CELL_TO_VERTEXES',
     '80fffffffffffff',
   );
@@ -100,7 +100,11 @@ test('an index that is not a vertex', () => {
     'VERTEX_TO_LATLNG_WKT',
     'VERTEX_TO_LATLNG_GEOJSON',
   ]) {
-    assertFails(`H3_${name}: Cell argument was not valid`, name, NOT_A_VERTEX);
+    assertFails(
+      `H3_${name}: vertex is not a valid H3 vertex: "${NOT_A_VERTEX}"`,
+      name,
+      NOT_A_VERTEX,
+    );
   }
 });
 

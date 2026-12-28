@@ -11,7 +11,7 @@ import {
 
 const CELL = param({
   name: 'cell',
-  type: 'index',
+  type: 'cell',
   description: 'An H3 cell, as text.',
 });
 

@@ -164,7 +164,7 @@ test('COMPACT_CELLS', () => {
   assert.equal(call('COMPACT_CELLS', ''), '');
   assert.equal(call('COMPACT_CELLS', column('', '')), '');
   assertFails(
-    'H3_COMPACT_CELLS: cells is not an H3 index: "x"',
+    'H3_COMPACT_CELLS: cells is not a valid H3 cell: "x"',
     'COMPACT_CELLS',
     column(CELL, 'x'),
   );

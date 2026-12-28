@@ -37,7 +37,7 @@ test('units can be written in other ways', () => {
 
 test('CELL_AREA errors', () => {
   assertFails(
-    'H3_CELL_AREA: Cell argument was not valid',
+    'H3_CELL_AREA: cell is not a valid H3 cell: "80fffffffffffff"',
     'CELL_AREA',
     '80fffffffffffff',
   );
@@ -57,7 +57,7 @@ test('EDGE_LENGTH', () => {
   assert.equal(call('EDGE_LENGTH', EDGE), call('EDGE_LENGTH', EDGE, 'km'));
   assert.equal(call('EDGE_LENGTH', ''), '');
   assertFails(
-    'H3_EDGE_LENGTH: Directed edge argument was not valid',
+    'H3_EDGE_LENGTH: edge is not a valid H3 directed edge: "8928308280fffff"',
     'EDGE_LENGTH',
     CELL,
   );

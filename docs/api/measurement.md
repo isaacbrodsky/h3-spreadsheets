@@ -47,7 +47,7 @@ The length of a [directed edge](directed-edges.md).
 - `edge`: a directed edge.
 - `unit`: `"km"`, `"m"` or `"rads"`. Without it, kilometers.
 - Returns the length.
-- Fails if `edge` is not a valid directed edge, or the unit is not one of those.
+- Fails if the unit is not one of those.
 - H3 function: [edgeLength](https://h3geo.org/docs/api/misc#edgelengthkm)
 
 ```formula

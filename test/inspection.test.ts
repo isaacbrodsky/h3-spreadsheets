@@ -20,7 +20,7 @@ test('GET_RESOLUTION', () => {
     column(9, 0),
   );
   assertFails(
-    'H3_GET_RESOLUTION: Cell argument was not valid',
+    'H3_GET_RESOLUTION: cell is not a valid H3 cell: "16928308280fffff"',
     'GET_RESOLUTION',
     EDGE,
   );
@@ -179,7 +179,7 @@ test('GET_ICOSAHEDRON_FACES', () => {
   );
   assert.equal(call('GET_ICOSAHEDRON_FACES', ''), '');
   assertFails(
-    'H3_GET_ICOSAHEDRON_FACES: Cell argument was not valid',
+    'H3_GET_ICOSAHEDRON_FACES: cell is not a valid H3 cell: "80fffffffffffff"',
     'GET_ICOSAHEDRON_FACES',
     NOT_A_CELL,
   );

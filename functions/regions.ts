@@ -31,7 +31,7 @@ const CONTAINMENT = param({
 
 const CELLS = param({
   name: 'cells',
-  type: 'indexes',
+  type: 'cells',
   description: 'A range of cells, all at one resolution.',
 });
 
@@ -71,6 +71,32 @@ function cellsInBounds(h3: H3, rings: Polygon, res: number): number {
     radians(width) *
     (Math.sin(radians(north)) - Math.sin(radians(south)));
   return area / h3.getHexagonAreaAvg(res, 'km2');
+}
+
+/** The area of a ring on the unit sphere, by the shorter way between points. */
+function ringArea(ring: Polygon[number]): number {
+  let sum = 0;
+  // From the last point around to it again.
+  [...ring.slice(-1), ...ring].reduce(([lat, lng], next) => {
+    let across = radians(next[1] - lng);
+    if (across > Math.PI) {
+      across -= 2 * Math.PI;
+    } else if (across < -Math.PI) {
+      across += 2 * Math.PI;
+    }
+    sum += across * (2 + Math.sin(radians(lat)) + Math.sin(radians(next[0])));
+    return next;
+  });
+  return Math.abs(sum) / 2;
+}
+
+/** About how many cells at a resolution a polygon holds. */
+function cellsInPolygon(h3: H3, rings: Polygon, res: number): number {
+  // The first ring is the outline, and the others are holes in it.
+  const area = rings
+    .map(ringArea)
+    .reduce((outline, hole) => Math.max(outline - hole, 0));
+  return (area * EARTH_RADIUS_KM ** 2) / h3.getHexagonAreaAvg(res, 'km2');
 }
 
 /** Refuses a polygon that is far too large for the resolution. */
@@ -144,6 +170,7 @@ export const regions: FunctionDef[] = [
     description: 'The cells whose centers are in a polygon that is WKT.',
     params: [WKT, RES],
     returns: CELLS_IN_POLYGON,
+    estimate: (h3, wkt, res) => cellsInPolygon(h3, fromWkt(wkt), res),
     impl: (h3, wkt, res) => polygonToCells(h3, fromWkt(wkt), res),
   }),
   define({
@@ -152,6 +179,8 @@ export const regions: FunctionDef[] = [
     description: 'The cells whose centers are in a polygon that is GeoJSON.',
     params: [GEOJSON, RES],
     returns: CELLS_IN_POLYGON,
+    estimate: (h3, geojson, res) =>
+      cellsInPolygon(h3, fromGeoJson(geojson), res),
     impl: (h3, geojson, res) => polygonToCells(h3, fromGeoJson(geojson), res),
   }),
   define({
@@ -160,6 +189,7 @@ export const regions: FunctionDef[] = [
     description: 'The cells in a polygon that is WKT, with a choice of which.',
     params: [WKT, RES, CONTAINMENT],
     returns: CELLS_IN_POLYGON,
+    estimate: (h3, wkt, res) => cellsInPolygon(h3, fromWkt(wkt), res),
     impl: (h3, wkt, res, containment) =>
       polygonToCellsExperimental(h3, fromWkt(wkt), res, containment),
   }),
@@ -170,6 +200,8 @@ export const regions: FunctionDef[] = [
       'The cells in a polygon that is GeoJSON, with a choice of which.',
     params: [GEOJSON, RES, CONTAINMENT],
     returns: CELLS_IN_POLYGON,
+    estimate: (h3, geojson, res) =>
+      cellsInPolygon(h3, fromGeoJson(geojson), res),
     impl: (h3, geojson, res, containment) =>
       polygonToCellsExperimental(h3, fromGeoJson(geojson), res, containment),
   }),

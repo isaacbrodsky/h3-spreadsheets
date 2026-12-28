@@ -7,23 +7,22 @@ import {
   type FunctionDef,
   type H3,
 } from '../core/definition.ts';
-import { sizeOr0 } from './size.ts';
 
 const ORIGIN = param({
   name: 'origin',
-  type: 'index',
+  type: 'cell',
   description: 'The cell to start from, as text.',
 });
 
 const DESTINATION = param({
   name: 'destination',
-  type: 'index',
+  type: 'cell',
   description: 'The cell to go to, as text.',
 });
 
 const CENTER = param({
   name: 'origin',
-  type: 'index',
+  type: 'cell',
   description: 'The cell at the center.',
 });
 
@@ -35,7 +34,7 @@ const K = param({
 
 const CELL = param({
   name: 'cell',
-  type: 'index',
+  type: 'cell',
   description: 'An H3 cell, as text.',
 });
 
@@ -109,8 +108,7 @@ export const traversal: FunctionDef[] = [
       shape: 'column',
       description: 'Each cell of the line, from the origin to the destination.',
     },
-    size: (h3, origin, destination) =>
-      sizeOr0(() => h3.gridDistance(origin, destination) + 1),
+    size: (h3, origin, destination) => h3.gridDistance(origin, destination) + 1,
     impl: (h3, origin, destination) => h3.gridPathCells(origin, destination),
   }),
   define({

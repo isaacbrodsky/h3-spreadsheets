@@ -27,33 +27,42 @@ export type Result = Value | Value[][];
 /**
  * The type of a parameter, with what the implementation is given for it:
  *
- * - `index`: an H3 index as hexadecimal text
+ * - `cell`, `edge`, `vertex`: a valid H3 cell, directed edge or vertex, as
+ *   hexadecimal text
  * - `res`: a resolution, a whole number from 0 to 15
  * - `int`: a whole number
  * - `number`: a number
  * - `text`: text
  * - `any`: any value, passed through unchecked
- * - `indexes`: a set of indexes, given as a range or as one index
+ * - `cells`: a set of cells, given as a range or as one cell
  * - `ints`: a set of whole numbers, given as a range or as one number
  */
 export interface ParamTypes {
-  index: string;
+  cell: string;
+  edge: string;
+  vertex: string;
   res: number;
   int: number;
   number: number;
   text: string;
   any: Value;
-  indexes: string[];
+  cells: string[];
   ints: number[];
 }
 
 export type ParamType = keyof ParamTypes;
 
 /** The types for a set of values, with the type of each value in the set. */
-export const SET_TYPES = { indexes: 'index', ints: 'int' } as const;
+export const SET_TYPES = { cells: 'cell', ints: 'int' } as const;
 
 export type SetType = keyof typeof SET_TYPES;
 export type ValueType = Exclude<ParamType, SetType>;
+
+/** The kinds of H3 index a parameter can take. */
+export type IndexType = 'cell' | 'edge' | 'vertex';
+
+/** Whether text is a valid H3 index of each kind. */
+export type IndexChecks = Record<IndexType, (text: string) => boolean>;
 
 export function isSetType(type: ParamType): type is SetType {
   return type in SET_TYPES;
@@ -145,6 +154,12 @@ export interface FunctionDef<H = H3> {
    * before it is computed.
    */
   size?(h3: H, ...args: Converted[]): number;
+  /**
+   * About the number of rows the result will have, where `size` cannot be
+   * known. A result estimated at well over the limit is refused before it
+   * is computed.
+   */
+  estimate?(h3: H, ...args: Converted[]): number;
 }
 
 /**
@@ -160,6 +175,7 @@ export interface Definition<H, P extends readonly Param[], S extends Shape> {
   readonly returns: Returns<S>;
   readonly impl: (h3: H, ...args: ArgsOf<P>) => Shapes[S];
   readonly size?: (h3: H, ...args: ArgsOf<P>) => number;
+  readonly estimate?: (h3: H, ...args: ArgsOf<P>) => number;
 }
 
 /** Makes `define` for the functions of a library. */

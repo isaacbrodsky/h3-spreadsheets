@@ -3,6 +3,8 @@
 
 import type {
   CellValue,
+  IndexChecks,
+  IndexType,
   Param,
   ParamTypes,
   Value,
@@ -16,6 +18,12 @@ const RES_DOMAIN = 'Resolution argument was outside of acceptable range';
 
 const HEX = /^[0-9a-f]{1,16}$/;
 
+const EXAMPLES: Record<IndexType, string> = {
+  cell: '8928308280fffff',
+  edge: '115283473fffffff',
+  vertex: '22528340bfffffff',
+};
+
 /** A blank cell. Sheets passes '', and Excel may pass null. */
 export function isBlank(value: CellValue): value is null | '' {
   return value === null || value === '';
@@ -25,28 +33,52 @@ function isWholeNumber(value: Value): value is number {
   return typeof value === 'number' && Number.isInteger(value);
 }
 
+const KINDS: Record<IndexType, string> = {
+  cell: 'cell',
+  edge: 'directed edge',
+  vertex: 'vertex',
+};
+
+/** An index of one kind, in the form H3 writes it. */
+function index(type: IndexType) {
+  return (value: Value, param: Param, checks: IndexChecks): string => {
+    if (typeof value !== 'string') {
+      throw new H3FunctionError(
+        `${param.name} must be an H3 ${KINDS[type]} as text, such as "${EXAMPLES[type]}"`,
+      );
+    }
+    // H3 writes an index in lower case, without leading zeros.
+    const text = value
+      .trim()
+      .toLowerCase()
+      .replace(/^0+(?=.)/, '');
+    if (!HEX.test(text) || !checks[type](text)) {
+      throw new H3FunctionError(
+        `${param.name} is not a valid H3 ${KINDS[type]}: "${value}"`,
+      );
+    }
+    return text;
+  };
+}
+
 /**
  * Checks and converts one argument value, by the type of its parameter.
  *
  * Spreadsheet numbers are double-precision, which cannot hold a 64-bit H3
- * index, so an index is always text.
+ * index, so an index is always text. H3 does not check most indexes it is
+ * given, and can return a wrong answer for one that is not valid, so each
+ * is checked here.
  */
 const converters: {
-  [T in ValueType]: (value: Value, param: Param) => ParamTypes[T];
+  [T in ValueType]: (
+    value: Value,
+    param: Param,
+    checks: IndexChecks,
+  ) => ParamTypes[T];
 } = {
-  index(value, param) {
-    if (typeof value !== 'string') {
-      throw new H3FunctionError(
-        `${param.name} must be an H3 index as text, such as "8928308280fffff"`,
-      );
-    }
-    const text = value.trim().toLowerCase();
-    if (!HEX.test(text)) {
-      throw new H3FunctionError(`${param.name} is not an H3 index: "${value}"`);
-    }
-    // Canonical form has no leading zeros.
-    return text.replace(/^0+(?=.)/, '');
-  },
+  cell: index('cell'),
+  edge: index('edge'),
+  vertex: index('vertex'),
   res(value, param) {
     if (!isWholeNumber(value)) {
       throw new H3FunctionError(`${param.name} must be a whole number`);
@@ -87,6 +119,7 @@ export function convert<T extends ValueType>(
   param: Param,
   type: T,
   value: Value,
+  checks: IndexChecks,
 ): ParamTypes[T] {
-  return converters[type](value, param);
+  return converters[type](value, param, checks);
 }

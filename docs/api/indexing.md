@@ -46,7 +46,6 @@ The latitude of the center of a cell.
 
 - `cell`: a cell.
 - Returns the latitude in degrees.
-- `cell` is not checked to be valid. One that is not gives a meaningless result.
 - H3 function: [cellToLatLng](https://h3geo.org/docs/api/indexing#celltolatlng)
 
 ```formula
@@ -64,7 +63,6 @@ The longitude of the center of a cell.
 
 - `cell`: a cell.
 - Returns the longitude in degrees.
-- `cell` is not checked to be valid. One that is not gives a meaningless result.
 - H3 function: [cellToLatLng](https://h3geo.org/docs/api/indexing#celltolatlng)
 
 ```formula

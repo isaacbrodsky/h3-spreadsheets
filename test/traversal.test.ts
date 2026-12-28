@@ -64,7 +64,7 @@ const RING = [
 test('GRID_DISK at a pentagon, and with an index that is not a cell', () => {
   assert.equal(rows('GRID_DISK', PENTAGON, 1).length, 6);
   assertFails(
-    'H3_GRID_DISK: Cell argument was not valid',
+    'H3_GRID_DISK: origin is not a valid H3 cell: "80fffffffffffff"',
     'GRID_DISK',
     NOT_A_CELL,
     1,
@@ -162,7 +162,7 @@ test('GRID_RING', () => {
     -1,
   );
   assertFails(
-    'H3_GRID_RING: Cell argument was not valid',
+    'H3_GRID_RING: origin is not a valid H3 cell: "80fffffffffffff"',
     'GRID_RING',
     NOT_A_CELL,
     1,
@@ -219,7 +219,7 @@ test('LOCAL_IJ_TO_CELL', () => {
     column(NEIGHBOR, ''),
   );
   assertFails(
-    'H3_LOCAL_IJ_TO_CELL: Cell argument was not valid',
+    'H3_LOCAL_IJ_TO_CELL: origin is not a valid H3 cell: "80fffffffffffff"',
     'LOCAL_IJ_TO_CELL',
     NOT_A_CELL,
     0,

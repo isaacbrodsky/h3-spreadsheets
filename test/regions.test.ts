@@ -23,6 +23,10 @@ const RECTANGLE =
   'POLYGON((-122.5 37.7,-122.3 37.7,-122.3 37.8,-122.5 37.8,-122.5 37.7))';
 const WITH_HOLE =
   'POLYGON((-122.5 37.7,-122.3 37.7,-122.3 37.8,-122.5 37.8,-122.5 37.7),(-122.45 37.72,-122.35 37.72,-122.35 37.78,-122.45 37.78,-122.45 37.72))';
+const FRAME =
+  'POLYGON((-122.5 37.7,-122.3 37.7,-122.3 37.85,-122.5 37.85,-122.5 37.7),(-122.499 37.701,-122.301 37.701,-122.301 37.849,-122.499 37.849,-122.499 37.701))';
+const DIAGONAL =
+  'POLYGON((-122.5 37.7,-112.5 47.7,-112.49 47.7,-122.49 37.7,-122.5 37.7))';
 const RECTANGLE_GEOJSON =
   '{"type":"Polygon","coordinates":[[[-122.5,37.7],[-122.3,37.7],[-122.3,37.8],[-122.5,37.8],[-122.5,37.7]]]}';
 const CHILDREN = [
@@ -309,25 +313,42 @@ test('polygon errors', () => {
 });
 
 test('a polygon that is too large for the resolution', () => {
-  // More cells than a result can have rows.
+  // More cells than a result can have rows. H3 is not asked for them.
+  for (const [name, polygon] of [
+    ['POLYGON_WKT_TO_CELLS', RECTANGLE],
+    ['POLYGON_GEOJSON_TO_CELLS', RECTANGLE_GEOJSON],
+    ['POLYGON_WKT_TO_CELLS_EXPERIMENTAL', RECTANGLE],
+    ['POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL', RECTANGLE_GEOJSON],
+  ] as const) {
+    assertFails(
+      `H3_${name}: the result is about 640000 rows, more than the limit of 100000`,
+      name,
+      polygon,
+      12,
+    );
+  }
+  // Across the antimeridian, the polygon is 2 degrees wide, not 358.
   assertFails(
-    'H3_POLYGON_WKT_TO_CELLS: the result is 612739 rows, more than the limit of 100000',
+    'H3_POLYGON_WKT_TO_CELLS: the result is about 230000 rows, more than the limit of 100000',
     'POLYGON_WKT_TO_CELLS',
-    RECTANGLE,
-    12,
+    'POLYGON((179 0,-179 0,-179 1,179 1,179 0))',
+    9,
   );
-  // So many that H3 is not asked for them.
+  // A hole is not counted: this is a frame around one.
+  assert.equal(rows('POLYGON_WKT_TO_CELLS', FRAME, 12).length, 21318);
+  // A thin polygon with few cells, whose bounding box has too many for H3
+  // to set aside memory for.
   assertFails(
-    'H3_POLYGON_WKT_TO_CELLS: the polygon is too large for resolution 15: its bounding box holds about 14000000000 cells',
+    'H3_POLYGON_WKT_TO_CELLS: the polygon is too large for resolution 8: its bounding box holds about 1200000 cells',
     'POLYGON_WKT_TO_CELLS',
-    'POLYGON((0 0,1 0,1 1))',
-    15,
+    DIAGONAL,
+    8,
   );
   assertFails(
-    /^H3_POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL: the polygon is too large for resolution 15/,
-    'POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL',
-    RECTANGLE_GEOJSON,
-    15,
+    /^H3_POLYGON_WKT_TO_CELLS_EXPERIMENTAL: the polygon is too large for resolution 8/,
+    'POLYGON_WKT_TO_CELLS_EXPERIMENTAL',
+    DIAGONAL,
+    8,
     'overlapping',
   );
 });
@@ -401,11 +422,11 @@ test('CELLS_TO_MULTI_POLYGON errors', () => {
       column(CELL, '8828308281fffff'),
     );
     assertFails(
-      `H3_${name}: Cell argument was not valid`,
+      `H3_${name}: cells is not a valid H3 cell: "80fffffffffffff"`,
       name,
       '80fffffffffffff',
     );
-    assertFails(`H3_${name}: cells is not an H3 index: "x"`, name, 'x');
+    assertFails(`H3_${name}: cells is not a valid H3 cell: "x"`, name, 'x');
   }
   // An outline that is too long for a cell.
   assertFails(
