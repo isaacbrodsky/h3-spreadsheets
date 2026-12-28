@@ -1,6 +1,8 @@
 // Copyright 2026 Isaac Brodsky
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
+import { sizeOr0 } from './size.js';
+
 const CELL = {
   name: 'cell',
   type: 'index',
@@ -30,18 +32,6 @@ const CELLS = {
 /** The resolution to use when the argument is left out. */
 function resOr(h3, cell, res, step) {
   return res ?? h3.getResolution(cell) + step;
-}
-
-/**
- * The number of rows a result will have, or 0 if it cannot be found, in
- * which case the function itself reports what is wrong.
- */
-function sizeOr0(find) {
-  try {
-    return find();
-  } catch {
-    return 0;
-  }
 }
 
 export const hierarchy = [
