@@ -59,4 +59,10 @@ The tests load the built `functions.js` with a stand-in for the `CustomFunctions
 
 # Updating h3-js
 
-`H3_VERSION()` returns the version of the H3 library that h3-js is built from. h3-js does not export it, so it is a constant in [functions/miscellaneous.ts](functions/miscellaneous.ts), and its example in [docs/api/miscellaneous.md](docs/api/miscellaneous.md) shows it. Change both when the version of h3-js in `package.json` changes, and the H3 version badge in the README. The tests compare all three with the `H3_VERSION` file of the h3-js package, and fail until they agree.
+When you change the version of h3-js in `package.json`, update the H3 version in three places:
+
+- the constant in [functions/miscellaneous.ts](functions/miscellaneous.ts) that `H3_VERSION()` returns
+- the `H3_VERSION` example in [docs/api/miscellaneous.md](docs/api/miscellaneous.md)
+- the H3 version badge in the README
+
+The version is written out by hand because h3-js does not export it. Note: the three above are checked in tests.
