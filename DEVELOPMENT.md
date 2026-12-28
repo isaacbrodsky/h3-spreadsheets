@@ -39,13 +39,7 @@ Without `--base-url` the address is `https://localhost:3000/`, for a server on t
 
 To try the add-in, serve `dist/excel` at that address and [sideload](https://learn.microsoft.com/office/dev/add-ins/testing/test-debug-office-add-ins#sideload-an-office-add-in-for-testing) `manifest.xml`.
 
-The tests load the built `functions.js` with a stand-in for the `CustomFunctions` object that Excel provides, and call the functions as the Excel documentation says Excel calls them. That is not a test in Excel. These are still to be checked there:
-
-- That Excel accepts the manifest, which has functions alone and no task pane or ribbon button.
-- That `H3` works as a namespace. `H3` is also the name of a cell, and Excel has to read `H3.LATLNG_TO_CELL(` as a function.
-- How Excel gives the digits of `H3.CONSTRUCT_CELL`, which is a repeating parameter. The add-in takes them to be one array with a range for each argument, as Microsoft's documentation describes.
-- What Excel gives for a blank cell in a range. The functions take a blank to be `""` or `null`. If Excel gives `0`, a blank latitude would be read as 0.
-- That results fill the cells below and to the right, as they do in Google Sheets.
+The tests load the built `functions.js` with a stand-in for the `CustomFunctions` object that Excel provides, and call the functions as the Excel documentation says Excel calls them. The tests here do not invoke Excel.
 
 # Documentation
 

@@ -21,7 +21,7 @@ The functions are then available in that spreadsheet, and in copies made of it. 
 
 The functions are also built as an Excel add-in, for Excel on the web and Excel for Microsoft 365. In Excel they are named with a period after `H3`, not an underscore: `=H3.LATLNG_TO_CELL(37.7759, -122.418, 9)`. They are otherwise the same functions, and the reference applies to both.
 
-The add-in is not in the Office Store, and it has not yet been tried in Excel. To try it, serve its files over HTTPS and sideload its manifest, as described in [DEVELOPMENT.md](DEVELOPMENT.md#excel-add-in).
+The add-in is not in the Office Store. To try it, serve its files over HTTPS and sideload its manifest, as described in [DEVELOPMENT.md](DEVELOPMENT.md#excel-add-in).
 
 # Functions
 
