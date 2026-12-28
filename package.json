@@ -6,8 +6,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "npm run build:sheets",
+    "build:sheets": "node sheets/build.js",
     "test": "node --test \"test/**/*.test.js\"",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"core/**\" --test-coverage-include=\"functions/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info \"test/**/*.test.js\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"core/**\" --test-coverage-include=\"functions/**\" --test-coverage-include=\"sheets/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info \"test/**/*.test.js\"",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -15,6 +17,7 @@
     "h3-js": "4.5.0"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "prettier": "3.6.2"
   }
 }

@@ -8,6 +8,15 @@
 
 You should see `8928308280fffff` as the result.
 
+# Google Sheets
+
+1. Download `Code.js` from the [latest release](https://github.com/isaacbrodsky/h3-spreadsheets/releases), or build it as described in [DEVELOPMENT.md](DEVELOPMENT.md).
+2. In your spreadsheet, open Extensions > Apps Script.
+3. Paste the contents of `Code.js` into a script file, replacing what is there, and save.
+4. Back in the spreadsheet, enter a formula such as the one above.
+
+The functions are then available in that spreadsheet, and in copies made of it. To update, paste the new `Code.js` over the old one.
+
 # Functions
 
 Names follow the [H3 API](https://h3geo.org/docs/api/indexing), in upper case with underscores and an `H3_` prefix.

@@ -1,0 +1,50 @@
+name: release
+
+# Builds the packages and attaches them to a release when it is published.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Attach packages to the release
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The version is written into the packages, so it has to be the one
+      # that is being released.
+      - name: Check that the tag is the version in package.json
+        run: test "$TAG" = "v$(node -p "require('./package.json').version")"
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Package
+        working-directory: dist
+        run: |
+          (cd sheets && zip -r "../h3-sheets-$TAG.zip" .)
+          cp sheets/Code.js "h3-sheets-$TAG-Code.js"
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "dist/h3-sheets-$TAG.zip" "dist/h3-sheets-$TAG-Code.js"

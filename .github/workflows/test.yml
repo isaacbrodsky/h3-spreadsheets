@@ -57,3 +57,13 @@ jobs:
           disable_search: true
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
+
+      - name: Build
+        run: npm run build
+
+      - name: Upload the Google Sheets script
+        uses: actions/upload-artifact@v6
+        with:
+          name: h3-sheets
+          path: dist/sheets/
+          if-no-files-found: error
