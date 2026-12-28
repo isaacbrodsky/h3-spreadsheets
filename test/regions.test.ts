@@ -237,7 +237,7 @@ test('POLYGON_WKT_TO_CELLS', () => {
   assert.equal(call('POLYGON_WKT_TO_CELLS', RECTANGLE, ''), '');
 });
 
-test('the cells of a polygon have their centers in it', () => {
+test('every cell of a polygon has its center in the polygon', () => {
   for (const cell of values('POLYGON_WKT_TO_CELLS', RECTANGLE, 7)) {
     const lat = number('CELL_TO_LAT', cell);
     const lng = number('CELL_TO_LNG', cell);
@@ -263,7 +263,7 @@ test('POLYGON_GEOJSON_TO_CELLS', () => {
   assert.equal(call('POLYGON_GEOJSON_TO_CELLS', '', 7), '');
 });
 
-test('POLYGON_WKT_TO_CELLS_EXPERIMENTAL and its containments', () => {
+test('POLYGON_WKT_TO_CELLS_EXPERIMENTAL with each containment mode', () => {
   const cells = (...containment: string[]): Value[] =>
     sorted(
       rows(
@@ -278,13 +278,13 @@ test('POLYGON_WKT_TO_CELLS_EXPERIMENTAL and its containments', () => {
   const overlapping = cells('overlapping');
   const bbox = cells('overlapping_bbox');
   assert.deepEqual(center, CHILDREN);
-  // Without a containment, it is the cells whose centers are inside.
+  // The default containment is "center".
   assert.deepEqual(cells(), center);
   assert.deepEqual(cells(''), center);
   assert.deepEqual(cells(' Center '), center);
   // Only the center child is wholly inside its parent.
   assert.deepEqual(full, ['8a28308280c7fff']);
-  // Each containment takes in the one before it.
+  // "center" is within "overlapping", which is within "overlapping_bbox".
   assert.ok(center.every((cell) => overlapping.includes(cell)));
   assert.ok(overlapping.every((cell) => bbox.includes(cell)));
   assert.ok(overlapping.length > center.length);
@@ -315,7 +315,7 @@ test('POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL', () => {
   );
 });
 
-test('the functions that are not experimental take no containment', () => {
+test('the functions that are not experimental reject a containment argument', () => {
   assertFails(
     'H3_POLYGON_WKT_TO_CELLS: takes at most 2 arguments, but was given 3',
     'POLYGON_WKT_TO_CELLS',
@@ -560,7 +560,7 @@ test('CELLS_TO_MULTI_POLYGON_GEOJSON', () => {
   assert.equal(call('CELLS_TO_MULTI_POLYGON_GEOJSON', ''), '');
 });
 
-test('the cells of an outline are the cells it was made from', () => {
+test('the cells in the outline of a set of cells are the same cells', () => {
   const cells = rows('GRID_DISK', CELL, 2);
   const { coordinates } = geometry(
     text('CELLS_TO_MULTI_POLYGON_GEOJSON', cells),
@@ -610,6 +610,6 @@ test('CELLS_TO_MULTI_POLYGON errors', () => {
   );
 });
 
-test('a ring with no points is written with none', () => {
+test('a ring with no points is written as ()', () => {
   assert.equal(polygonWkt([[]]), 'POLYGON(())');
 });

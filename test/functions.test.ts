@@ -7,8 +7,8 @@ import { functions } from '../core/index.ts';
 import { SET_TYPES } from '../core/definition.ts';
 import { VALUE_TYPES } from '../core/types.ts';
 
-// Checks that every definition in the function table is complete, as the
-// builds for Sheets and Excel generate code and help text from it.
+// Checks that every definition in the function table is complete. The
+// builds for Google Sheets and Excel generate code and help text from it.
 
 const PARAM_TYPES = [...VALUE_TYPES, ...Object.keys(SET_TYPES)];
 const SHAPES = ['value', 'column', 'table'];
@@ -20,7 +20,7 @@ test('function names are unique', () => {
 });
 
 for (const def of functions) {
-  test(`${def.name} is well defined`, () => {
+  test(`${def.name} has a valid definition`, () => {
     assert.match(def.name, /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/);
     assert.match(def.group, /^[a-z-]+$/);
     assert.match(def.description, sentence);

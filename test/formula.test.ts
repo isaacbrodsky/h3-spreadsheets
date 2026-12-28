@@ -6,16 +6,15 @@ import { test } from 'node:test';
 import type { Argument } from '../core/index.ts';
 import { evaluateFormula, showResult, type Call } from './formula.ts';
 
-// The formula evaluator is itself only used by the tests of the
-// documentation, so it is tested with a function that returns what it is
-// called with.
+// The formula evaluator is a helper for the tests of the documentation. It
+// is tested here with a function that returns its arguments.
 
 const echo: Call = (name, args) => [
   [name, ...args.map((arg) => JSON.stringify(arg))],
 ];
 const evaluate = (formula: string): Argument => evaluateFormula(formula, echo);
 
-test('values', () => {
+test('reads numbers, text and booleans', () => {
   assert.deepEqual(evaluate('=F(1, -2.5, 1e3, "a", TRUE, FALSE)'), [
     ['F', '1', '-2.5', '1000', '"a"', 'true', 'false'],
   ]);
@@ -26,7 +25,7 @@ test('values', () => {
   assert.equal(evaluate('="a"'), 'a');
 });
 
-test('ranges', () => {
+test('reads a range written as an array', () => {
   assert.deepEqual(evaluate('=F({1, 2; 3, 4}, {"a"; "b"})'), [
     ['F', '[[1,2],[3,4]]', '[["a"],["b"]]'],
   ]);
@@ -36,7 +35,7 @@ test('a call as an argument', () => {
   assert.deepEqual(evaluate('=F(G(1), 2)'), [['F', '[["G","1"]]', '2']]);
 });
 
-test('formulas that cannot be read', () => {
+test('a formula that cannot be read is an error', () => {
   assert.throws(() => evaluate('F(1)'), /Expected = in the formula/);
   assert.throws(() => evaluate('=F(1'), /Expected/);
   assert.throws(() => evaluate('=F(1) 2'), /Unexpected text after the formula/);
@@ -44,7 +43,7 @@ test('formulas that cannot be read', () => {
   assert.throws(() => evaluate('=F(,)'), /Unexpected , in the formula/);
 });
 
-test('results as the documentation shows them', () => {
+test('shows results the way the documentation does', () => {
   assert.deepEqual(showResult('a'), ['a']);
   assert.deepEqual(showResult(1.5), ['1.5']);
   assert.deepEqual(showResult(true), ['TRUE']);

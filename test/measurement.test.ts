@@ -8,7 +8,7 @@ import { CELL, assertFails, call, column, number } from './helpers.ts';
 
 const EDGE = '16928308280fffff';
 
-/** Checks a number to a number of significant digits. */
+/** Checks that a result is the expected number, to `digits` significant digits. */
 function close(actual: Result, expected: number, digits = 9): void {
   assert.ok(typeof actual === 'number');
   assert.equal(actual.toPrecision(digits), expected.toPrecision(digits));
@@ -18,7 +18,7 @@ test('CELL_AREA', () => {
   close(call('CELL_AREA', CELL, 'km^2'), 0.109398189);
   close(call('CELL_AREA', CELL, 'm^2'), 109398.189);
   close(call('CELL_AREA', CELL, 'rads^2'), 2.69521827e-9);
-  // Kilometers without a unit.
+  // The default unit is km^2.
   assert.equal(call('CELL_AREA', CELL), call('CELL_AREA', CELL, 'km^2'));
   assert.equal(call('CELL_AREA', CELL, ''), call('CELL_AREA', CELL, 'km^2'));
   assert.equal(call('CELL_AREA', '', 'km^2'), '');
@@ -28,7 +28,7 @@ test('CELL_AREA', () => {
   );
 });
 
-test('units can be written in other ways', () => {
+test('units can be in upper case, with spaces around them or without the ^', () => {
   for (const unit of ['km2', 'KM^2', ' km^2 ', 'Km2']) {
     assert.equal(
       call('CELL_AREA', CELL, unit),

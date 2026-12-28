@@ -83,7 +83,7 @@ test('DEGS_TO_RADS and RADS_TO_DEGS', () => {
   assertFails('H3_RADS_TO_DEGS: radians must be a number', 'RADS_TO_DEGS', 'x');
 });
 
-test('VERSION is the version of H3 that h3-js is built from', () => {
+test('VERSION matches the H3_VERSION file of h3-js', () => {
   const version = readFileSync(
     new URL('../node_modules/h3-js/H3_VERSION', import.meta.url),
     'utf8',

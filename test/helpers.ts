@@ -17,14 +17,14 @@ export function call(name: string, ...args: Argument[]): Result {
   return runtime.call(name, args);
 }
 
-/** The rows of a result that fills more than one cell. */
+/** Calls a function and returns the rows of its result, which must have rows. */
 export function rows(name: string, ...args: Argument[]): Value[][] {
   const result = call(name, ...args);
   assert.ok(Array.isArray(result), `${name} did not return rows`);
   return result;
 }
 
-/** The values of a result that fills the cells below. */
+/** Calls a function and returns the values of its result, which must be one column. */
 export function values(name: string, ...args: Argument[]): Value[] {
   return rows(name, ...args).map((row) => {
     const [value] = row;
@@ -33,7 +33,7 @@ export function values(name: string, ...args: Argument[]): Value[] {
   });
 }
 
-/** A result that is text. */
+/** Calls a function and returns its result, which must be text. */
 export function text(name: string, ...args: Argument[]): string {
   const result = call(name, ...args);
   assert.ok(typeof result === 'string', `${name} did not return text`);
@@ -74,7 +74,7 @@ export function assertFails(
   assert.throws(() => call(name, ...args), { message });
 }
 
-/** A range of one column, as a spreadsheet passes it. */
+/** Makes a range of one column from values. */
 export function column(...cells: CellValue[]): CellValue[][] {
   return cells.map((cell) => [cell]);
 }

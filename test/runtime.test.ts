@@ -18,8 +18,8 @@ import {
 } from '../core/definition.ts';
 import { createRuntime } from '../core/runtime.ts';
 
-// A small function table over a stand-in for h3-js, to test the runtime
-// apart from the real functions.
+// A small function table with a stand-in for h3-js, to test the runtime
+// without the real functions.
 const fakeH3 = {
   fail(): never {
     throw new Error('Cell argument was not valid (code: 5)');
@@ -59,8 +59,8 @@ function fn<const P extends readonly Param[], S extends Shape>(
 }
 
 /**
- * Says that it returns one value, and returns a column. `fn` and `define`
- * do not allow that, so it is written out.
+ * Declares one value but returns a column. `fn` and `define` do not allow
+ * that, so the definition is written without them.
  */
 const wrongShape: FunctionDef<typeof fakeH3> = {
   name: 'WRONG_SHAPE',
@@ -169,7 +169,7 @@ test('a blank required argument gives a blank result', () => {
   assert.equal(call('ADD', 1, null), '');
 });
 
-test('a blank optional argument is left out', () => {
+test('a blank optional argument is treated as omitted', () => {
   assert.equal(call('ADD', 1, 2, ''), 3);
   assert.equal(call('ADD', 1, 2, null), 3);
 });
@@ -286,11 +286,11 @@ test('an empty column or table is blank', () => {
   assert.equal(call('PAIRS', 0), '');
 });
 
-test('a blank argument to a column function gives a blank result', () => {
+test('a blank argument to a function that returns a column gives a blank result', () => {
   assert.equal(call('COUNT_TO', ''), '');
 });
 
-test('a column function does not take a range for a single value', () => {
+test('a function that returns a column does not take a range for a single value', () => {
   fails('T_COUNT_TO: n must be a single value, not a range', 'COUNT_TO', [
     [1],
     [2],
@@ -298,7 +298,7 @@ test('a column function does not take a range for a single value', () => {
   assert.deepEqual(call('COUNT_TO', [[2]]), [[1], [2]]);
 });
 
-test('a size that is too large is refused before the work is done', () => {
+test('a result that is too large is rejected before it is computed', () => {
   fails(
     'T_COUNT_TO: the result has 2000000000 rows, more than the limit of 5',
     'COUNT_TO',
@@ -310,7 +310,7 @@ test('a result with too many rows is an error', () => {
   fails('T_PAIRS: the result has 6 rows, more than the limit of 5', 'PAIRS', 6);
 });
 
-test('a set of indexes is a range, read row by row, without blanks', () => {
+test('a set of indexes is read from a range row by row, ignoring blanks', () => {
   assert.equal(
     call('COUNT', [
       ['8a', ''],
@@ -327,7 +327,7 @@ test('a set of indexes can be one index', () => {
   assert.equal(call('COUNT', [['8a', '', '8b']]), 2);
 });
 
-test('a required set with nothing in it gives a blank', () => {
+test('an empty required set gives a blank result', () => {
   assert.equal(call('COUNT', ''), '');
   assert.equal(call('COUNT', [['', '']]), '');
 });
@@ -347,18 +347,18 @@ test('an unknown function is an error', () => {
   fails('T_NOPE: no such function', 'NOPE');
 });
 
-test('a set of whole numbers', () => {
+test('a set of whole numbers is read from a range', () => {
   assert.equal(call('SUM', [[1, 2, '', 3]]), 6);
   assert.equal(call('SUM', 4), 4);
   fails('T_SUM: numbers must be a whole number', 'SUM', [[1, 1.5]]);
 });
 
-test('an optional set that is left out is empty', () => {
+test('an omitted optional set is empty', () => {
   assert.equal(call('SUM'), 0);
   assert.equal(call('SUM', ''), 0);
 });
 
-test('a repeating parameter takes every argument from its place on', () => {
+test('a repeating parameter takes all the remaining arguments', () => {
   assert.equal(call('JOIN', '-'), '');
   assert.equal(call('JOIN', '-', 1), '1');
   assert.equal(call('JOIN', '-', 1, 2, 3), '1-2-3');
@@ -379,7 +379,7 @@ test('a repeating parameter takes every argument from its place on', () => {
   );
 });
 
-test('a repeating parameter leaves out blanks and checks each value', () => {
+test('a repeating parameter ignores blanks and checks each value', () => {
   assert.equal(call('JOIN', '-', 1, '', [[2, '', 3]], null), '1-2-3');
   fails('T_JOIN: number must be a whole number', 'JOIN', '-', 1, 'x');
   fails('T_JOIN: number must be a whole number', 'JOIN', '-', 1, [[2, 1.5]]);
@@ -390,7 +390,7 @@ test('a repeating parameter leaves out blanks and checks each value', () => {
   assert.equal(call('JOIN', '', 1, 2), '');
 });
 
-test('a result that is not of the shape the function declares', () => {
+test('a result of the wrong shape is an error', () => {
   // For each cell of a range, the result has to be one value.
   fails(
     'T_WRONG_SHAPE: row 1: internal error: the result is not a single value',
@@ -459,17 +459,17 @@ test('a range of more rows than the limit is refused by its size', () => {
   );
 });
 
-test('what a function throws is reported, whatever it is', () => {
+test('a thrown value that is not an Error is still reported', () => {
   fails('T_FAIL_WITH_TEXT: not an Error', 'FAIL_WITH_TEXT');
 });
 
-test('without options, messages have the prefix of Google Sheets', () => {
+test('the default prefix in messages is H3_', () => {
   assert.throws(() => createRuntime(fakeH3, functions, checks).call('NOPE'), {
     message: 'H3_NOPE: no such function',
   });
 });
 
-test('a range with no cells gives no results', () => {
+test('an empty range gives an empty result, and ranges of different sizes are an error', () => {
   assert.deepEqual(call('ADD', [], 1), []);
   assert.deepEqual(call('ADD', [[], []], 1), [[], []]);
   fails('T_ADD: ranges must be the same size', 'ADD', [[1, 2], [3]], 1);
