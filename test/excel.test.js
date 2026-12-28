@@ -301,6 +301,7 @@ test('the base URL', () => {
 
 test('the script carries the notices of what it includes', () => {
   const header = script.slice(0, script.indexOf('*/'));
+  assert.match(header, /^ \* Copyright 2026 Isaac Brodsky$/m);
   assert.match(header, /Includes h3-js \d+\.\d+\.\d+, copyright Uber/);
   assert.match(
     header,
