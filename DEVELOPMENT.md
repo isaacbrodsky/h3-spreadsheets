@@ -1,6 +1,6 @@
 # Development
 
-You need [Node.js](https://nodejs.org/) 22.18 or later.
+You need [Node.js](https://nodejs.org/) 22.18 or later. The workflows build with the version in `.nvmrc`, and test on 22.18, 22, 24 and 26.
 
 ```bash
 npm ci
