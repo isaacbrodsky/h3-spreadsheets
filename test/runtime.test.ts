@@ -54,6 +54,19 @@ function fn<const P extends readonly Param[], S extends Shape>(
   });
 }
 
+/**
+ * Says that it returns one value, and returns a column. `fn` and `define`
+ * do not allow that, so it is written out.
+ */
+const wrongShape: FunctionDef<typeof fakeH3> = {
+  name: 'WRONG_SHAPE',
+  group: 'test',
+  description: 'A test function.',
+  params: [param('n', 'int')],
+  returns: returns('value', 'A result.'),
+  impl: (_h3, n) => [String(n)],
+};
+
 const functions = [
   fn(
     'ADD',
@@ -110,6 +123,7 @@ const functions = [
     (_h3, separator, numbers) => numbers.join(separator),
   ),
   fn('FAIL', [], 'value', (h3) => h3.fail()),
+  wrongShape,
 ];
 const runtime = createRuntime(fakeH3, functions, {
   prefix: 'T_',
@@ -343,4 +357,12 @@ test('a repeating parameter leaves out blanks and checks each value', () => {
     ['-', '+'],
   ]);
   assert.equal(call('JOIN', '', 1, 2), '');
+});
+
+test('a result that is not of the shape the function declares', () => {
+  // For each cell of a range, the result has to be one value.
+  fails('T_WRONG_SHAPE: row 1: the result is not one value', 'WRONG_SHAPE', [
+    [1],
+    [2],
+  ]);
 });
