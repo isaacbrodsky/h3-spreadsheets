@@ -5,6 +5,9 @@
 // function reference, and the Google Sheets script in sheets/.
 //
 //   node site/build.ts [output directory]
+//
+// The home page has the date of the build. It is today, or the time in the
+// environment variable SOURCE_DATE_EPOCH, in seconds.
 
 import {
   copyFile,
@@ -15,7 +18,7 @@ import {
 } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readVersion, root } from '../build/bundle.ts';
+import { root } from '../build/bundle.ts';
 import { buildSheets } from '../sheets/build.ts';
 import { render, titleOf, type Page } from './render.ts';
 import { downloads, template, type NavLink } from './template.ts';
@@ -34,8 +37,22 @@ export async function sitePages(): Promise<Page[]> {
   ];
 }
 
-export async function buildSite(outDir: string): Promise<void> {
-  const version = await readVersion('package.json');
+/** A date as on the home page, such as Dec 28, 2026. */
+export function formatDate(date: Date): string {
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+/** Builds the site. The date is when it was updated, which is now. */
+export async function buildSite(
+  outDir: string,
+  { date = new Date() }: { date?: Date } = {},
+): Promise<void> {
+  const updated = formatDate(date);
   const pages = await sitePages();
   const sources = await Promise.all(
     pages.map(async (page) => ({
@@ -59,7 +76,7 @@ export async function buildSite(outDir: string): Promise<void> {
         root: isHome ? '' : '../',
         nav,
         body:
-          (isHome ? downloads(version) : '') + render(markdown, page, pages),
+          (isHome ? downloads(updated) : '') + render(markdown, page, pages),
       }),
     );
   }
@@ -72,6 +89,11 @@ export async function buildSite(outDir: string): Promise<void> {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const outDir = path.resolve(process.argv[2] ?? path.join(root, 'dist/site'));
-  await buildSite(outDir);
+  // The standard variable for the date of a build that is to be repeatable.
+  const epoch = process.env['SOURCE_DATE_EPOCH'];
+  await buildSite(
+    outDir,
+    epoch ? { date: new Date(Number(epoch) * 1000) } : {},
+  );
   console.log(`Built the website in ${outDir}`);
 }

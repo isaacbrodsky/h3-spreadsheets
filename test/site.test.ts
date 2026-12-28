@@ -10,7 +10,7 @@ import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { buildSheets } from '../sheets/build.ts';
-import { buildSite, sitePages } from '../site/build.ts';
+import { buildSite, formatDate, sitePages } from '../site/build.ts';
 import {
   render,
   siteLink,
@@ -25,13 +25,17 @@ import {
 
 const run = promisify(execFile);
 
+// The date the site is built with here: Dec 28, 2026.
+const EPOCH = 1798416000;
+const DATE = new Date(EPOCH * 1000);
+
 let dir = '';
 const read = (file: string): Promise<string> =>
   readFile(path.join(dir, file), 'utf8');
 
 before(async () => {
   dir = await mkdtemp(path.join(tmpdir(), 'h3-site-'));
-  await buildSite(path.join(dir, 'site'));
+  await buildSite(path.join(dir, 'site'), { date: DATE });
   await buildSheets(path.join(dir, 'sheets'));
 });
 
@@ -64,10 +68,7 @@ test('the site has the home page and a page for each reference file', async () =
 
 test('the home page is the README, with the download', async () => {
   const html = await read('site/index.html');
-  const version = /"version": "([^"]+)"/.exec(
-    await readFile(new URL('../package.json', import.meta.url), 'utf8'),
-  );
-  assert.ok(html.includes(`<p>Version ${version?.[1]}</p>`));
+  assert.ok(html.includes('<p>Updated Dec 28, 2026</p>'));
   assert.ok(
     html.includes('For Google Sheets: add <a href="sheets/Code.js" download>'),
   );
@@ -187,15 +188,27 @@ test('the build runs from the command line', async () => {
   const out = await mkdtemp(path.join(tmpdir(), 'h3-site-cli-'));
   const build = fileURLToPath(new URL('../site/build.ts', import.meta.url));
   try {
-    const { stdout } = await run(process.execPath, [build, out]);
+    // With the date of the build given, it is the same site.
+    const { stdout } = await run(process.execPath, [build, out], {
+      env: { ...process.env, SOURCE_DATE_EPOCH: String(EPOCH) },
+    });
     assert.match(stdout, /Built the website in /);
     assert.equal(
       await readFile(path.join(out, 'index.html'), 'utf8'),
       await read('site/index.html'),
     );
-    // Without a directory, it builds into dist/site.
-    const built = await run(process.execPath, [build]);
+    // Without a directory, it builds into dist/site. Without a date, the
+    // date is today.
+    const { SOURCE_DATE_EPOCH: _, ...env } = process.env;
+    const built = await run(process.execPath, [build], { env });
     assert.match(built.stdout, /dist[\\/]site/);
+    const today = formatDate(new Date());
+    const home = await readFile(
+      new URL('../dist/site/index.html', import.meta.url),
+      'utf8',
+    );
+    assert.match(home, /<p>Updated [A-Z][a-z]{2} \d{2}, \d{4}<\/p>/);
+    assert.ok(home.includes(today) || formatDate(new Date()) !== today);
   } finally {
     await rm(out, { recursive: true });
   }

@@ -53,12 +53,12 @@ ${body}
 }
 
 /** The download at the top of the home page. */
-export function downloads(version: string): string {
+export function downloads(updated: string): string {
   return `<aside>
   <ul>
     <li>For Google Sheets: add <a href="sheets/Code.js" download>Code.js</a> to a script file under Extensions &gt; Apps Script in your spreadsheet.</li>
   </ul>
-  <p>Version ${version}</p>
+  <p>Updated ${updated}</p>
 </aside>
 `;
 }
