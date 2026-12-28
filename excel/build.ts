@@ -6,10 +6,9 @@
 //
 //   node excel/build.ts [--base-url URL] [output directory]
 //
-// The base URL is the HTTPS address the files will be served from, which
-// is written into the manifest. It can also be given in the environment
-// variable H3_EXCEL_BASE_URL. Without one it is https://localhost:3000/,
-// for trying the add-in from a server on the same computer.
+// The base URL is the HTTPS URL the files will be served from. It is
+// written into the manifest. Set it with --base-url or H3_EXCEL_BASE_URL.
+// The default is https://localhost:3000/.
 
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -25,16 +24,16 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 export const DEFAULT_BASE_URL = 'https://localhost:3000/';
 
-/** The base URL with a slash at the end, so that file names resolve in it. */
+/** Checks the base URL and adds a slash at the end if it has none. */
 export function normalizeBaseUrl(baseUrl: string): string {
   let url: URL;
   try {
     url = new URL(baseUrl);
   } catch {
-    throw new Error(`The base URL is not a URL: ${baseUrl}`);
+    throw new Error(`Invalid base URL: ${baseUrl}`);
   }
   if (url.protocol !== 'https:') {
-    throw new Error(`The base URL must be an https URL: ${baseUrl}`);
+    throw new Error(`The base URL must use HTTPS: ${baseUrl}`);
   }
   return url.href.endsWith('/') ? url.href : `${url.href}/`;
 }
@@ -46,8 +45,7 @@ export async function buildExcel(
   const version = await readVersion('package.json');
   const code = [
     await header('H3 functions for Excel.', [
-      'Generated file. It is the script of the Excel add-in that',
-      'manifest.xml describes.',
+      'Generated file. The script of the H3 add-in for Excel. See manifest.xml.',
     ]),
     await bundle(path.join(here, 'entry.ts')),
     associations(functions),
@@ -79,7 +77,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     values['base-url'] || process.env['H3_EXCEL_BASE_URL'] || DEFAULT_BASE_URL;
   const outDir = path.resolve(positionals[0] ?? 'dist/excel');
   await buildExcel(outDir, { baseUrl });
-  console.log(
-    `Built the Excel add-in in ${outDir}, to be served from ${baseUrl}`,
-  );
+  console.log(`Built the Excel add-in in ${outDir} (base URL: ${baseUrl})`);
 }

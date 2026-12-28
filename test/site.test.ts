@@ -385,7 +385,7 @@ test('the build runs from the command line', async () => {
       cwd,
       { SOURCE_DATE_EPOCH: String(EPOCH) },
     );
-    assert.match(stdout, /Built the website in .+, to be served from /);
+    assert.match(stdout, /Built the website in .+ \(base URL: /);
     assert.equal(await manifest(), await read('site/excel/manifest.xml'));
     assert.equal(
       await readFile(path.join(out, 'index.html'), 'utf8'),
@@ -402,7 +402,7 @@ test('the build runs from the command line', async () => {
     const before = formatDate(new Date());
     const built = await runBuild('site/build.ts', [], cwd);
     const after = formatDate(new Date());
-    assert.match(built, /dist[\\/]site, to be served from /);
+    assert.match(built, /dist[\\/]site \(base URL: /);
     assert.match(
       await readFile(path.join(cwd, 'dist/site/excel/manifest.xml'), 'utf8'),
       /DefaultValue="https:\/\/localhost:3000\/excel\/functions\.json"/,

@@ -75,7 +75,7 @@ The cells in a WKT polygon, chosen by `containment`, one per row. This function 
 - `res`: the resolution of the cells, 0 to 15.
 - `containment`: which cells are in the polygon.
   - `"center"` (the default): the cells whose centers are in the polygon.
-  - `"full"`: the cells that are wholly in the polygon.
+  - `"full"`: the cells that are entirely inside the polygon.
   - `"overlapping"`: the cells that are at least partly in the polygon.
   - `"overlapping_bbox"`: the cells whose bounding boxes are at least partly in the polygon.
 

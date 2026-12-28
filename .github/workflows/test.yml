@@ -29,21 +29,21 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
-      - name: Formatting check
+      - name: Check formatting
         run: npm run format:check
 
-      - name: Type check
+      - name: Check types
         run: npm run typecheck
 
-      - name: Type coverage
+      - name: Check type coverage
         run: npm run type-coverage
 
-      - name: Tests with coverage
+      - name: Run the tests with coverage
         run: |
           set -o pipefail
           npm run --silent coverage | tee test-output.txt
 
-      - name: Coverage summary
+      - name: Add the coverage report to the summary
         run: |
           {
             echo '```'
@@ -51,16 +51,15 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload the coverage data
+      - name: Upload lcov.info
         uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: lcov.info
           if-no-files-found: error
 
-      # The address the Excel add-in is served from goes into its manifest.
-      # It comes from the repository variable EXCEL_BASE_URL, and without
-      # one it is https://localhost:3000/.
+      # The base URL in the manifest comes from the repository variable
+      # EXCEL_BASE_URL. The default is https://localhost:3000/.
       - name: Build
         env:
           H3_EXCEL_BASE_URL: ${{ vars.EXCEL_BASE_URL }}
@@ -80,7 +79,7 @@ jobs:
           path: dist/excel/
           if-no-files-found: error
 
-      - name: Upload to Codecov
+      - name: Upload coverage to Codecov
         uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           files: lcov.info

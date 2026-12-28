@@ -54,26 +54,28 @@ The tests load the built `Code.js` into a JavaScript context with no browser or 
 
 # Excel add-in
 
-`dist/excel` has the four files of the add-in:
+The add-in is four files in `dist/excel`:
 
-- `manifest.xml` tells Excel where the other files are, and that the functions are in the namespace `H3GEO`.
+- `manifest.xml` tells Excel where the other files are and sets the `H3GEO` namespace.
 - `functions.js` is h3-js and the core library in one bundle, followed by the function that Excel calls for each formula.
-- `functions.json` describes each function to Excel: its name, its parameters and its help text.
-- `functions.html` is a page that loads `functions.js`, for where Excel runs functions in a web page.
+- `functions.json` describes each function to Excel: its name, parameters and help text.
+- `functions.html` loads `functions.js` where Excel runs custom functions in a web page.
 
-`functions.html` loads Microsoft's custom functions runtime, `custom-functions-runtime.js`, from Microsoft's CDN. Do not copy that file into the repository.
+It also loads Microsoft's custom functions runtime, `custom-functions-runtime.js`, from Microsoft's CDN. Do not copy that file into the repository.
 
-Excel loads the last three from a web server over HTTPS, at the address in the manifest. The build writes that address into the manifest:
+Excel loads the last three over HTTPS from the address in the manifest. Set that address when you build:
 
 ```bash
 npm run build:excel -- --base-url https://example.com/h3/
 ```
 
-Without `--base-url` the address is `https://localhost:3000/`, for a server on the same computer. In the workflows, the address comes from the repository variable `EXCEL_BASE_URL`, so set that variable to where releases are hosted for the attached add-in to be usable as it is.
+The default is `https://localhost:3000/`. You can also set the address with the `H3_EXCEL_BASE_URL` environment variable.
+
+The test and release workflows read the address from the repository variable `EXCEL_BASE_URL`. Set it to the URL where you host the add-in. Otherwise the released manifest points at localhost.
 
 To try the add-in, serve `dist/excel` at that address and [sideload](https://learn.microsoft.com/office/dev/add-ins/testing/test-debug-office-add-ins#sideload-an-office-add-in-for-testing) `manifest.xml`.
 
-The tests load the built `functions.js` with a stand-in for the `CustomFunctions` object that Excel provides, and call the functions as the Excel documentation says Excel calls them. The tests here do not invoke Excel.
+The tests load the built `functions.js` with a stand-in for the `CustomFunctions` object that Excel provides, and call the functions the way Excel's documentation describes. They do not run Excel.
 
 # Releases
 
@@ -94,13 +96,13 @@ If the repository is public, the release workflow also attests where the files w
 - Each file in `docs/api` becomes a page of the function reference.
 - `sheets/` has the built Google Sheets script and `excel/` has the built Excel add-in (written by `npm run build`).
 
-The Excel add-in in the site is served by the site, so the build needs the address of the site for the add-in's manifest:
+Pass the site's address, which goes into the add-in's manifest:
 
 ```bash
 npm run build:site -- --base-url https://example.com/h3/
 ```
 
-The `pages` workflow builds the site and publishes it with [GitHub Pages](https://docs.github.com/pages) when a version tag such as `v1.2.3` is pushed, or when it is run manually. It takes the address from GitHub Pages.
+The `pages` workflow builds the site and publishes it with [GitHub Pages](https://docs.github.com/pages) when a version tag such as `v1.2.3` is pushed, or when it is run manually. The address comes from GitHub Pages.
 
 The code that builds the site is in [site](site). It renders the Markdown with [marked](https://marked.js.org/). A link to a file that is a page becomes a link to that page, and a link to any other file in the repository goes to the file on GitHub.
 
