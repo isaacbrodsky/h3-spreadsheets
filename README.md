@@ -3,6 +3,7 @@
 [![test](https://github.com/isaacbrodsky/h3-spreadsheets/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/isaacbrodsky/h3-spreadsheets/actions/workflows/test.yml)
 [![codecov](https://codecov.io/gh/isaacbrodsky/h3-spreadsheets/branch/main/graph/badge.svg)](https://codecov.io/gh/isaacbrodsky/h3-spreadsheets)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![H3 Version](https://img.shields.io/badge/h3-v4.5.0-blue.svg)](https://github.com/uber/h3/releases/tag/v4.5.0)
 
 [h3-spreadsheets](https://github.com/isaacbrodsky/h3-spreadsheets) provides the [H3](https://github.com/uber/h3) geospatial indexing functions as spreadsheet formulas, for Google Sheets and Excel. It is built on [h3-js](https://github.com/uber/h3-js).
 
