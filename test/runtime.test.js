@@ -85,6 +85,13 @@ const functions = [
     impl: (h3, separator, numbers) => numbers.join(separator),
   },
   {
+    // Says that it returns one value, and returns a column.
+    name: 'WRONG_SHAPE',
+    params: [{ name: 'n', type: 'int' }],
+    returns: { shape: 'value' },
+    impl: (h3, n) => [n, n],
+  },
+  {
     name: 'FAIL',
     params: [],
     returns: { shape: 'value' },
@@ -322,4 +329,12 @@ test('a repeating parameter leaves out blanks and checks each value', () => {
     ['-', '+'],
   ]);
   assert.equal(call('JOIN', '', 1, 2), '');
+});
+
+test('a result that is not of the shape the function declares', () => {
+  // For each cell of a range, the result has to be one value.
+  fails('T_WRONG_SHAPE: row 1: the result is not one value', 'WRONG_SHAPE', [
+    [1],
+    [2],
+  ]);
 });

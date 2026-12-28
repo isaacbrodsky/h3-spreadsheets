@@ -13,6 +13,7 @@ import {
   type Result,
   type SetType,
   type Value,
+  type ValueType,
 } from './definition.ts';
 import { H3FunctionError } from './errors.ts';
 import { convert, isBlank } from './types.ts';
@@ -53,10 +54,13 @@ export const DEFAULT_LIMITS: Limits = {
 const BLANK = '';
 
 /**
- * An argument on its way to an implementation: a single value that is
- * still to be converted, or a set that already is.
+ * What stands for a required argument that is blank. A call that has one
+ * gives a blank result.
  */
-type Pending = CellValue | string[] | number[] | undefined;
+const MISSING = Symbol('missing');
+
+/** An argument that is ready for an implementation, or is missing. */
+type Prepared = Converted | typeof MISSING;
 
 function isRange(arg: Argument): arg is Range {
   return Array.isArray(arg);
@@ -93,40 +97,57 @@ export function createRuntime<H>(
   const limits: Limits = { ...DEFAULT_LIMITS, ...options.limits };
   const byName = new Map(functions.map((def) => [def.name, def]));
 
-  /**
-   * Converts the arguments for one call of the implementation. Returns null
-   * if a required argument is blank, in which case the result is blank.
-   */
-  function convertValues(
-    def: FunctionDef<H>,
-    values: readonly Pending[],
-  ): Converted[] | null {
-    const converted: Converted[] = [];
-    let blank = false;
-    def.params.forEach((param, i) => {
-      const value = values[i];
-      if (isSetType(param.type)) {
-        if (!Array.isArray(value)) {
-          throw new TypeError(`${param.name} was not converted to a set`);
-        }
-        // A set with nothing in it is a blank, as a blank cell is.
-        blank ||= !param.optional && value.length === 0;
-        converted.push(value);
-      } else if (Array.isArray(value)) {
-        throw new TypeError(`${param.name} is not a set`);
-      } else if (value === undefined || isBlank(value)) {
-        if (!param.optional) {
-          if (value === undefined) {
-            throw new H3FunctionError(`${param.name} is required`);
-          }
-          blank = true;
-        }
-        converted.push(undefined);
-      } else {
-        converted.push(convert(param, param.type, value));
+  /** The value of a parameter that takes one value. */
+  function convertValue(
+    param: Param,
+    type: ValueType,
+    value: CellValue | undefined,
+  ): Prepared {
+    if (value === undefined || isBlank(value)) {
+      if (param.optional) {
+        return undefined;
       }
-    });
-    return blank ? null : converted;
+      if (value === undefined) {
+        throw new H3FunctionError(`${param.name} is required`);
+      }
+      return MISSING;
+    }
+    return convert(param, type, value);
+  }
+
+  /** The values of a set, from the arguments that were given for it. */
+  function convertSet(
+    param: Param,
+    type: SetType,
+    given: readonly Argument[],
+  ): Prepared {
+    const values: Value[] = [];
+    for (const each of given) {
+      for (const value of isRange(each) ? each.flat() : [each]) {
+        if (value !== undefined && !isBlank(value)) {
+          values.push(value);
+        }
+      }
+    }
+    // A set with nothing in it is a blank, as a blank cell is.
+    if (values.length === 0 && !param.optional) {
+      return MISSING;
+    }
+    // Written out for each type of set, so that the result is an array of
+    // one type and not an array of either.
+    switch (type) {
+      case 'indexes':
+        return values.map((value) => convert(param, SET_TYPES.indexes, value));
+      case 'ints':
+        return values.map((value) => convert(param, SET_TYPES.ints, value));
+    }
+  }
+
+  /** The argument for a parameter, from one value. */
+  function prepare(param: Param, value: CellValue | undefined): Prepared {
+    return isSetType(param.type)
+      ? convertSet(param, param.type, [value])
+      : convertValue(param, param.type, value);
   }
 
   function checkText(value: Value): Value {
@@ -146,11 +167,17 @@ export function createRuntime<H>(
     }
   }
 
-  /** Runs a function once and shapes its result for the sheet. */
-  function runOnce(def: FunctionDef<H>, values: readonly Pending[]): Result {
-    const converted = convertValues(def, values);
-    if (converted === null) {
-      return BLANK;
+  /**
+   * Runs a function once and shapes its result for the sheet. The result
+   * is blank if a required argument is.
+   */
+  function runOnce(def: FunctionDef<H>, prepared: readonly Prepared[]): Result {
+    const converted: Converted[] = [];
+    for (const argument of prepared) {
+      if (argument === MISSING) {
+        return BLANK;
+      }
+      converted.push(argument);
     }
     if (def.size) {
       // Checked before the work is done, where the size is known up front.
@@ -183,7 +210,10 @@ export function createRuntime<H>(
       // Without a range, each argument is a single value.
       return runOnce(
         def,
-        values.map((value) => (isRange(value) ? undefined : value)),
+        def.params.map((param, i) => {
+          const value = values[i];
+          return prepare(param, isRange(value) ? undefined : value);
+        }),
       );
     }
     const rows = first.length;
@@ -198,13 +228,16 @@ export function createRuntime<H>(
     for (let r = 0; r < rows; r++) {
       const row: Value[] = [];
       for (let c = 0; c < columns; c++) {
-        const cellValues = values.map((value) =>
-          isRange(value) ? value[r]?.[c] : value,
-        );
         try {
-          const result = runOnce(def, cellValues);
+          const result = runOnce(
+            def,
+            def.params.map((param, i) => {
+              const value = values[i];
+              return prepare(param, isRange(value) ? value[r]?.[c] : value);
+            }),
+          );
           if (Array.isArray(result)) {
-            throw new TypeError('the result is not one value');
+            throw new H3FunctionError('the result is not one value');
           }
           row.push(result);
         } catch (error) {
@@ -218,36 +251,12 @@ export function createRuntime<H>(
     return results;
   }
 
-  /** The values of a set, from the arguments that were given for it. */
-  function convertSet(
-    param: Param,
-    type: SetType,
-    given: readonly Argument[],
-  ): string[] | number[] {
-    const values: Value[] = [];
-    for (const each of given) {
-      for (const value of isRange(each) ? each.flat() : [each]) {
-        if (value !== undefined && !isBlank(value)) {
-          values.push(value);
-        }
-      }
-    }
-    // Written out for each type of set, so that the result is an array of
-    // one type and not an array of either.
-    switch (type) {
-      case 'indexes':
-        return values.map((value) => convert(param, SET_TYPES.indexes, value));
-      case 'ints':
-        return values.map((value) => convert(param, SET_TYPES.ints, value));
-    }
-  }
-
   /**
    * Runs a function that returns several rows, or that takes a set of
    * values. Its other arguments must each be a single value.
    */
   function runWithSets(def: FunctionDef<H>, args: readonly Argument[]): Result {
-    const values = def.params.map((param, i): Pending => {
+    const prepared = def.params.map((param, i): Prepared => {
       const arg = args[i];
       if (isSetType(param.type)) {
         if (arg === undefined) {
@@ -267,9 +276,9 @@ export function createRuntime<H>(
           `${param.name} must be a single value, not a range`,
         );
       }
-      return value;
+      return convertValue(param, param.type, value);
     });
-    return runOnce(def, values);
+    return runOnce(def, prepared);
   }
 
   function run(def: FunctionDef<H>, args: readonly Argument[]): Result {

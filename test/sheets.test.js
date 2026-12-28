@@ -10,6 +10,7 @@ import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import vm from 'node:vm';
+import { readVersion } from '../build/bundle.ts';
 import { functions } from '../functions/index.ts';
 import { buildSheets } from '../sheets/build.ts';
 import { wrapper } from '../sheets/wrappers.ts';
@@ -195,7 +196,7 @@ test('the build runs from the command line', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'h3-sheets-cli-'));
   try {
     const script = fileURLToPath(
-      new URL('../sheets/build.js', import.meta.url),
+      new URL('../sheets/build.ts', import.meta.url),
     );
     const { stdout } = await run(process.execPath, [script, dir]);
     assert.match(stdout, /Built the Google Sheets script in /);
@@ -203,4 +204,11 @@ test('the build runs from the command line', async () => {
   } finally {
     await rm(dir, { recursive: true });
   }
+});
+
+test('the version of a package is read from its package.json', async () => {
+  assert.match(await readVersion('package.json'), /^\d+\.\d+\.\d+/);
+  await assert.rejects(readVersion('sheets/appsscript.json'), {
+    message: 'sheets/appsscript.json has no version',
+  });
 });

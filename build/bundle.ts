@@ -48,11 +48,11 @@ export async function bundle(entry: string): Promise<string> {
     legalComments: 'none',
     write: false,
   });
-  const output = result.outputFiles[0];
-  if (!output) {
-    throw new Error(`Nothing was built from ${entry}`);
-  }
-  return output.text.trim();
+  // One entry point is built into one file.
+  return result.outputFiles
+    .map((file) => file.text)
+    .join('')
+    .trim();
 }
 
 /** The comment at the top of a built script. */

@@ -310,7 +310,7 @@ test('the script carries the notices of what it includes', () => {
 
 test('the build runs from the command line', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'h3-excel-cli-'));
-  const build = fileURLToPath(new URL('../excel/build.js', import.meta.url));
+  const build = fileURLToPath(new URL('../excel/build.ts', import.meta.url));
   try {
     // The base URL as an option.
     const { stdout } = await run(process.execPath, [
