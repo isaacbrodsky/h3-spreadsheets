@@ -214,6 +214,34 @@ test('from the second title on, each heading is a level lower', () => {
   );
 });
 
+test('a paragraph of badges is left out', () => {
+  assert.equal(
+    render(
+      '# A\n\n' +
+        '[![a](https://example.org/a.svg)](LICENSE)\n' +
+        '![b](//example.org/b.svg)\n\n' +
+        'Text ![c](https://example.org/c.svg)',
+      HOME,
+      PAGES,
+    ),
+    '<h1 id="a">A</h1>\n<p>Text <img src="https://example.org/c.svg" alt="c"></p>\n',
+  );
+});
+
+test('the pages load nothing from other sites', async () => {
+  for (const page of await sitePages()) {
+    const html = await read(path.join('site', page.output));
+    const loaded = [
+      ...html.matchAll(/<[^>]+\ssrc(?:set)?="([^"]*)"/g),
+      ...html.matchAll(/<link\s[^>]*\shref="([^"]*)"/g),
+    ].map((match) => match[1] ?? '');
+    assert.ok(loaded.length > 0, page.output);
+    for (const address of loaded) {
+      assert.doesNotMatch(address, /^([a-z][a-z0-9+.-]*:|\/\/)/i, page.output);
+    }
+  }
+});
+
 test('a table is in a box that scrolls', () => {
   assert.equal(
     render('| A |\n| - |\n| 1 |', HOME, PAGES),

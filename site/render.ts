@@ -38,6 +38,10 @@ function isHtml(token: Token): token is Tokens.HTML | Tokens.Tag {
   return token.type === 'html';
 }
 
+function isParagraph(token: Token): token is Tokens.Paragraph {
+  return token.type === 'paragraph';
+}
+
 function isHeading(token: Token): token is Tokens.Heading {
   return token.type === 'heading';
 }
@@ -99,13 +103,25 @@ export function siteLink(
     : `${REPOSITORY}/blob/main/${source}${fragment}`;
 }
 
+/** Whether inline Markdown is only images from other sites, as badges are. */
+function isBadges(tokens: readonly Token[]): boolean {
+  return tokens.every((token) =>
+    isImage(token)
+      ? /^(https?:)?\/\//i.test(token.href)
+      : isLink(token)
+        ? isBadges(token.tokens)
+        : token.raw.trim() === '',
+  );
+}
+
 /**
  * The HTML of a Markdown file, for its page of the site. The images of the
  * page that are files of the repository are added to `images`, by their
  * paths in the repository.
  *
  * A page has one `<h1>`, so from the second `#` heading on, each heading is
- * a level lower.
+ * a level lower. A paragraph of badges is left out, so that the page loads
+ * nothing from other sites.
  */
 export function render(
   markdown: string,
@@ -128,31 +144,6 @@ export function render(
     return path.posix.relative(path.posix.dirname(from.output), file);
   };
   const marked = new Marked({
-    async: false,
-    walkTokens(token) {
-      if (isLink(token)) {
-        token.href = siteLink(token.href, from, pages);
-      } else if (isHeading(token)) {
-        if (token.depth === 1) {
-          titles++;
-        }
-        if (titles > 1) {
-          token.depth++;
-        }
-      } else if (isImage(token)) {
-        token.href = image(token.href);
-      } else if (isHtml(token)) {
-        token.text = token.text
-          .replace(
-            /(<a\s[^>]*?\bhref=")([^"]*)/gi,
-            (_, tag: string, href: string) => tag + siteLink(href, from, pages),
-          )
-          .replace(
-            /(<img\s[^>]*?\bsrc=")([^"]*)/gi,
-            (_, tag: string, src: string) => tag + image(src),
-          );
-      }
-    },
     renderer: {
       heading({ tokens, depth }) {
         const html = this.parser.parseInline(tokens);
@@ -166,9 +157,36 @@ export function render(
       },
     },
   });
+  const tokens = marked
+    .lexer(markdown)
+    .filter((token) => !(isParagraph(token) && isBadges(token.tokens)));
+  marked.walkTokens(tokens, (token) => {
+    if (isLink(token)) {
+      token.href = siteLink(token.href, from, pages);
+    } else if (isHeading(token)) {
+      if (token.depth === 1) {
+        titles++;
+      }
+      if (titles > 1) {
+        token.depth++;
+      }
+    } else if (isImage(token)) {
+      token.href = image(token.href);
+    } else if (isHtml(token)) {
+      token.text = token.text
+        .replace(
+          /(<a\s[^>]*?\bhref=")([^"]*)/gi,
+          (_, tag: string, href: string) => tag + siteLink(href, from, pages),
+        )
+        .replace(
+          /(<img\s[^>]*?\bsrc=")([^"]*)/gi,
+          (_, tag: string, src: string) => tag + image(src),
+        );
+    }
+  });
   // A wide table scrolls in its own box.
   return marked
-    .parse(markdown, { async: false })
+    .parser(tokens)
     .replace(/<table>/g, '<div class="table"><table>')
     .replace(/<\/table>/g, '</table></div>');
 }
