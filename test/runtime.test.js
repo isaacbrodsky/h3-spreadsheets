@@ -14,6 +14,9 @@ const fakeH3 = {
   failWithValue() {
     throw new Error('Child indexing digits invalid (code: 18, value: 16)');
   },
+  failWithText() {
+    throw 'not an Error';
+  },
 };
 const functions = [
   {
@@ -62,6 +65,12 @@ const functions = [
     ],
     returns: { shape: 'column' },
     impl: (h3, cells, limit) => [...cells].sort().slice(0, limit),
+  },
+  {
+    name: 'FAIL_WITH_TEXT',
+    params: [],
+    returns: { shape: 'value' },
+    impl: (h3) => h3.failWithText(),
   },
   {
     name: 'FAIL_WITH_VALUE',
@@ -337,4 +346,20 @@ test('a result that is not of the shape the function declares', () => {
     [1],
     [2],
   ]);
+});
+
+test('what a function throws is reported, whatever it is', () => {
+  fails('T_FAIL_WITH_TEXT: not an Error', 'FAIL_WITH_TEXT');
+});
+
+test('without options, messages have the prefix of Google Sheets', () => {
+  assert.throws(() => createRuntime(fakeH3, functions).call('NOPE'), {
+    message: 'H3_NOPE: no such function',
+  });
+});
+
+test('a range with no cells gives no results', () => {
+  assert.deepEqual(call('ADD', [], 1), []);
+  assert.deepEqual(call('ADD', [[], []], 1), [[], []]);
+  fails('T_ADD: ranges must be the same size', 'ADD', [[1, 2], [3]], 1);
 });

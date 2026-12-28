@@ -12,7 +12,6 @@ import {
   multiPolygonGeoJson,
   multiPolygonWkt,
   type Polygon,
-  type Ring,
 } from './geometry.ts';
 import { polygonFromGeoJson, polygonFromWkt } from './polygon.ts';
 
@@ -54,7 +53,9 @@ const EARTH_RADIUS_KM = 6371.007180918475;
 const radians = (degrees: number): number => (degrees * Math.PI) / 180;
 
 /** About how many cells at a resolution the bounding box of a ring holds. */
-function cellsInBounds(h3: H3, outline: Ring, res: number): number {
+function cellsInBounds(h3: H3, rings: Polygon, res: number): number {
+  // The first ring is the outline.
+  const outline = rings.slice(0, 1).flat();
   const lats = outline.map((point) => point[0]);
   const lngs = outline.map((point) => point[1]);
   const south = Math.max(Math.min(...lats), -90);
@@ -74,7 +75,7 @@ function cellsInBounds(h3: H3, outline: Ring, res: number): number {
 
 /** Refuses a polygon that is far too large for the resolution. */
 function checkSize(h3: H3, rings: Polygon, res: number): void {
-  const estimate = cellsInBounds(h3, rings[0] ?? [], res);
+  const estimate = cellsInBounds(h3, rings, res);
   if (estimate > MAX_CELLS_IN_BOUNDS) {
     const about = Number(estimate.toPrecision(2));
     throw new Error(

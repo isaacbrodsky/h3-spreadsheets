@@ -61,7 +61,7 @@ export function polygonFromWkt(text: string): Polygon | null {
   for (;;) {
     WKT_RING.lastIndex = position;
     const match = WKT_RING.exec(body);
-    const points = match && wktRing(match[1] ?? '');
+    const points = match && wktRing(String(match[1]));
     if (!points) {
       return null;
     }

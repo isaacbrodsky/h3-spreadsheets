@@ -328,6 +328,9 @@ test('the build runs from the command line', async () => {
       await readFile(path.join(dir, 'functions.js'), 'utf8'),
       script,
     );
+    // Without a directory, it builds into dist/excel.
+    const built = await run(process.execPath, [build]);
+    assert.match(built.stdout, /dist[\\/]excel, to be served from /);
     // The base URL from the environment.
     await run(process.execPath, [build, dir], {
       env: { ...process.env, H3_EXCEL_BASE_URL: 'https://example.org/' },
