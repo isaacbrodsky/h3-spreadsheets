@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CELL, assertFails, call, column } from './helpers.js';
+import { CELL, assertFails, call, column, number, rows } from './helpers.ts';
 
 const PENTAGON = '8009fffffffffff';
 const EDGE = '16928308280fffff';
@@ -76,9 +76,9 @@ test('CONSTRUCT_CELL', () => {
 
 test('CONSTRUCT_CELL from the digits of a cell', () => {
   const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((res) =>
-    call('GET_INDEX_DIGIT', CELL, res),
+    number('GET_INDEX_DIGIT', CELL, res),
   );
-  const baseCell = call('GET_BASE_CELL_NUMBER', CELL);
+  const baseCell = number('GET_BASE_CELL_NUMBER', CELL);
   assert.equal(call('CONSTRUCT_CELL', baseCell, [digits]), CELL);
   assert.equal(call('CONSTRUCT_CELL', baseCell, ...digits), CELL);
 });
@@ -174,7 +174,7 @@ test('IS_PENTAGON', () => {
 test('GET_ICOSAHEDRON_FACES', () => {
   assert.deepEqual(call('GET_ICOSAHEDRON_FACES', CELL), column(7));
   assert.deepEqual(
-    call('GET_ICOSAHEDRON_FACES', PENTAGON).flat().sort(),
+    rows('GET_ICOSAHEDRON_FACES', PENTAGON).flat().sort(),
     [0, 1, 2, 3, 4],
   );
   assert.equal(call('GET_ICOSAHEDRON_FACES', ''), '');

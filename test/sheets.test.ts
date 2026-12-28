@@ -10,6 +10,7 @@ import vm from 'node:vm';
 import { functions } from '../functions/index.ts';
 import { buildSheets } from '../sheets/build.ts';
 import { wrapper } from '../sheets/wrappers.ts';
+import { list } from './helpers.ts';
 
 // Tests the Sheets script as it is built: the file is loaded into a
 // JavaScript context that has only the language's own globals, and its
@@ -17,22 +18,29 @@ import { wrapper } from '../sheets/wrappers.ts';
 // no TextDecoder, no timers, and none of the globals of a browser or of
 // Node.
 
-let outDir;
-let code;
-let context;
+let outDir = '';
+let code = '';
+let context = vm.createContext({});
+
+/** Runs source in the script's context. What it gives is not typed. */
+function runInScript(source: string): unknown {
+  return vm.runInContext(source, context);
+}
 
 /** Evaluates a formula, written as JavaScript, in the script's context. */
-function evaluate(source) {
+function evaluate(source: string): unknown {
   // The result is copied out of the context as JSON, so that it compares
   // equal to values made here.
-  return JSON.parse(vm.runInContext(`JSON.stringify(${source})`, context));
+  const json = runInScript(`JSON.stringify(${source})`);
+  assert.ok(typeof json === 'string');
+  const result: unknown = JSON.parse(json);
+  return result;
 }
 
 /** The message of the error that a formula fails with. */
-function errorOf(source) {
-  return vm.runInContext(
+function errorOf(source: string): unknown {
+  return runInScript(
     `(function () { try { ${source}; } catch (e) { return e.message; } })()`,
-    context,
   );
 }
 
@@ -49,9 +57,9 @@ after(async () => {
 });
 
 test('the script loads in a host with no browser or Node globals', () => {
-  assert.equal(vm.runInContext('typeof H3Core.call', context), 'function');
+  assert.equal(runInScript('typeof H3Core.call'), 'function');
   for (const name of ['TextDecoder', 'setTimeout', 'window', 'process']) {
-    assert.equal(vm.runInContext(`typeof ${name}`, context), 'undefined');
+    assert.equal(runInScript(`typeof ${name}`), 'undefined');
   }
 });
 
@@ -65,11 +73,7 @@ test('the script uses no method newer than its target', () => {
 
 test('every function in the table is a top-level function', () => {
   for (const def of functions) {
-    assert.equal(
-      vm.runInContext(`typeof H3_${def.name}`, context),
-      'function',
-      def.name,
-    );
+    assert.equal(runInScript(`typeof H3_${def.name}`), 'function', def.name);
   }
 });
 
@@ -93,8 +97,8 @@ test('a formula with ranges', () => {
 
 test('a formula that fills the cells below', () => {
   const disk = evaluate('H3_GRID_DISK("8928308280fffff", 1)');
-  assert.equal(disk.length, 7);
-  assert.deepEqual(disk[0], ['8928308280fffff']);
+  assert.equal(list(disk).length, 7);
+  assert.deepEqual(list(disk)[0], ['8928308280fffff']);
 });
 
 test('a formula that fails', () => {
@@ -113,9 +117,11 @@ test('a formula that fails', () => {
 });
 
 test('the manifest selects the V8 runtime', async () => {
-  const manifest = JSON.parse(
+  const manifest: unknown = JSON.parse(
     await readFile(path.join(outDir, 'appsscript.json'), 'utf8'),
   );
+  assert.ok(typeof manifest === 'object' && manifest !== null);
+  assert.ok('runtimeVersion' in manifest);
   assert.equal(manifest.runtimeVersion, 'V8');
 });
 
@@ -123,7 +129,9 @@ test('a formula function has the help that Sheets shows', () => {
   assert.equal(
     wrapper({
       name: 'EXAMPLE',
+      group: 'example',
       description: 'An example.',
+      impl: () => '',
       params: [
         { name: 'cell', type: 'index', description: 'A cell.' },
         {
@@ -154,7 +162,9 @@ test('a formula function has the help that Sheets shows', () => {
 test('a repeating parameter is shown as any number of arguments', () => {
   const source = wrapper({
     name: 'EXAMPLE',
+    group: 'example',
     description: 'An example.',
+    impl: () => '',
     params: [
       {
         name: 'digit',

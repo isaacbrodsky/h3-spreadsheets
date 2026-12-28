@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CELL, assertFails, call, column } from './helpers.js';
+import { CELL, assertFails, call, column, rows } from './helpers.ts';
 
 const PENTAGON = '8009fffffffffff';
 const CHILDREN = [
@@ -105,10 +105,10 @@ test('CELL_TO_CHILDREN', () => {
   assert.deepEqual(call('CELL_TO_CHILDREN', CELL, 10), column(...CHILDREN));
   assert.deepEqual(call('CELL_TO_CHILDREN', CELL), column(...CHILDREN));
   assert.deepEqual(call('CELL_TO_CHILDREN', CELL, 9), column(CELL));
-  assert.equal(call('CELL_TO_CHILDREN', CELL, 11).length, 49);
-  assert.equal(call('CELL_TO_CHILDREN', PENTAGON).length, 6);
+  assert.equal(rows('CELL_TO_CHILDREN', CELL, 11).length, 49);
+  assert.equal(rows('CELL_TO_CHILDREN', PENTAGON).length, 6);
   assert.equal(
-    call('CELL_TO_CHILDREN', PENTAGON, 4).length,
+    rows('CELL_TO_CHILDREN', PENTAGON, 4).length,
     call('CELL_TO_CHILDREN_SIZE', PENTAGON, 4),
   );
   assert.equal(call('CELL_TO_CHILDREN', ''), '');
@@ -155,7 +155,7 @@ test('COMPACT_CELLS', () => {
   );
   // Seven children and one cell that is not their sibling.
   assert.deepEqual(
-    call('COMPACT_CELLS', column(...CHILDREN, '8a283082808ffff'))
+    rows('COMPACT_CELLS', column(...CHILDREN, '8a283082808ffff'))
       .flat()
       .sort(),
     ['8928308280fffff', '8a283082808ffff'],
@@ -174,7 +174,7 @@ test('UNCOMPACT_CELLS', () => {
   assert.deepEqual(call('UNCOMPACT_CELLS', CELL, 10), column(...CHILDREN));
   assert.deepEqual(call('UNCOMPACT_CELLS', CELL, 9), column(CELL));
   assert.equal(
-    call('UNCOMPACT_CELLS', column(CELL, '8a283082808ffff'), 11).length,
+    rows('UNCOMPACT_CELLS', column(CELL, '8a283082808ffff'), 11).length,
     56,
   );
   assert.equal(call('UNCOMPACT_CELLS', '', 9), '');
@@ -182,11 +182,11 @@ test('UNCOMPACT_CELLS', () => {
 });
 
 test('UNCOMPACT_CELLS undoes COMPACT_CELLS', () => {
-  const disk = call('GRID_DISK', CELL, 5);
-  const compacted = call('COMPACT_CELLS', disk);
+  const disk = rows('GRID_DISK', CELL, 5);
+  const compacted = rows('COMPACT_CELLS', disk);
   assert.ok(compacted.length < disk.length);
   assert.deepEqual(
-    call('UNCOMPACT_CELLS', compacted, 9).flat().sort(),
+    rows('UNCOMPACT_CELLS', compacted, 9).flat().sort(),
     disk.flat().sort(),
   );
 });

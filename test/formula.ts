@@ -9,11 +9,31 @@
 // of another function, or a range written as an array, with commas between
 // the cells of a row and semicolons between rows: {"a", "b"; "c", "d"}.
 
+import assert from 'node:assert/strict';
+import type { Argument, Result, Value } from '../core/index.ts';
+
+/** A part of a formula: a value, a name, or a symbol such as a comma. */
+type Token =
+  | { type: 'value'; value: Value }
+  | { type: 'name'; value: string }
+  | { type: Symbol };
+
+type Symbol = '(' | ')' | '{' | '}' | ',' | ';' | '=';
+
+/** Runs the function of a name, as it is written in a formula. */
+export type Call = (name: string, args: Argument[]) => Result;
+
+const SYMBOLS: readonly string[] = ['(', ')', '{', '}', ',', ';', '='];
+
+function isSymbol(text: string): text is Symbol {
+  return SYMBOLS.includes(text);
+}
+
 const TOKEN =
   /\s*(?:(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)|"((?:[^"]|"")*)"|([A-Za-z_][A-Za-z0-9_.]*)|([(){},;=]))/y;
 
-function tokenize(source) {
-  const tokens = [];
+function tokenize(source: string): Token[] {
+  const tokens: Token[] = [];
   TOKEN.lastIndex = 0;
   while (TOKEN.lastIndex < source.trimEnd().length) {
     const start = TOKEN.lastIndex;
@@ -28,7 +48,7 @@ function tokenize(source) {
       tokens.push({ type: 'value', value: text.replaceAll('""', '"') });
     } else if (name !== undefined) {
       tokens.push({ type: 'name', value: name });
-    } else {
+    } else if (symbol !== undefined && isSymbol(symbol)) {
       tokens.push({ type: symbol });
     }
   }
@@ -39,11 +59,11 @@ function tokenize(source) {
  * Evaluates a formula. `call(name, args)` runs the function of that name,
  * as it is written in the formula.
  */
-export function evaluateFormula(source, call) {
+export function evaluateFormula(source: string, call: Call): Argument {
   const tokens = tokenize(source);
   let next = 0;
 
-  function take(type) {
+  function take(type?: Token['type']): Token {
     const token = tokens[next++];
     if (!token || (type && token.type !== type)) {
       throw new Error(`Expected ${type ?? 'more'} in the formula: ${source}`);
@@ -51,13 +71,13 @@ export function evaluateFormula(source, call) {
     return token;
   }
 
-  function isNext(type) {
+  function isNext(type: Token['type']): boolean {
     return tokens[next]?.type === type;
   }
 
   /** Expressions with commas between them, up to a closing token. */
-  function list(...closing) {
-    const items = [];
+  function list(...closing: Token['type'][]): Argument[] {
+    const items: Argument[] = [];
     while (!closing.some(isNext)) {
       if (items.length) {
         take(',');
@@ -67,7 +87,16 @@ export function evaluateFormula(source, call) {
     return items;
   }
 
-  function expression() {
+  /** A row of a range that is written as an array. */
+  function row(): Value[] {
+    return list(';', '}').map((cell) => {
+      // A cell of a range is a value, not another range.
+      assert.ok(cell !== undefined && typeof cell !== 'object');
+      return cell;
+    });
+  }
+
+  function expression(): Argument {
     const token = take();
     switch (token.type) {
       case 'value':
@@ -82,10 +111,10 @@ export function evaluateFormula(source, call) {
         return call(token.value, args);
       }
       case '{': {
-        const rows = [list(';', '}')];
+        const rows = [row()];
         while (isNext(';')) {
           take(';');
-          rows.push(list(';', '}'));
+          rows.push(row());
         }
         take('}');
         return rows;
@@ -103,7 +132,7 @@ export function evaluateFormula(source, call) {
   return result;
 }
 
-function showValue(value) {
+function showValue(value: Value | null): string {
   return typeof value === 'boolean'
     ? String(value).toUpperCase()
     : String(value);
@@ -113,10 +142,12 @@ function showValue(value) {
  * A result as the documentation shows it: a line for each row, with ` | `
  * between the cells of a row. A blank result is no lines.
  */
-export function showResult(result) {
+export function showResult(result: Argument): string[] {
   if (result === '') {
     return [];
   }
-  const rows = Array.isArray(result) ? result : [[result]];
+  // A range is the only argument that is an object.
+  const rows =
+    typeof result === 'object' && result !== null ? result : [[result ?? null]];
   return rows.map((row) => row.map(showValue).join(' | '));
 }

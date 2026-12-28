@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { H3_VERSION } from '../functions/miscellaneous.ts';
-import { assertFails, call, column } from './helpers.js';
+import { assertFails, call, column, rows } from './helpers.ts';
 
 const RES_DOMAIN = 'Resolution argument was outside of acceptable range';
 
@@ -26,7 +26,7 @@ test('GET_NUM_CELLS', () => {
 });
 
 test('GET_RES0_CELLS', () => {
-  const cells = call('GET_RES0_CELLS').flat();
+  const cells = rows('GET_RES0_CELLS').flat();
   assert.equal(cells.length, 122);
   assert.equal(cells[0], '8001fffffffffff');
   assert.equal(cells[121], '80f3fffffffffff');
@@ -57,7 +57,7 @@ test('GET_PENTAGONS', () => {
       '81ea3ffffffffff',
     ),
   );
-  const pentagons = call('GET_PENTAGONS', 15);
+  const pentagons = rows('GET_PENTAGONS', 15);
   assert.equal(pentagons.length, 12);
   for (const [cell] of pentagons) {
     assert.equal(call('IS_PENTAGON', cell), true);

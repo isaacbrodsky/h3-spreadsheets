@@ -3,13 +3,14 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CELL, assertFails, call, column } from './helpers.js';
+import type { Result } from '../core/index.ts';
+import { CELL, assertFails, call, column, number } from './helpers.ts';
 
 const EDGE = '16928308280fffff';
 
 /** Checks a number to a number of significant digits. */
-function close(actual, expected, digits = 9) {
-  assert.equal(typeof actual, 'number');
+function close(actual: Result, expected: number, digits = 9): void {
+  assert.ok(typeof actual === 'number');
   assert.equal(actual.toPrecision(digits), expected.toPrecision(digits));
 }
 
@@ -23,7 +24,7 @@ test('CELL_AREA', () => {
   assert.equal(call('CELL_AREA', '', 'km2'), '');
   assert.deepEqual(
     call('CELL_AREA', column(CELL, ''), 'm2'),
-    column(call('CELL_AREA', CELL, 'm2'), ''),
+    column(number('CELL_AREA', CELL, 'm2'), ''),
   );
 });
 

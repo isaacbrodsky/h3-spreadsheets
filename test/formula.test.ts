@@ -3,16 +3,17 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { evaluateFormula, showResult } from './formula.js';
+import type { Argument } from '../core/index.ts';
+import { evaluateFormula, showResult, type Call } from './formula.ts';
 
 // The formula evaluator is itself only used by the tests of the
 // documentation, so it is tested with a function that returns what it is
 // called with.
 
-const echo = (name, args) => [
+const echo: Call = (name, args) => [
   [name, ...args.map((arg) => JSON.stringify(arg))],
 ];
-const evaluate = (formula) => evaluateFormula(formula, echo);
+const evaluate = (formula: string): Argument => evaluateFormula(formula, echo);
 
 test('values', () => {
   assert.deepEqual(evaluate('=F(1, -2.5, 1e3, "a", TRUE, FALSE)'), [

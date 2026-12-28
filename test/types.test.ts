@@ -3,10 +3,12 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { Value, ValueType } from '../core/definition.ts';
 import { convert, isBlank } from '../core/types.ts';
 
-const as = (type, value) => convert({ name: 'x', type }, type, value);
-const fails = (message, type, value) =>
+const as = (type: ValueType, value: Value): Value =>
+  convert({ name: 'x', type, description: 'A value.' }, type, value);
+const fails = (message: string, type: ValueType, value: Value): void =>
   assert.throws(() => as(type, value), { message });
 
 test('blank', () => {
@@ -14,7 +16,6 @@ test('blank', () => {
   assert.equal(isBlank(null), true);
   assert.equal(isBlank(0), false);
   assert.equal(isBlank(false), false);
-  assert.equal(isBlank(undefined), false);
 });
 
 test('index', () => {
@@ -55,7 +56,7 @@ test('number', () => {
   fails('x must be a number', 'number', '1.5');
   fails('x must be a number', 'number', NaN);
   fails('x must be a number', 'number', Infinity);
-  fails('x must be a number', 'number', new Date(0));
+  fails('x must be a number', 'number', true);
 });
 
 test('text', () => {

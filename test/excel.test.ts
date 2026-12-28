@@ -8,6 +8,8 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import vm from 'node:vm';
 import { buildExcel, normalizeBaseUrl } from '../excel/build.ts';
+import type { CellValue } from '../core/index.ts';
+import { metadata as metadataOf } from '../excel/metadata.ts';
 import { functions } from '../functions/index.ts';
 
 // Tests the Excel add-in as it is built. Its script is loaded into a
@@ -23,43 +25,95 @@ import { functions } from '../functions/index.ts';
 const BASE_URL = 'https://example.com/h3';
 const CELL = '8928308280fffff';
 
-let outDir;
-let script;
-let metadata;
-let manifest;
-let context;
+/** A function that the script registers for Excel to call. */
+type ExcelFunction = (...args: unknown[]) => unknown;
+
+let outDir = '';
+let script = '';
+let manifest = '';
+let context = vm.createContext({});
+/** What functions.json holds, which a test checks is this. */
+const metadata = metadataOf(functions);
 /** The functions the script registered, by id. */
-const registered = new Map();
+const registered = new Map<string, ExcelFunction>();
 
 class CustomFunctionsError extends Error {
-  constructor(code, message) {
+  code: string;
+
+  constructor(code: string, message: string) {
     super(message);
     this.code = code;
   }
 }
 
-function read(file) {
+/** Runs source in the script's context. What it gives is not typed. */
+function runInScript(source: string): unknown {
+  return vm.runInContext(source, context);
+}
+
+/** A copy of a value from the script's context, to compare it. */
+function copy(value: unknown): unknown {
+  const copied: unknown = JSON.parse(JSON.stringify(value));
+  return copied;
+}
+
+function isArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function isCell(value: unknown): value is CellValue {
+  return (
+    value === null || ['string', 'number', 'boolean'].includes(typeof value)
+  );
+}
+
+/** Whether a value is rows of cells, which is what a function returns. */
+function isRange(value: unknown): value is CellValue[][] {
+  return (
+    isArray(value) && value.every((row) => isArray(row) && row.every(isCell))
+  );
+}
+
+/** The function the script registered under an id. */
+function registeredAs(id: string): ExcelFunction {
+  const fn = registered.get(id);
+  assert.ok(fn, `${id} is not registered`);
+  return fn;
+}
+
+/** The description of a function in functions.json. */
+function described(id: string) {
+  const fn = metadata.functions.find((each) => each.id === id);
+  assert.ok(fn, `${id} is not described`);
+  return fn;
+}
+
+function read(file: string): Promise<string> {
   return readFile(path.join(outDir, file), 'utf8');
 }
 
 /** Calls a function as Excel does, with single values as 1 by 1 ranges. */
-function excel(id, ...args) {
+function excel(
+  id: string,
+  ...args: (CellValue | CellValue[][])[]
+): CellValue[][] {
   const ranges = args.map((arg) =>
     arg === null || Array.isArray(arg) ? arg : [[arg]],
   );
   // Results come from another context, so they are copied to compare them.
-  return JSON.parse(JSON.stringify(registered.get(id)(...ranges)));
+  const result = copy(registeredAs(id)(...ranges));
+  assert.ok(isRange(result), `${id} did not return a range`);
+  return result;
 }
 
 before(async () => {
   outDir = await mkdtemp(path.join(tmpdir(), 'h3-excel-'));
   await buildExcel(outDir, { baseUrl: BASE_URL });
   script = await read('functions.js');
-  metadata = JSON.parse(await read('functions.json'));
   manifest = await read('manifest.xml');
   context = vm.createContext({
     CustomFunctions: {
-      associate: (id, fn) => registered.set(id, fn),
+      associate: (id: string, fn: ExcelFunction) => registered.set(id, fn),
       Error: CustomFunctionsError,
       ErrorCode: { invalidValue: '#VALUE!' },
     },
@@ -72,9 +126,9 @@ after(async () => {
 });
 
 test('the script loads in a host with no browser or Node globals', () => {
-  assert.equal(vm.runInContext('typeof H3Core.call', context), 'function');
+  assert.equal(runInScript('typeof H3Core.call'), 'function');
   for (const name of ['TextDecoder', 'setTimeout', 'window', 'process']) {
-    assert.equal(vm.runInContext(`typeof ${name}`, context), 'undefined');
+    assert.equal(runInScript(`typeof ${name}`), 'undefined');
   }
 });
 
@@ -84,7 +138,9 @@ test('the script uses no method newer than its target', () => {
   assert.deepEqual(script.match(newer) ?? [], []);
 });
 
-test('every function is registered and described', () => {
+test('every function is registered and described', async () => {
+  const file: unknown = JSON.parse(await read('functions.json'));
+  assert.deepEqual(file, copy(metadata));
   const names = functions.map((def) => def.name);
   assert.deepEqual([...registered.keys()], names);
   assert.deepEqual(
@@ -112,7 +168,7 @@ test('the description of each function is as Excel requires', () => {
 
 test('the parameters of each function are those of the table', () => {
   for (const def of functions) {
-    const { parameters } = metadata.functions.find((fn) => fn.id === def.name);
+    const { parameters } = described(def.name);
     assert.deepEqual(
       parameters,
       def.params.map((param) => ({
@@ -129,9 +185,9 @@ test('the parameters of each function are those of the table', () => {
 
 test('the help for each function is a section of the reference', async () => {
   for (const fn of metadata.functions) {
-    const [, page, anchor] = /\/blob\/main\/(docs\/api\/.+\.md)#(.+)$/.exec(
-      fn.helpUrl,
-    );
+    const [, page, anchor] =
+      /\/blob\/main\/(docs\/api\/.+\.md)#(.+)$/.exec(fn.helpUrl) ?? [];
+    assert.ok(page && anchor, fn.helpUrl);
     const text = await readFile(new URL(`../${page}`, import.meta.url), 'utf8');
     assert.ok(
       text.includes(`\n## ${anchor.toUpperCase()}\n`),
@@ -143,7 +199,7 @@ test('the help for each function is a section of the reference', async () => {
 test('a formula with single values', () => {
   assert.deepEqual(excel('LATLNG_TO_CELL', 37.7759, -122.418, 9), [[CELL]]);
   assert.deepEqual(excel('IS_PENTAGON', CELL), [[false]]);
-  assert.match(excel('VERSION')[0][0], /^\d+\.\d+\.\d+/);
+  assert.match(String(excel('VERSION')[0]?.[0]), /^\d+\.\d+\.\d+/);
 });
 
 test('a formula with ranges', () => {
@@ -173,12 +229,13 @@ test('an optional argument that is left out is null', () => {
 });
 
 test('the arguments of a repeating parameter are one array of ranges', () => {
-  const construct = registered.get('CONSTRUCT_CELL');
-  const result = (...args) => JSON.parse(JSON.stringify(construct(...args)));
-  const { parameters } = metadata.functions.find(
-    (fn) => fn.id === 'CONSTRUCT_CELL',
+  const construct = registeredAs('CONSTRUCT_CELL');
+  const result = (...args: unknown[]): unknown => copy(construct(...args));
+  const { parameters } = described('CONSTRUCT_CELL');
+  assert.deepEqual(
+    parameters.map((parameter) => 'repeating' in parameter),
+    [false, true],
   );
-  assert.equal(parameters[1].repeating, true);
   assert.deepEqual(result([[4]], []), [['8009fffffffffff']]);
   assert.deepEqual(result([[4]], null), [['8009fffffffffff']]);
   // =H3.CONSTRUCT_CELL(20, 0, 6, 0)
@@ -204,8 +261,8 @@ test('a blank cell gives a blank', () => {
 
 test('arguments that Excel adds after the parameters are left out', () => {
   const invocation = { address: 'Sheet1!A1' };
-  const result = registered.get('IS_PENTAGON')([[CELL]], invocation);
-  assert.deepEqual(JSON.parse(JSON.stringify(result)), [[false]]);
+  const result = registeredAs('IS_PENTAGON')([[CELL]], invocation);
+  assert.deepEqual(copy(result), [[false]]);
 });
 
 test('an error is a #VALUE! error with a message', () => {
@@ -244,7 +301,7 @@ test('the manifest points to the files at the base URL', () => {
 });
 
 test('the manifest is well-formed', () => {
-  const open = [];
+  const open: (string | undefined)[] = [];
   const tags = manifest
     .replace(/<\?xml[^>]*\?>/, '')
     .matchAll(/<(\/?)([\w:]+)((?:\s+[\w:]+="[^"<]*")*)\s*(\/?)>/g);

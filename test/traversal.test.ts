@@ -3,12 +3,12 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CELL, assertFails, call, column } from './helpers.js';
+import { CELL, assertFails, call, column, rows } from './helpers.ts';
 
 test('GRID_DISK', () => {
   assert.deepEqual(call('GRID_DISK', CELL, 0), column(CELL));
   assert.deepEqual(
-    call('GRID_DISK', CELL, 1).flat().sort(),
+    rows('GRID_DISK', CELL, 1).flat().sort(),
     [
       '8928308280bffff',
       '8928308280fffff',
@@ -19,7 +19,7 @@ test('GRID_DISK', () => {
       '8928308283bffff',
     ].sort(),
   );
-  assert.equal(call('GRID_DISK', CELL, 2).length, 19);
+  assert.equal(rows('GRID_DISK', CELL, 2).length, 19);
   assert.equal(call('GRID_DISK', '', 1), '');
 });
 
@@ -62,7 +62,7 @@ const RING = [
 ];
 
 test('GRID_DISK at a pentagon, and with an index that is not a cell', () => {
-  assert.equal(call('GRID_DISK', PENTAGON, 1).length, 6);
+  assert.equal(rows('GRID_DISK', PENTAGON, 1).length, 6);
   assertFails(
     'H3_GRID_DISK: Cell argument was not valid',
     'GRID_DISK',
@@ -113,22 +113,23 @@ test('ARE_NEIGHBOR_CELLS', () => {
 
 test('GRID_DISK_DISTANCES', () => {
   assert.deepEqual(call('GRID_DISK_DISTANCES', CELL, 0), [[CELL, 0]]);
-  const disk = call('GRID_DISK_DISTANCES', CELL, 1);
+  const disk = rows('GRID_DISK_DISTANCES', CELL, 1);
   assert.deepEqual(disk[0], [CELL, 0]);
   assert.deepEqual(
     disk.slice(1).sort(),
     RING.map((cell) => [cell, 1]),
   );
-  assert.equal(call('GRID_DISK_DISTANCES', PENTAGON, 1).length, 6);
+  assert.equal(rows('GRID_DISK_DISTANCES', PENTAGON, 1).length, 6);
   assert.equal(call('GRID_DISK_DISTANCES', '', 1), '');
 });
 
 test('GRID_DISK_DISTANCES agrees with GRID_DISTANCE', () => {
-  const disk = call('GRID_DISK_DISTANCES', CELL, 3);
+  const disk = rows('GRID_DISK_DISTANCES', CELL, 3);
   const counts = [0, 0, 0, 0];
   for (const [cell, distance] of disk) {
+    assert.ok(typeof distance === 'number');
     assert.equal(distance, call('GRID_DISTANCE', CELL, cell));
-    counts[distance]++;
+    counts[distance] = (counts[distance] ?? 0) + 1;
   }
   assert.deepEqual(counts, [1, 6, 12, 18]);
 });
@@ -149,10 +150,10 @@ test('GRID_DISK_DISTANCES errors', () => {
 });
 
 test('GRID_RING', () => {
-  assert.deepEqual(call('GRID_RING', CELL, 1).flat().sort(), RING);
+  assert.deepEqual(rows('GRID_RING', CELL, 1).flat().sort(), RING);
   assert.deepEqual(call('GRID_RING', CELL, 0), column(CELL));
-  assert.equal(call('GRID_RING', CELL, 2).length, 12);
-  assert.equal(call('GRID_RING', PENTAGON, 2).length, 10);
+  assert.equal(rows('GRID_RING', CELL, 2).length, 12);
+  assert.equal(rows('GRID_RING', PENTAGON, 2).length, 10);
   assert.equal(call('GRID_RING', CELL, ''), '');
   assertFails(
     'H3_GRID_RING: Argument was outside of acceptable range',

@@ -4,7 +4,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { polygonFromGeoJson, polygonFromWkt } from '../functions/polygon.ts';
-import { CELL, assertFails, call, column } from './helpers.js';
+import type { Result, Value } from '../core/index.ts';
+import {
+  CELL,
+  assertFails,
+  call,
+  column,
+  geometry,
+  list,
+  number,
+  rows,
+  text,
+  values,
+} from './helpers.ts';
 
 const RECTANGLE =
   'POLYGON((-122.5 37.7,-122.3 37.7,-122.3 37.8,-122.5 37.8,-122.5 37.7))';
@@ -24,7 +36,10 @@ const CHILDREN = [
 const CELL_WKT =
   'MULTIPOLYGON(((-122.419718954148 37.7782068726224,-122.420790245419 37.7765242069932,-122.419530628073 37.7750196737926,-122.417199718417 37.7751977828934,-122.416128357793 37.7768804484023,-122.417387976176 37.7783850049309,-122.419718954148 37.7782068726224)))';
 
-const sorted = (result) => result.flat().sort();
+function sorted(result: Result): Value[] {
+  assert.ok(Array.isArray(result));
+  return result.flat().sort();
+}
 
 test('reading a WKT polygon', () => {
   // Points are read as latitude, longitude, and the closing point is dropped.
@@ -131,11 +146,11 @@ test('POLYGON_WKT_TO_CELLS', () => {
     ),
     CHILDREN,
   );
-  assert.equal(call('POLYGON_WKT_TO_CELLS', RECTANGLE, 7).length, 36);
-  assert.equal(call('POLYGON_WKT_TO_CELLS', WITH_HOLE, 7).length, 26);
+  assert.equal(rows('POLYGON_WKT_TO_CELLS', RECTANGLE, 7).length, 36);
+  assert.equal(rows('POLYGON_WKT_TO_CELLS', WITH_HOLE, 7).length, 26);
   // A ring that is not closed.
   assert.equal(
-    call(
+    rows(
       'POLYGON_WKT_TO_CELLS',
       'POLYGON((-122.5 37.7,-122.3 37.7,-122.3 37.8,-122.5 37.8))',
       7,
@@ -147,9 +162,9 @@ test('POLYGON_WKT_TO_CELLS', () => {
 });
 
 test('the cells of a polygon have their centers in it', () => {
-  for (const [cell] of call('POLYGON_WKT_TO_CELLS', RECTANGLE, 7)) {
-    const lat = call('CELL_TO_LAT', cell);
-    const lng = call('CELL_TO_LNG', cell);
+  for (const cell of values('POLYGON_WKT_TO_CELLS', RECTANGLE, 7)) {
+    const lat = number('CELL_TO_LAT', cell);
+    const lng = number('CELL_TO_LNG', cell);
     assert.ok(lat >= 37.7 && lat <= 37.8 && lng >= -122.5 && lng <= -122.3);
   }
 });
@@ -173,9 +188,9 @@ test('POLYGON_GEOJSON_TO_CELLS', () => {
 });
 
 test('POLYGON_WKT_TO_CELLS_EXPERIMENTAL and its containments', () => {
-  const cells = (...containment) =>
+  const cells = (...containment: string[]): Value[] =>
     sorted(
-      call(
+      rows(
         'POLYGON_WKT_TO_CELLS_EXPERIMENTAL',
         call('CELL_TO_BOUNDARY_WKT', CELL),
         10,
@@ -199,7 +214,7 @@ test('POLYGON_WKT_TO_CELLS_EXPERIMENTAL and its containments', () => {
   assert.ok(overlapping.length > center.length);
   assert.ok(bbox.length > overlapping.length);
   assert.equal(
-    call('POLYGON_WKT_TO_CELLS_EXPERIMENTAL', WITH_HOLE, 7).length,
+    rows('POLYGON_WKT_TO_CELLS_EXPERIMENTAL', WITH_HOLE, 7).length,
     26,
   );
   assert.equal(call('POLYGON_WKT_TO_CELLS_EXPERIMENTAL', '', 7), '');
@@ -235,14 +250,14 @@ test('the functions that are not experimental take no containment', () => {
 });
 
 test('a polygon across the antimeridian', () => {
-  const cells = call(
+  const cells = values(
     'POLYGON_WKT_TO_CELLS',
     'POLYGON((170 -10,-170 -10,-170 10,170 10))',
     2,
   );
   assert.ok(cells.length > 0);
-  for (const [cell] of cells) {
-    assert.ok(Math.abs(call('CELL_TO_LNG', cell)) >= 170);
+  for (const cell of cells) {
+    assert.ok(Math.abs(number('CELL_TO_LNG', cell)) >= 170);
   }
 });
 
@@ -325,7 +340,7 @@ test('CELLS_TO_MULTI_POLYGON_WKT', () => {
     'MULTIPOLYGON(((-122.41272589078 37.7787411391079,-122.413797349254 37.7770585038902,-122.41253776966 37.7755538706661,-122.410206730573 37.7757318493326,-122.409135202758 37.7774144844194,-122.410394783368 37.778919140971,-122.41272589078 37.7787411391079)),((-122.419718954148 37.7782068726224,-122.420790245419 37.7765242069932,-122.419530628073 37.7750196737926,-122.417199718417 37.7751977828934,-122.416128357793 37.7768804484023,-122.417387976176 37.7783850049309,-122.419718954148 37.7782068726224)))',
   );
   // A ring of cells has a hole.
-  const ring = call('CELLS_TO_MULTI_POLYGON_WKT', call('GRID_RING', CELL, 1));
+  const ring = text('CELLS_TO_MULTI_POLYGON_WKT', call('GRID_RING', CELL, 1));
   assert.ok(
     ring.endsWith(
       '),(-122.417199718417 37.7751977828934,-122.419530628073 37.7750196737926,-122.420790245419 37.7765242069932,-122.419718954148 37.7782068726224,-122.417387976176 37.7783850049309,-122.416128357793 37.7768804484023,-122.417199718417 37.7751977828934)))',
@@ -337,13 +352,18 @@ test('CELLS_TO_MULTI_POLYGON_WKT', () => {
 
 test('CELLS_TO_MULTI_POLYGON_GEOJSON', () => {
   assert.equal(
-    call('CELLS_TO_MULTI_POLYGON_GEOJSON', CELL),
+    text('CELLS_TO_MULTI_POLYGON_GEOJSON', CELL),
     '{"type":"MultiPolygon","coordinates":[[[[-122.419718954148,37.7782068726224],[-122.420790245419,37.7765242069932],[-122.419530628073,37.7750196737926],[-122.417199718417,37.7751977828934],[-122.416128357793,37.7768804484023],[-122.417387976176,37.7783850049309],[-122.419718954148,37.7782068726224]]]]}',
   );
-  const shape = (cells) => {
-    const geometry = JSON.parse(call('CELLS_TO_MULTI_POLYGON_GEOJSON', cells));
-    assert.equal(geometry.type, 'MultiPolygon');
-    return geometry.coordinates.map((rings) => rings.map((r) => r.length));
+  // The number of points in each ring of each polygon.
+  const shape = (cells: Result): number[][] => {
+    const multiPolygon = geometry(
+      text('CELLS_TO_MULTI_POLYGON_GEOJSON', cells),
+    );
+    assert.equal(multiPolygon.type, 'MultiPolygon');
+    return list(multiPolygon.coordinates).map((rings) =>
+      list(rings).map((ring) => list(ring).length),
+    );
   };
   // Neighbors are merged into one outline. Rings are closed.
   assert.deepEqual(shape(call('GRID_DISK', CELL, 1)), [[19]]);
@@ -354,13 +374,13 @@ test('CELLS_TO_MULTI_POLYGON_GEOJSON', () => {
 });
 
 test('the cells of an outline are the cells it was made from', () => {
-  const cells = call('GRID_DISK', CELL, 2);
-  const { coordinates } = JSON.parse(
-    call('CELLS_TO_MULTI_POLYGON_GEOJSON', cells),
+  const cells = rows('GRID_DISK', CELL, 2);
+  const { coordinates } = geometry(
+    text('CELLS_TO_MULTI_POLYGON_GEOJSON', cells),
   );
   const polygon = JSON.stringify({
     type: 'Polygon',
-    coordinates: coordinates[0],
+    coordinates: list(coordinates)[0],
   });
   assert.deepEqual(
     sorted(call('POLYGON_GEOJSON_TO_CELLS', polygon, 9)),

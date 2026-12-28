@@ -3,100 +3,121 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import {
+  definer,
+  returns,
+  type ArgsOf,
+  type Argument,
+  type FunctionDef,
+  type Param,
+  type ParamType,
+  type Result,
+  type Shape,
+  type Shapes,
+} from '../core/definition.ts';
 import { createRuntime } from '../core/runtime.ts';
 
 // A small function table over a stand-in for h3-js, to test the runtime
 // apart from the real functions.
 const fakeH3 = {
-  fail() {
+  fail(): never {
     throw new Error('Cell argument was not valid (code: 5)');
   },
-  failWithValue() {
+  failWithValue(): never {
     throw new Error('Child indexing digits invalid (code: 18, value: 16)');
   },
 };
+/** A parameter of a test function. */
+function param<
+  const T extends ParamType,
+  const O extends { optional?: true; repeating?: true } = object,
+>(name: string, type: T, options?: O) {
+  return { name, type, description: 'A parameter.', ...options } as const;
+}
+
+/** A test function, which calls the stand-in for h3-js. */
+function fn<const P extends readonly Param[], S extends Shape>(
+  name: string,
+  params: P,
+  shape: S,
+  impl: (h3: typeof fakeH3, ...args: ArgsOf<P>) => Shapes[S],
+  size?: (h3: typeof fakeH3, ...args: ArgsOf<P>) => number,
+): FunctionDef<typeof fakeH3> {
+  return definer<typeof fakeH3>()({
+    name,
+    group: 'test',
+    description: 'A test function.',
+    params,
+    returns: returns(shape, 'A result.'),
+    impl,
+    ...(size ? { size } : {}),
+  });
+}
+
 const functions = [
-  {
-    name: 'ADD',
-    params: [
-      { name: 'a', type: 'number' },
-      { name: 'b', type: 'number' },
-      { name: 'c', type: 'number', optional: true },
+  fn(
+    'ADD',
+    [
+      param('a', 'number'),
+      param('b', 'number'),
+      param('c', 'number', { optional: true }),
     ],
-    returns: { shape: 'value' },
-    impl: (h3, a, b, c = 0) => a + b + c,
-  },
-  {
-    name: 'REPEAT',
-    params: [
-      { name: 'text', type: 'text' },
-      { name: 'count', type: 'int' },
+    'value',
+    (_h3, a, b, c = 0) => a + b + c,
+  ),
+  fn(
+    'REPEAT',
+    [param('text', 'text'), param('count', 'int')],
+    'value',
+    (_h3, text, count) => text.repeat(count),
+  ),
+  fn(
+    'COUNT_TO',
+    [param('n', 'int')],
+    'column',
+    (_h3, n) => Array.from({ length: n }, (_, i) => i + 1),
+    (_h3, n) => n,
+  ),
+  fn('PAIRS', [param('n', 'int')], 'table', (_h3, n) =>
+    Array.from({ length: n }, (_, i) => [i, i * i]),
+  ),
+  fn(
+    'COUNT',
+    [param('cells', 'indexes')],
+    'value',
+    (_h3, cells) => cells.length,
+  ),
+  fn(
+    'SORT',
+    [param('cells', 'indexes'), param('limit', 'int', { optional: true })],
+    'column',
+    (_h3, cells, limit) => [...cells].sort().slice(0, limit),
+  ),
+  fn('FAIL_WITH_VALUE', [], 'value', (h3) => h3.failWithValue()),
+  fn(
+    'SUM',
+    [param('numbers', 'ints', { optional: true })],
+    'value',
+    (_h3, numbers) => numbers.reduce((a, b) => a + b, 0),
+  ),
+  fn(
+    'JOIN',
+    [
+      param('separator', 'text'),
+      param('number', 'ints', { optional: true, repeating: true }),
     ],
-    returns: { shape: 'value' },
-    impl: (h3, text, count) => text.repeat(count),
-  },
-  {
-    name: 'COUNT_TO',
-    params: [{ name: 'n', type: 'int' }],
-    returns: { shape: 'column' },
-    size: (h3, n) => n,
-    impl: (h3, n) => Array.from({ length: n }, (_, i) => i + 1),
-  },
-  {
-    name: 'PAIRS',
-    params: [{ name: 'n', type: 'int' }],
-    returns: { shape: 'table' },
-    impl: (h3, n) => Array.from({ length: n }, (_, i) => [i, i * i]),
-  },
-  {
-    name: 'COUNT',
-    params: [{ name: 'cells', type: 'indexes' }],
-    returns: { shape: 'value' },
-    impl: (h3, cells) => cells.length,
-  },
-  {
-    name: 'SORT',
-    params: [
-      { name: 'cells', type: 'indexes' },
-      { name: 'limit', type: 'int', optional: true },
-    ],
-    returns: { shape: 'column' },
-    impl: (h3, cells, limit) => [...cells].sort().slice(0, limit),
-  },
-  {
-    name: 'FAIL_WITH_VALUE',
-    params: [],
-    returns: { shape: 'value' },
-    impl: (h3) => h3.failWithValue(),
-  },
-  {
-    name: 'SUM',
-    params: [{ name: 'numbers', type: 'ints', optional: true }],
-    returns: { shape: 'value' },
-    impl: (h3, numbers) => numbers.reduce((a, b) => a + b, 0),
-  },
-  {
-    name: 'JOIN',
-    params: [
-      { name: 'separator', type: 'text' },
-      { name: 'number', type: 'ints', optional: true, repeating: true },
-    ],
-    returns: { shape: 'value' },
-    impl: (h3, separator, numbers) => numbers.join(separator),
-  },
-  {
-    name: 'FAIL',
-    params: [],
-    returns: { shape: 'value' },
-    impl: (h3) => h3.fail(),
-  },
+    'value',
+    (_h3, separator, numbers) => numbers.join(separator),
+  ),
+  fn('FAIL', [], 'value', (h3) => h3.fail()),
 ];
 const runtime = createRuntime(fakeH3, functions, {
   prefix: 'T_',
   limits: { maxRows: 5, maxTextLength: 10 },
 });
-const call = (name, ...args) => runtime.call(name, args);
-const fails = (message, name, ...args) =>
+const call = (name: string, ...args: Argument[]): Result =>
+  runtime.call(name, args);
+const fails = (message: string, name: string, ...args: Argument[]): void =>
   assert.throws(() => call(name, ...args), { message });
 
 test('single values', () => {

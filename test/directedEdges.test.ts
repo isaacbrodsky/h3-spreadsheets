@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CELL, assertFails, call, column } from './helpers.js';
+import { CELL, assertFails, call, column, geometry, rows } from './helpers.ts';
 
 const NEIGHBOR = '8928308280bffff';
 const EDGE = '16928308280fffff';
@@ -74,10 +74,10 @@ test('ORIGIN_TO_DIRECTED_EDGES', () => {
   );
   // They lead to the six neighbors.
   assert.deepEqual(
-    call('GET_DIRECTED_EDGE_DESTINATION', edges).flat().sort(),
-    call('GRID_RING', CELL, 1).flat().sort(),
+    rows('GET_DIRECTED_EDGE_DESTINATION', edges).flat().sort(),
+    rows('GRID_RING', CELL, 1).flat().sort(),
   );
-  assert.equal(call('ORIGIN_TO_DIRECTED_EDGES', PENTAGON).length, 5);
+  assert.equal(rows('ORIGIN_TO_DIRECTED_EDGES', PENTAGON).length, 5);
   assert.equal(call('ORIGIN_TO_DIRECTED_EDGES', ''), '');
 });
 
@@ -87,7 +87,7 @@ test('DIRECTED_EDGE_TO_BOUNDARY', () => {
     [37.77688044840227, -122.41612835779269],
   ]);
   // An edge of a pentagon that crosses an edge of the icosahedron.
-  assert.equal(call('DIRECTED_EDGE_TO_BOUNDARY', '121083ffffffffff').length, 3);
+  assert.equal(rows('DIRECTED_EDGE_TO_BOUNDARY', '121083ffffffffff').length, 3);
   assert.equal(call('DIRECTED_EDGE_TO_BOUNDARY', ''), '');
 });
 
@@ -101,7 +101,7 @@ test('DIRECTED_EDGE_TO_BOUNDARY_WKT and DIRECTED_EDGE_TO_BOUNDARY_GEOJSON', () =
     geojson,
     '{"type":"LineString","coordinates":[[-122.417199718417,37.7751977828934],[-122.416128357793,37.7768804484023]]}',
   );
-  assert.equal(JSON.parse(geojson).type, 'LineString');
+  assert.equal(geometry(geojson).type, 'LineString');
   assert.equal(call('DIRECTED_EDGE_TO_BOUNDARY_WKT', ''), '');
 });
 

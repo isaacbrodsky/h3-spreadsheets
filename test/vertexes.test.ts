@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CELL, assertFails, call, column } from './helpers.js';
+import { CELL, assertFails, call, column, rows } from './helpers.ts';
 
 const VERTEX = '229283082803ffff';
 const VERTEXES = [
@@ -49,7 +49,7 @@ test('CELL_TO_VERTEX', () => {
 
 test('CELL_TO_VERTEXES', () => {
   assert.deepEqual(call('CELL_TO_VERTEXES', CELL), column(...VERTEXES));
-  assert.equal(call('CELL_TO_VERTEXES', PENTAGON).length, 5);
+  assert.equal(rows('CELL_TO_VERTEXES', PENTAGON).length, 5);
   assert.equal(call('CELL_TO_VERTEXES', ''), '');
   assertFails(
     'H3_CELL_TO_VERTEXES: The operation failed but a more specific error is not available',
@@ -69,14 +69,14 @@ test('VERTEX_TO_LAT, VERTEX_TO_LNG and VERTEX_TO_LATLNG', () => {
 });
 
 test('the vertexes of a cell are the corners of its boundary', () => {
-  const vertexes = call('CELL_TO_VERTEXES', CELL);
-  const boundary = call('CELL_TO_BOUNDARY', CELL);
+  const vertexes = rows('CELL_TO_VERTEXES', CELL);
+  const boundary = rows('CELL_TO_BOUNDARY', CELL);
   assert.deepEqual(
-    call('VERTEX_TO_LAT', vertexes).flat(),
+    rows('VERTEX_TO_LAT', vertexes).flat(),
     boundary.map((p) => p[0]),
   );
   assert.deepEqual(
-    call('VERTEX_TO_LNG', vertexes).flat(),
+    rows('VERTEX_TO_LNG', vertexes).flat(),
     boundary.map((p) => p[1]),
   );
 });

@@ -6,9 +6,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { functions } from '../core/index.ts';
-import { evaluateFormula, showResult } from './formula.js';
-import { call } from './helpers.js';
+import { functions, type Argument, type FunctionDef } from '../core/index.ts';
+import { evaluateFormula, showResult } from './formula.ts';
+import { call } from './helpers.ts';
 
 // Checks the function reference in docs/api against the function table,
 // and runs its examples.
@@ -25,7 +25,7 @@ const docsDir = path.join(root, 'docs/api');
 const PREFIX = 'H3_';
 const MORE_ROWS = '...';
 
-function signature(def) {
+function signature(def: FunctionDef): string {
   const params = def.params.map((param) => {
     const name = param.repeating ? `${param.name}, ...` : param.name;
     return param.optional ? `[${name}]` : name;
@@ -33,11 +33,28 @@ function signature(def) {
   return `${PREFIX}${def.name}(${params.join(', ')})`;
 }
 
+/** A block of code in a page, with what follows its opening fence. */
+interface Block {
+  info: string;
+  lines: string[];
+}
+
+/** The part of a page under a heading, which is the name of a function. */
+interface Section {
+  name: string;
+  blocks: Block[];
+}
+
+interface Example {
+  formula: string;
+  expected: string[];
+}
+
 /** The sections of a page: the heading, signature and examples of each. */
-function parsePage(text) {
-  const sections = [];
-  let section = null;
-  let block = null;
+function parsePage(text: string): Section[] {
+  const sections: Section[] = [];
+  let section: Section | null = null;
+  let block: Block | null = null;
   for (const line of text.split('\n')) {
     if (block) {
       if (line.startsWith('```')) {
@@ -57,32 +74,34 @@ function parsePage(text) {
 }
 
 /** The examples of a `formula` block: each formula and its result lines. */
-function parseExamples(lines) {
-  const examples = [];
+function parseExamples(lines: readonly string[]): Example[] {
+  const examples: Example[] = [];
   for (const line of lines) {
     if (line.startsWith('=')) {
       examples.push({ formula: line, expected: [] });
     } else if (line.trim() !== '') {
-      assert.ok(examples.length, `A result with no formula: ${line}`);
-      examples.at(-1).expected.push(line);
+      const example = examples.at(-1);
+      assert.ok(example, `A result with no formula: ${line}`);
+      example.expected.push(line);
     }
   }
   return examples;
 }
 
-function runFormula(formula) {
+function runFormula(formula: string): Argument {
   return evaluateFormula(formula, (name, args) => {
     assert.ok(name.startsWith(PREFIX), `Not an H3 function: ${name}`);
     return call(name.slice(PREFIX.length), ...args);
   });
 }
 
-function checkExample({ formula, expected }) {
-  if (expected[0]?.startsWith('Error: ')) {
+function checkExample({ formula, expected }: Example): void {
+  const [first] = expected;
+  if (first?.startsWith('Error: ')) {
     assert.equal(expected.length, 1, formula);
     assert.throws(
       () => runFormula(formula),
-      { message: expected[0].slice('Error: '.length) },
+      { message: first.slice('Error: '.length) },
       formula,
     );
     return;
@@ -97,7 +116,7 @@ function checkExample({ formula, expected }) {
   }
 }
 
-const documented = new Map();
+const documented = new Map<string, Section & { group: string }>();
 for (const file of readdirSync(docsDir).filter((name) =>
   name.endsWith('.md'),
 )) {
