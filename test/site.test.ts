@@ -3,7 +3,14 @@
 
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
+import {
+  access,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
@@ -19,6 +26,7 @@ import {
   titleOf,
   type Page,
 } from '../site/render.ts';
+import { template } from '../site/template.ts';
 
 // Tests the website as it is built: its pages, that the links between
 // them lead somewhere, and that it has the Google Sheets script.
@@ -177,11 +185,116 @@ test('Markdown is rendered with its links and headings for the site', () => {
 test('the id of a heading and the title of a page', () => {
   assert.equal(slug('H3_LATLNG_TO_CELL'), 'h3_latlng_to_cell');
   assert.equal(slug('Updating h3-js'), 'updating-h3-js');
+  assert.equal(slug('Ünï côdé'), 'ünï-côdé');
   assert.equal(
     titleOf('Text.\n\n# Region functions\n\nMore.'),
     'Region functions',
   );
   assert.equal(titleOf('No heading.'), SITE_NAME);
+  assert.equal(titleOf('```\n# Not a title\n```\n\n# The title'), 'The title');
+  assert.equal(titleOf('# The `code` & [more](more.md)'), 'The code & more');
+});
+
+test('headings with the same text have different ids', () => {
+  assert.equal(
+    render('## Same\n\n## Same\n\n## Same', HOME, PAGES),
+    '<h2 id="same">Same</h2>\n<h2 id="same-1">Same</h2>\n<h2 id="same-2">Same</h2>\n',
+  );
+});
+
+test('the id of a heading is made from its text alone', () => {
+  assert.equal(
+    render(
+      '## [Regions](docs/api/regions.md) \\* ![new](new.png) <b>now</b>',
+      HOME,
+      PAGES,
+    ),
+    '<h2 id="regions---now"><a href="reference/regions.html">Regions</a> * ' +
+      '<img src="new.png" alt="new"> <b>now</b></h2>\n',
+  );
+});
+
+test('an image of the repository is a file of the site', () => {
+  const images = new Set<string>();
+  assert.equal(
+    render(
+      '![a](docs/a.png) ![b](https://example.org/b.png)',
+      HOME,
+      PAGES,
+      images,
+    ),
+    '<p><img src="docs/a.png" alt="a"> <img src="https://example.org/b.png" alt="b"></p>\n',
+  );
+  assert.equal(
+    render('![c](img/c.png)', INDEXING, PAGES, images),
+    '<p><img src="../docs/api/img/c.png" alt="c"></p>\n',
+  );
+  assert.deepEqual([...images], ['docs/a.png', 'docs/api/img/c.png']);
+  assert.throws(
+    () => render('![d](../d.png)', HOME, PAGES),
+    /^Error: README\.md has an image outside the repository/,
+  );
+});
+
+test('links and images written as HTML go where those of Markdown do', () => {
+  const images = new Set<string>();
+  assert.equal(
+    render(
+      '<p><a class="x" href="docs/api/regions.md#a">Regions</a> ' +
+        '<img alt="" src="docs/a.png"></p>\n\n' +
+        'Text <a href="LICENSE">here</a>.',
+      HOME,
+      PAGES,
+      images,
+    ),
+    '<p><a class="x" href="reference/regions.html#a">Regions</a> ' +
+      '<img alt="" src="docs/a.png"></p>' +
+      '<p>Text <a href="https://github.com/isaacbrodsky/h3-spreadsheets/blob/main/LICENSE">here</a>.</p>\n',
+  );
+  assert.deepEqual([...images], ['docs/a.png']);
+});
+
+test('the title of a page is text in its template', () => {
+  const html = template({
+    title: 'A & B <i>',
+    root: '',
+    nav: [{ output: 'a.html', title: '"A" & B <i>' }],
+    body: '',
+  });
+  assert.ok(html.includes(`<title>A &amp; B &lt;i&gt; - ${SITE_NAME}</title>`));
+  assert.ok(
+    html.includes('<a href="a.html">&quot;A&quot; &amp; B &lt;i&gt;</a>'),
+  );
+});
+
+test('the pages are the Markdown files of the reference alone', async () => {
+  const repository = await mkdtemp(path.join(tmpdir(), 'h3-site-pages-'));
+  try {
+    await mkdir(path.join(repository, 'docs/api/img'), { recursive: true });
+    await writeFile(path.join(repository, 'README.md'), '# Home');
+    await writeFile(
+      path.join(repository, 'docs/api/one.md'),
+      '# One\n\n![a](img/a.png)',
+    );
+    await writeFile(path.join(repository, 'docs/api/img/a.png'), 'image');
+    await writeFile(path.join(repository, 'docs/api/notes.txt'), '');
+    assert.deepEqual(await sitePages(repository), [
+      { source: 'README.md', output: 'index.html' },
+      { source: 'docs/api/one.md', output: 'reference/one.html' },
+    ]);
+    const out = path.join(repository, 'out');
+    await buildSite(out, { repository });
+    assert.match(
+      await readFile(path.join(out, 'reference/one.html'), 'utf8'),
+      /<img src="\.\.\/docs\/api\/img\/a\.png" alt="a">/,
+    );
+    assert.equal(
+      await readFile(path.join(out, 'docs/api/img/a.png'), 'utf8'),
+      'image',
+    );
+  } finally {
+    await rm(repository, { recursive: true });
+  }
 });
 
 test('the build runs from the command line', async () => {

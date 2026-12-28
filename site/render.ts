@@ -22,14 +22,58 @@ export interface Page {
 export function slug(heading: string): string {
   return heading
     .toLowerCase()
-    .replace(/[^\w\- ]/g, '')
+    .replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, '')
     .replace(/ /g, '-');
+}
+
+function isLink(token: Token): token is Tokens.Link {
+  return token.type === 'link';
+}
+
+function isImage(token: Token): token is Tokens.Image {
+  return token.type === 'image';
+}
+
+function isHtml(token: Token): token is Tokens.HTML | Tokens.Tag {
+  return token.type === 'html';
+}
+
+function isHeading(token: Token): token is Tokens.Heading {
+  return token.type === 'heading';
+}
+
+function isTitle(token: Token): token is Tokens.Heading {
+  return isHeading(token) && token.depth === 1;
+}
+
+function isText(
+  token: Token,
+): token is Tokens.Text | Tokens.Codespan | Tokens.Escape {
+  return ['text', 'codespan', 'escape'].includes(token.type);
+}
+
+/** The text of inline Markdown, without its markup. */
+function textOf(tokens: readonly Token[]): string {
+  return tokens
+    .map((token) =>
+      isImage(token)
+        ? ''
+        : 'tokens' in token && token.tokens
+          ? textOf(token.tokens)
+          : isText(token)
+            ? token.text
+            : '',
+    )
+    .join('');
 }
 
 /** The title of a Markdown file: its first heading. */
 export function titleOf(markdown: string): string {
-  return /^# (.+)$/m.exec(markdown)?.[1] ?? SITE_NAME;
+  const title = new Marked().lexer(markdown).find(isTitle);
+  return title ? textOf(title.tokens) : SITE_NAME;
 }
+
+const ADDRESS = /^([a-z][a-z0-9+.-]*:|\/\/|#)/i;
 
 /**
  * Where a link in a Markdown file goes to from its page of the site.
@@ -41,7 +85,7 @@ export function siteLink(
   from: Page,
   pages: readonly Page[],
 ): string {
-  if (/^([a-z][a-z0-9+.-]*:|#)/i.test(href)) {
+  if (ADDRESS.test(href)) {
     return href;
   }
   const at = href.indexOf('#');
@@ -55,27 +99,59 @@ export function siteLink(
     : `${REPOSITORY}/blob/main/${source}${fragment}`;
 }
 
-function isLink(token: Token): token is Tokens.Link {
-  return token.type === 'link';
-}
-
-/** The HTML of a Markdown file, for its page of the site. */
+/**
+ * The HTML of a Markdown file, for its page of the site. The images of the
+ * page that are files of the repository are added to `images`, by their
+ * paths in the repository.
+ */
 export function render(
   markdown: string,
   from: Page,
   pages: readonly Page[],
+  images = new Set<string>(),
 ): string {
+  const ids = new Set<string>();
+  // The site has an image of the repository at its path in the repository.
+  const image = (src: string): string => {
+    if (ADDRESS.test(src)) {
+      return src;
+    }
+    const file = path.posix.join(path.posix.dirname(from.source), src);
+    if (file.startsWith('../')) {
+      throw new Error(`${from.source} has an image outside the repository`);
+    }
+    images.add(file);
+    return path.posix.relative(path.posix.dirname(from.output), file);
+  };
   const marked = new Marked({
     async: false,
     walkTokens(token) {
       if (isLink(token)) {
         token.href = siteLink(token.href, from, pages);
+      } else if (isImage(token)) {
+        token.href = image(token.href);
+      } else if (isHtml(token)) {
+        token.text = token.text
+          .replace(
+            /(<a\s[^>]*?\bhref=")([^"]*)/gi,
+            (_, tag: string, href: string) => tag + siteLink(href, from, pages),
+          )
+          .replace(
+            /(<img\s[^>]*?\bsrc=")([^"]*)/gi,
+            (_, tag: string, src: string) => tag + image(src),
+          );
       }
     },
     renderer: {
-      heading({ tokens, depth, text }) {
+      heading({ tokens, depth }) {
         const html = this.parser.parseInline(tokens);
-        return `<h${depth} id="${slug(text)}">${html}</h${depth}>\n`;
+        const base = slug(textOf(tokens));
+        let id = base;
+        for (let n = 1; ids.has(id); n++) {
+          id = `${base}-${n}`;
+        }
+        ids.add(id);
+        return `<h${depth} id="${id}">${html}</h${depth}>\n`;
       },
     },
   });

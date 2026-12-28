@@ -26,8 +26,13 @@ import { downloads, template, type NavLink } from './template.ts';
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 /** The home page, and a page for each file of the function reference. */
-export async function sitePages(): Promise<Page[]> {
-  const files = await readdir(path.join(root, 'docs/api'));
+export async function sitePages(repository = root): Promise<Page[]> {
+  const entries = await readdir(path.join(repository, 'docs/api'), {
+    withFileTypes: true,
+  });
+  const files = entries
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+    .map((entry) => entry.name);
   return [
     { source: 'README.md', output: 'index.html' },
     ...files.sort().map((file) => ({
@@ -47,17 +52,23 @@ export function formatDate(date: Date): string {
   });
 }
 
-/** Builds the site. The date is when it was updated, which is now. */
+/**
+ * Builds the site. The date is when it was updated, which is now. The
+ * pages are made from the Markdown files in `repository`.
+ */
 export async function buildSite(
   outDir: string,
-  { date = new Date() }: { date?: Date } = {},
+  {
+    date = new Date(),
+    repository = root,
+  }: { date?: Date; repository?: string } = {},
 ): Promise<void> {
   const updated = formatDate(date);
-  const pages = await sitePages();
+  const pages = await sitePages(repository);
   const sources = await Promise.all(
     pages.map(async (page) => ({
       page,
-      markdown: await readFile(path.join(root, page.source), 'utf8'),
+      markdown: await readFile(path.join(repository, page.source), 'utf8'),
     })),
   );
   const nav: NavLink[] = sources.map(({ page, markdown }) => ({
@@ -65,6 +76,7 @@ export async function buildSite(
     title: page.output === 'index.html' ? 'Home' : titleOf(markdown),
   }));
 
+  const images = new Set<string>();
   for (const { page, markdown } of sources) {
     const file = path.join(outDir, page.output);
     const isHome = page.output === 'index.html';
@@ -76,9 +88,15 @@ export async function buildSite(
         root: isHome ? '' : '../',
         nav,
         body:
-          (isHome ? downloads(updated) : '') + render(markdown, page, pages),
+          (isHome ? downloads(updated) : '') +
+          render(markdown, page, pages, images),
       }),
     );
+  }
+  for (const image of images) {
+    const file = path.join(outDir, image);
+    await mkdir(path.dirname(file), { recursive: true });
+    await copyFile(path.join(repository, image), file);
   }
   await copyFile(path.join(here, 'style.css'), path.join(outDir, 'style.css'));
   // GitHub Pages is to serve the files as they are.

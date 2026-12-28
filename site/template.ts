@@ -12,6 +12,14 @@ export interface NavLink {
   title: string;
 }
 
+function escape(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 /**
  * A page of the site. `root` is the path from the page to the top of the
  * site, such as `../`, so that the site works at any address.
@@ -28,14 +36,14 @@ export function template({
   body: string;
 }): string {
   const links = nav
-    .map((link) => `<a href="${root}${link.output}">${link.title}</a>`)
+    .map((link) => `<a href="${root}${link.output}">${escape(link.title)}</a>`)
     .join('\n        ');
   return `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${title} - ${SITE_NAME}</title>
+    <title>${escape(title)} - ${SITE_NAME}</title>
     <link rel="stylesheet" href="${root}style.css" />
   </head>
   <body>
