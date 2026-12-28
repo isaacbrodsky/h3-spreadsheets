@@ -67,8 +67,10 @@ test('the home page is the README, with the download', async () => {
   const version = /"version": "([^"]+)"/.exec(
     await readFile(new URL('../package.json', import.meta.url), 'utf8'),
   );
-  assert.ok(html.includes(`Version ${version?.[1]},`));
-  assert.ok(html.includes('<a href="sheets/Code.js" download>'));
+  assert.ok(html.includes(`<p>Version ${version?.[1]}</p>`));
+  assert.ok(
+    html.includes('For Google Sheets: add <a href="sheets/Code.js" download>'),
+  );
   assert.ok(html.includes('<h1 id="google-sheets">Google Sheets</h1>'));
   assert.ok(html.includes('<a href="reference/indexing.html">'));
   assert.ok(!html.includes('<aside>\n<aside>'));
