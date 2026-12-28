@@ -28,6 +28,9 @@
     "type-coverage": "2.31.3",
     "typescript": "7.1.2"
   },
+  "overrides": {
+    "minimatch": "^11.0.8"
+  },
   "typeCoverage": {
     "atLeast": 100,
     "strict": true
