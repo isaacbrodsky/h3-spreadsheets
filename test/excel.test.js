@@ -274,6 +274,8 @@ test('the page loads the Excel runtime and the script', async () => {
   const page = await read('functions.html');
   assert.match(page, /custom-functions-runtime\.js/);
   assert.match(page, /src="functions\.js"/);
+  // Someone who opens the page is told what it is for.
+  assert.match(page, /<p>This page exists just for Excel to load/);
 });
 
 test('the base URL', () => {
