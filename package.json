@@ -7,9 +7,11 @@
   "type": "module",
   "scripts": {
     "build": "npm run build:sheets",
-    "build:sheets": "node sheets/build.js",
-    "test": "node --test \"test/**/*.test.js\"",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"core/**\" --test-coverage-include=\"functions/**\" --test-coverage-include=\"sheets/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info \"test/**/*.test.js\"",
+    "build:sheets": "node sheets/build.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"core/**\" --test-coverage-include=\"functions/**\" --test-coverage-include=\"sheets/**\" --test-coverage-include=\"build/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info \"test/**/*.test.ts\"",
+    "typecheck": "tsc && tsc --project tsconfig.shipped.json",
+    "type-coverage": "type-coverage",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -17,7 +19,17 @@
     "h3-js": "4.5.0"
   },
   "devDependencies": {
+    "@types/node": "22.20.8",
     "esbuild": "0.28.2",
-    "prettier": "3.6.2"
+    "prettier": "3.6.2",
+    "type-coverage": "2.31.3",
+    "typescript": "7.1.2"
+  },
+  "typeCoverage": {
+    "atLeast": 100,
+    "strict": true
+  },
+  "engines": {
+    "node": ">=22.18"
   }
 }
