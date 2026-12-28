@@ -1,0 +1,68 @@
+name: pages
+
+# Builds the website and publishes it with GitHub Pages. The site has the
+# README and the function reference as pages, the Google Sheets script in
+# sheets/ and the Excel add-in in excel/.
+#
+# For this to work, GitHub Pages has to be turned on for the repository,
+# with GitHub Actions as its source: Settings > Pages > Source.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time, and one that has started is left to finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the website
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Find the address of the site
+        id: pages
+        uses: actions/configure-pages@v5
+
+      # The address goes into the manifest of the Excel add-in, which says
+      # where the add-in's files are.
+      - name: Build
+        env:
+          H3_SITE_BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: npm run build:site
+
+      - name: Upload the website
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/site/
+
+  deploy:
+    name: Publish the website
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

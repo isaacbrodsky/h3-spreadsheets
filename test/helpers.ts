@@ -1,0 +1,82 @@
+// Copyright 2026 Isaac Brodsky
+// Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+import assert from 'node:assert/strict';
+import {
+  create,
+  type Argument,
+  type CellValue,
+  type Result,
+  type Value,
+} from '../core/index.ts';
+
+const runtime = create({ prefix: 'H3_' });
+
+/** Calls a function as a formula would, by its name without the prefix. */
+export function call(name: string, ...args: Argument[]): Result {
+  return runtime.call(name, args);
+}
+
+/** The rows of a result that fills more than one cell. */
+export function rows(name: string, ...args: Argument[]): Value[][] {
+  const result = call(name, ...args);
+  assert.ok(Array.isArray(result), `${name} did not return rows`);
+  return result;
+}
+
+/** The values of a result that fills the cells below. */
+export function values(name: string, ...args: Argument[]): Value[] {
+  return rows(name, ...args).map((row) => {
+    const [value] = row;
+    assert.ok(row.length === 1 && value !== undefined);
+    return value;
+  });
+}
+
+/** A result that is text. */
+export function text(name: string, ...args: Argument[]): string {
+  const result = call(name, ...args);
+  assert.ok(typeof result === 'string', `${name} did not return text`);
+  return result;
+}
+
+/** A result that is a number. */
+export function number(name: string, ...args: Argument[]): number {
+  const result = call(name, ...args);
+  assert.ok(typeof result === 'number', `${name} did not return a number`);
+  return result;
+}
+
+/** A value that must be an array, such as one read from JSON. */
+export function list(value: unknown): unknown[] {
+  assert.ok(Array.isArray(value));
+  const items: unknown[] = value;
+  return items;
+}
+
+/** A GeoJSON geometry read from text, with its type and coordinates. */
+export function geometry(json: string): {
+  type: unknown;
+  coordinates: unknown;
+} {
+  const value: unknown = JSON.parse(json);
+  assert.ok(typeof value === 'object' && value !== null);
+  assert.ok('type' in value && 'coordinates' in value);
+  return { type: value.type, coordinates: value.coordinates };
+}
+
+/** Asserts that a call fails with exactly this message. */
+export function assertFails(
+  message: string | RegExp,
+  name: string,
+  ...args: Argument[]
+): void {
+  assert.throws(() => call(name, ...args), { message });
+}
+
+/** A range of one column, as a spreadsheet passes it. */
+export function column(...cells: CellValue[]): CellValue[][] {
+  return cells.map((cell) => [cell]);
+}
+
+export const CELL = '8928308280fffff';

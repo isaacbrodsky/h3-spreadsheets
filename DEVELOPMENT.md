@@ -1,6 +1,6 @@
 # Development
 
-You need [Node.js](https://nodejs.org/) 22 or later.
+You need [Node.js](https://nodejs.org/) 22.18 or later.
 
 ```bash
 npm ci
@@ -9,6 +9,22 @@ npm run build
 ```
 
 `npm run build` writes the Google Sheets script to `dist/sheets` and the Excel add-in to `dist/excel`.
+
+# Types
+
+The code is TypeScript.
+
+```bash
+npm run typecheck
+npm run type-coverage
+```
+
+- `npm run typecheck` checks the code twice. The second check, with `tsconfig.shipped.json`, is of the code that goes into the scripts, against the library of ES2019 alone. The build converts newer syntax for the hosts of the scripts, but it cannot convert a call to a newer method, such as `Array.prototype.at`, so this check fails on one.
+- `npm run type-coverage` fails if anything in the checked code is of type `any`, or is a type assertion. Coverage is 100%.
+
+A function is written with `define`, in [core/definition.ts](core/definition.ts). It gives the implementation its arguments as the parameters call for: text for an `index`, a number or `undefined` for an optional `res`, and so on. The result must be what the shape of the result calls for.
+
+The code has only syntax that can be removed to leave plain JavaScript (same as Node's requirements for typed code): no enums, namespaces or parameter properties. Imports name the `.ts` file.
 
 The Google Sheets script is `Code.js`, which is h3-js and the core library in one bundle followed by a function for each formula, and the `appsscript.json` manifest. The tests load that built file into a JavaScript context without the globals of a browser or of Node, as Apps Script is.
 
@@ -25,6 +41,7 @@ The source is in these directories:
 | [sheets](sheets)       | Generates the Google Sheets script from the definitions.                                                                                                                                                             |
 | [excel](excel)         | Generates the Excel add-in from the definitions.                                                                                                                                                                     |
 | [build](build)         | What the two builds share.                                                                                                                                                                                           |
+| [site](site)           | Builds the website.                                                                                                                                                                                                  |
 
 `npm run format` formats the source with [Prettier](https://prettier.io/).
 
@@ -49,11 +66,29 @@ To try the add-in, serve `dist/excel` at that address and [sideload](https://lea
 
 The tests load the built `functions.js` with a stand-in for the `CustomFunctions` object that Excel provides, and call the functions as the Excel documentation says Excel calls them. The tests here do not invoke Excel.
 
+# Website
+
+`npm run build:site` writes the website to `dist/site`:
+
+- The README is the home page, with links to download the packages.
+- Each file of the function reference in `docs/api` is a page.
+- `sheets/` has the Google Sheets script, and `excel/` has the Excel add-in, as `npm run build` writes them.
+
+The Excel add-in in the site is served by the site, so the build needs the address of the site for the add-in's manifest:
+
+```bash
+npm run build:site -- --base-url https://example.com/h3/
+```
+
+The `pages` workflow builds the site and publishes it with [GitHub Pages](https://docs.github.com/pages) on each push to `main`. It takes the address from GitHub Pages. For the workflow to work, turn on GitHub Pages for the repository with GitHub Actions as its source, under Settings > Pages.
+
+[site](site) has the build. It renders the Markdown with [marked](https://marked.js.org/). A link to a file that is a page goes to that page, and a link to any other file of the repository goes to the file on GitHub.
+
 # Updating h3-js
 
 When you change the version of h3-js in `package.json`, update the H3 version in three places:
 
-- the constant in [functions/miscellaneous.js](functions/miscellaneous.js) that `H3_VERSION()` returns
+- the constant in [functions/miscellaneous.ts](functions/miscellaneous.ts) that `H3_VERSION()` returns
 - the `H3_VERSION` example in [docs/api/miscellaneous.md](docs/api/miscellaneous.md)
 - the H3 version badge in the README
 
