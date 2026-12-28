@@ -30,7 +30,8 @@ export type Result = Value | Value[][];
  * - `cell`, `edge`, `vertex`: a valid H3 cell, directed edge or vertex, as
  *   hexadecimal text
  * - `res`: a resolution, a whole number from 0 to 15
- * - `int`: a whole number
+ * - `int`: a whole number that fits in 32 bits
+ * - `whole`: a whole number of any size
  * - `number`: a number
  * - `text`: text
  * - `any`: any value, passed through unchecked
@@ -43,6 +44,7 @@ export interface ParamTypes {
   vertex: string;
   res: number;
   int: number;
+  whole: number;
   number: number;
   text: string;
   any: Value;

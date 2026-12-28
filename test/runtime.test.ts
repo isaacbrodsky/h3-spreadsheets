@@ -288,9 +288,9 @@ test('a column function does not take a range for a single value', () => {
 
 test('a size that is too large is refused before the work is done', () => {
   fails(
-    'T_COUNT_TO: the result is 1000000000000 rows, more than the limit of 5',
+    'T_COUNT_TO: the result is 2000000000 rows, more than the limit of 5',
     'COUNT_TO',
-    1e12,
+    2e9,
   );
 });
 

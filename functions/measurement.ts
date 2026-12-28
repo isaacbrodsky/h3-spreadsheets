@@ -2,17 +2,16 @@
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 import { define, param, type FunctionDef } from '../core/definition.ts';
-// Units are named as h3-js names them: km, m and rads for lengths, and
-// km2, m2 and rads2 for areas. Upper case is accepted, and so is km^2 for
-// km2. A unit that is left out is kilometers.
+// A unit that is left out is kilometers. Upper case is accepted, and an area
+// can be written without the caret, as h3-js names it: km2.
 
 type Units = readonly [string, ...string[]];
 
 const LENGTH: Units = ['km', 'm', 'rads'];
-const AREA: Units = ['km2', 'm2', 'rads2'];
+const AREA: Units = ['km^2', 'm^2', 'rads^2'];
 // An average is not given in radians.
 const AVERAGE_LENGTH: Units = ['km', 'm'];
-const AVERAGE_AREA: Units = ['km2', 'm2'];
+const AVERAGE_AREA: Units = ['km^2', 'm^2'];
 
 /** The list of units in a message: "km", "m" or "rads". */
 function listOf(units: Units): string {
@@ -21,16 +20,16 @@ function listOf(units: Units): string {
   return `${quoted.join(', ')} or ${last}`;
 }
 
+/** The name h3-js has for a unit. */
+const h3Name = (unit: string): string => unit.replace('^', '');
+
 /** The unit to give h3-js, from the unit argument and the units allowed. */
 function unitFrom(unit: string | undefined, allowed: Units): string {
-  if (unit === undefined) {
-    return allowed[0];
-  }
-  const name = unit.trim().toLowerCase().replace('^', '');
-  if (!allowed.includes(name)) {
+  const name = unit === undefined ? allowed[0] : unit.trim().toLowerCase();
+  if (!allowed.includes(name) && !allowed.map(h3Name).includes(name)) {
     throw new Error(`unit must be ${listOf(allowed)}`);
   }
-  return name;
+  return h3Name(name);
 }
 
 function unitParam(allowed: Units) {

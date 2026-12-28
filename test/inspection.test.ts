@@ -138,7 +138,16 @@ test('CONSTRUCT_CELL errors', () => {
 
 test('IS_VALID_CELL', () => {
   assert.equal(call('IS_VALID_CELL', CELL), true);
-  assert.equal(call('IS_VALID_CELL', '8928308280FFFFF'), true);
+  // Text is read as the other functions read it.
+  for (const text of [
+    '8928308280FFFFF',
+    ' 8928308280fffff ',
+    '08928308280fffff',
+  ]) {
+    assert.equal(call('IS_VALID_CELL', text), true);
+    assert.equal(call('IS_VALID_INDEX', text), true);
+  }
+  assert.equal(call('IS_VALID_CELL', '8928308280fffffzz'), false);
   assert.equal(call('IS_VALID_CELL', EDGE), false);
   assert.equal(call('IS_VALID_CELL', NOT_A_CELL), false);
   assert.equal(call('IS_VALID_CELL', 'not a cell'), false);

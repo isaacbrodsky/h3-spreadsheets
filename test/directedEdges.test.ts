@@ -30,6 +30,7 @@ test('CELLS_TO_DIRECTED_EDGE', () => {
 
 test('IS_VALID_DIRECTED_EDGE', () => {
   assert.equal(call('IS_VALID_DIRECTED_EDGE', EDGE), true);
+  assert.equal(call('IS_VALID_DIRECTED_EDGE', ` ${EDGE.toUpperCase()} `), true);
   assert.equal(call('IS_VALID_DIRECTED_EDGE', CELL), false);
   assert.equal(call('IS_VALID_DIRECTED_EDGE', 'not an edge'), false);
   assert.equal(call('IS_VALID_DIRECTED_EDGE', 5), false);

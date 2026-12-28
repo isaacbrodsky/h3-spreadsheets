@@ -1,14 +1,15 @@
 // Copyright 2026 Isaac Brodsky
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-// Reads a polygon from WKT or GeoJSON text. The result is an array of
-// rings, the outline and then any holes, each an array of [latitude,
-// longitude] points as H3 takes them. The text has longitude first.
+// Reads polygons from WKT or GeoJSON text. A polygon is an array of rings,
+// the outline and then any holes, each an array of [latitude, longitude]
+// points as H3 takes them. The text has longitude first.
 
 import type { Point, Polygon, Ring } from './geometry.ts';
 
 const NUMBER = String.raw`[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?`;
-const WKT_POLYGON = /^\s*POLYGON\s*\((.*)\)\s*$/is;
+const WKT = /^\s*(MULTI)?POLYGON\s*(?:(EMPTY)|\((.*)\))\s*$/is;
+const WKT_POLYGON = /\s*\(((?:[^()]*\([^()]*\))*[^()]*)\)\s*(,|$)/y;
 const WKT_RING = /\s*\(([^()]*)\)\s*(,|$)/y;
 const WKT_POINT = new RegExp(String.raw`^\s*(${NUMBER})\s+(${NUMBER})\s*$`);
 
@@ -50,12 +51,8 @@ function wktRing(text: string): Ring | null {
   return ring(points);
 }
 
-/** The rings of a WKT POLYGON, or null if the text is not one. */
-export function polygonFromWkt(text: string): Polygon | null {
-  const body = WKT_POLYGON.exec(text)?.[1];
-  if (body === undefined) {
-    return null;
-  }
+/** The rings of the body of a WKT POLYGON, or null if it is not one. */
+function wktPolygon(body: string): Polygon | null {
   const rings: Ring[] = [];
   let position = 0;
   for (;;) {
@@ -71,6 +68,45 @@ export function polygonFromWkt(text: string): Polygon | null {
     }
     position = WKT_RING.lastIndex;
   }
+}
+
+/** The polygons of the body of a WKT MULTIPOLYGON, or null. */
+function wktMultiPolygon(body: string): Polygon[] | null {
+  const polygons: Polygon[] = [];
+  let position = 0;
+  for (;;) {
+    WKT_POLYGON.lastIndex = position;
+    const match = WKT_POLYGON.exec(body);
+    const rings = match && wktPolygon(String(match[1]));
+    if (!rings) {
+      return null;
+    }
+    polygons.push(rings);
+    if (match[2] === '') {
+      return polygons;
+    }
+    position = WKT_POLYGON.lastIndex;
+  }
+}
+
+/**
+ * The polygons of a WKT POLYGON or MULTIPOLYGON, or null if the text is
+ * neither. One that is EMPTY has no polygons.
+ */
+export function polygonsFromWkt(text: string): Polygon[] | null {
+  const match = WKT.exec(text);
+  if (!match) {
+    return null;
+  }
+  const [, multi, empty, body = ''] = match;
+  if (empty) {
+    return [];
+  }
+  if (multi) {
+    return wktMultiPolygon(body);
+  }
+  const rings = wktPolygon(body);
+  return rings && [rings];
 }
 
 /** An array of values that are still to be checked. */
@@ -94,18 +130,8 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-/** The rings of a GeoJSON Polygon, or null if the text is not one. */
-export function polygonFromGeoJson(text: string): Polygon | null {
-  let geometry: unknown;
-  try {
-    geometry = JSON.parse(text);
-  } catch {
-    return null;
-  }
-  if (!isObject(geometry) || geometry['type'] !== 'Polygon') {
-    return null;
-  }
-  const coordinates = geometry['coordinates'];
+/** The rings of the coordinates of a GeoJSON Polygon, or null. */
+function geoJsonPolygon(coordinates: unknown): Polygon | null {
   if (!isArray(coordinates) || coordinates.length === 0) {
     return null;
   }
@@ -118,4 +144,48 @@ export function polygonFromGeoJson(text: string): Polygon | null {
     rings.push(points);
   }
   return rings;
+}
+
+/** The polygons of a GeoJSON geometry, or null. */
+function geoJsonPolygons(geometry: unknown): Polygon[] | null {
+  if (!isObject(geometry)) {
+    return null;
+  }
+  const coordinates = geometry['coordinates'];
+  if (geometry['type'] === 'Polygon') {
+    // A polygon without coordinates is empty.
+    if (isArray(coordinates) && coordinates.length === 0) {
+      return [];
+    }
+    const rings = geoJsonPolygon(coordinates);
+    return rings && [rings];
+  }
+  if (geometry['type'] !== 'MultiPolygon' || !isArray(coordinates)) {
+    return null;
+  }
+  const polygons: Polygon[] = [];
+  for (const each of coordinates) {
+    const rings = geoJsonPolygon(each);
+    if (!rings) {
+      return null;
+    }
+    polygons.push(rings);
+  }
+  return polygons;
+}
+
+/**
+ * The polygons of a GeoJSON Polygon or MultiPolygon, or of a Feature that
+ * has one, or null if the text is none of those.
+ */
+export function polygonsFromGeoJson(text: string): Polygon[] | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  return geoJsonPolygons(
+    isObject(value) && value['type'] === 'Feature' ? value['geometry'] : value,
+  );
 }

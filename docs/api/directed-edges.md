@@ -34,7 +34,7 @@ H3_IS_VALID_DIRECTED_EDGE(value)
 Whether a value is a valid directed edge.
 
 - `value`: any value.
-- Returns `TRUE` or `FALSE`. A value that is not text is not a valid directed edge.
+- Returns `TRUE` or `FALSE`. A value that is not text is not a valid directed edge. A blank gives a blank.
 - H3 function: [isValidDirectedEdge](https://h3geo.org/docs/api/uniedge#isvaliddirectededge)
 
 ```formula
@@ -146,7 +146,7 @@ H3_DIRECTED_EDGE_TO_BOUNDARY(edge)
 The points of the line between the two cells of a directed edge, in a row for each point: its latitude, and its longitude in the cell to the right.
 
 - `edge`: a directed edge. It must be a single value, not a range.
-- Returns two rows. An edge of a pentagon can have a third, where it crosses an edge of the icosahedron.
+- Returns two rows, or three for an edge that crosses an edge of the icosahedron.
 - H3 function: [directedEdgeToBoundary](https://h3geo.org/docs/api/uniedge#directededgetoboundary)
 
 ```formula

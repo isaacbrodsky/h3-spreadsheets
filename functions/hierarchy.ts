@@ -91,7 +91,7 @@ export const hierarchy: FunctionDef[] = [
     group: 'hierarchy',
     description: 'The descendant of a cell at a position.',
     params: [
-      { name: 'pos', type: 'int', description: 'The position, from 0.' },
+      { name: 'pos', type: 'whole', description: 'The position, from 0.' },
       { name: 'parent', type: 'cell', description: 'An H3 cell, as text.' },
       {
         name: 'child_res',

@@ -23,6 +23,7 @@ const JSDOC_TYPES: Record<ParamType, string> = {
   vertex: 'string',
   res: 'number',
   int: 'number',
+  whole: 'number',
   number: 'number',
   text: 'string',
   any: '*',

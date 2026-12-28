@@ -110,6 +110,7 @@ test('an index that is not a vertex', () => {
 
 test('IS_VALID_VERTEX', () => {
   assert.equal(call('IS_VALID_VERTEX', VERTEX), true);
+  assert.equal(call('IS_VALID_VERTEX', ` ${VERTEX.toUpperCase()} `), true);
   assert.equal(call('IS_VALID_VERTEX', CELL), false);
   assert.equal(call('IS_VALID_VERTEX', NOT_A_VERTEX), false);
   assert.equal(call('IS_VALID_VERTEX', 5), false);

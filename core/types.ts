@@ -17,6 +17,7 @@ import { H3FunctionError } from './errors.ts';
 const RES_DOMAIN = 'Resolution argument was outside of acceptable range';
 
 const HEX = /^[0-9a-f]{1,16}$/;
+const MAX_INT = 2 ** 31 - 1;
 
 const EXAMPLES: Record<IndexType, string> = {
   cell: '8928308280fffff',
@@ -39,6 +40,18 @@ const KINDS: Record<IndexType, string> = {
   vertex: 'vertex',
 };
 
+/**
+ * Index text as H3 writes it: in lower case, without leading zeros. Text
+ * that is not hexadecimal is not an index, and gives an empty string.
+ */
+export function canonical(text: string): string {
+  const index = text
+    .trim()
+    .toLowerCase()
+    .replace(/^0+(?=.)/, '');
+  return HEX.test(index) ? index : '';
+}
+
 /** An index of one kind, in the form H3 writes it. */
 function index(type: IndexType) {
   return (value: Value, param: Param, checks: IndexChecks): string => {
@@ -47,12 +60,8 @@ function index(type: IndexType) {
         `${param.name} must be an H3 ${KINDS[type]} as text, such as "${EXAMPLES[type]}"`,
       );
     }
-    // H3 writes an index in lower case, without leading zeros.
-    const text = value
-      .trim()
-      .toLowerCase()
-      .replace(/^0+(?=.)/, '');
-    if (!HEX.test(text) || !checks[type](text)) {
+    const text = canonical(value);
+    if (text === '' || !checks[type](text)) {
       throw new H3FunctionError(
         `${param.name} is not a valid H3 ${KINDS[type]}: "${value}"`,
       );
@@ -89,6 +98,16 @@ const converters: {
     return value;
   },
   int(value, param) {
+    if (!isWholeNumber(value)) {
+      throw new H3FunctionError(`${param.name} must be a whole number`);
+    }
+    // H3 takes a 32-bit number, and a larger one would wrap around.
+    if (Math.abs(value) > MAX_INT) {
+      throw new H3FunctionError(`${param.name} is out of range: ${value}`);
+    }
+    return value;
+  },
+  whole(value, param) {
     if (!isWholeNumber(value)) {
       throw new H3FunctionError(`${param.name} must be a whole number`);
     }

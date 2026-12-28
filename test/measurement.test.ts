@@ -15,24 +15,44 @@ function close(actual: Result, expected: number, digits = 9): void {
 }
 
 test('CELL_AREA', () => {
-  close(call('CELL_AREA', CELL, 'km2'), 0.109398189);
-  close(call('CELL_AREA', CELL, 'm2'), 109398.189);
-  close(call('CELL_AREA', CELL, 'rads2'), 2.69521827e-9);
+  close(call('CELL_AREA', CELL, 'km^2'), 0.109398189);
+  close(call('CELL_AREA', CELL, 'm^2'), 109398.189);
+  close(call('CELL_AREA', CELL, 'rads^2'), 2.69521827e-9);
   // Kilometers without a unit.
-  assert.equal(call('CELL_AREA', CELL), call('CELL_AREA', CELL, 'km2'));
-  assert.equal(call('CELL_AREA', CELL, ''), call('CELL_AREA', CELL, 'km2'));
-  assert.equal(call('CELL_AREA', '', 'km2'), '');
+  assert.equal(call('CELL_AREA', CELL), call('CELL_AREA', CELL, 'km^2'));
+  assert.equal(call('CELL_AREA', CELL, ''), call('CELL_AREA', CELL, 'km^2'));
+  assert.equal(call('CELL_AREA', '', 'km^2'), '');
   assert.deepEqual(
-    call('CELL_AREA', column(CELL, ''), 'm2'),
-    column(number('CELL_AREA', CELL, 'm2'), ''),
+    call('CELL_AREA', column(CELL, ''), 'm^2'),
+    column(number('CELL_AREA', CELL, 'm^2'), ''),
   );
 });
 
 test('units can be written in other ways', () => {
-  for (const unit of ['km^2', 'KM2', ' km2 ', 'Km^2']) {
-    assert.equal(call('CELL_AREA', CELL, unit), call('CELL_AREA', CELL, 'km2'));
+  for (const unit of ['km2', 'KM^2', ' km^2 ', 'Km2']) {
+    assert.equal(
+      call('CELL_AREA', CELL, unit),
+      call('CELL_AREA', CELL, 'km^2'),
+    );
   }
   assert.equal(call('EDGE_LENGTH', EDGE, 'M'), call('EDGE_LENGTH', EDGE, 'm'));
+});
+
+test('a caret is only for the square of an area unit', () => {
+  for (const unit of ['k^m2', '^km2', 'km^^2', 'km^']) {
+    assertFails(
+      'H3_CELL_AREA: unit must be "km^2", "m^2" or "rads^2"',
+      'CELL_AREA',
+      CELL,
+      unit,
+    );
+  }
+  assertFails(
+    'H3_EDGE_LENGTH: unit must be "km", "m" or "rads"',
+    'EDGE_LENGTH',
+    EDGE,
+    'k^m',
+  );
 });
 
 test('CELL_AREA errors', () => {
@@ -42,7 +62,7 @@ test('CELL_AREA errors', () => {
     '80fffffffffffff',
   );
   assertFails(
-    'H3_CELL_AREA: unit must be "km2", "m2" or "rads2"',
+    'H3_CELL_AREA: unit must be "km^2", "m^2" or "rads^2"',
     'CELL_AREA',
     CELL,
     'km',
@@ -65,7 +85,7 @@ test('EDGE_LENGTH', () => {
     'H3_EDGE_LENGTH: unit must be "km", "m" or "rads"',
     'EDGE_LENGTH',
     EDGE,
-    'km2',
+    'km^2',
   );
 });
 
@@ -104,11 +124,11 @@ test('GREAT_CIRCLE_DISTANCE', () => {
 });
 
 test('GET_HEXAGON_AREA_AVG', () => {
-  close(call('GET_HEXAGON_AREA_AVG', 9, 'km2'), 0.105332513);
-  close(call('GET_HEXAGON_AREA_AVG', 9, 'm2'), 105332.513);
+  close(call('GET_HEXAGON_AREA_AVG', 9, 'km^2'), 0.105332513);
+  close(call('GET_HEXAGON_AREA_AVG', 9, 'm^2'), 105332.513);
   assert.equal(
     call('GET_HEXAGON_AREA_AVG', 9),
-    call('GET_HEXAGON_AREA_AVG', 9, 'km2'),
+    call('GET_HEXAGON_AREA_AVG', 9, 'km^2'),
   );
   assert.equal(call('GET_HEXAGON_AREA_AVG', ''), '');
   assertFails(
@@ -117,10 +137,10 @@ test('GET_HEXAGON_AREA_AVG', () => {
     16,
   );
   assertFails(
-    'H3_GET_HEXAGON_AREA_AVG: unit must be "km2" or "m2"',
+    'H3_GET_HEXAGON_AREA_AVG: unit must be "km^2" or "m^2"',
     'GET_HEXAGON_AREA_AVG',
     9,
-    'rads2',
+    'rads^2',
   );
 });
 
