@@ -3,6 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { polygonWkt } from '../functions/geometry.ts';
 import { polygonFromGeoJson, polygonFromWkt } from '../functions/polygon.ts';
 import type { Result, Value } from '../core/index.ts';
 import {
@@ -412,4 +413,8 @@ test('CELLS_TO_MULTI_POLYGON errors', () => {
     'CELLS_TO_MULTI_POLYGON_WKT',
     call('GRID_DISK', CELL, 80),
   );
+});
+
+test('a ring with no points is written with none', () => {
+  assert.equal(polygonWkt([[]]), 'POLYGON(())');
 });

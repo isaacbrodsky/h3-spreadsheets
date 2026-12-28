@@ -26,6 +26,9 @@ const fakeH3 = {
   failWithValue(): never {
     throw new Error('Child indexing digits invalid (code: 18, value: 16)');
   },
+  failWithText(): never {
+    throw 'not an Error';
+  },
 };
 /** A parameter of a test function. */
 function param<
@@ -122,6 +125,7 @@ const functions = [
     'value',
     (_h3, separator, numbers) => numbers.join(separator),
   ),
+  fn('FAIL_WITH_TEXT', [], 'value', (h3) => h3.failWithText()),
   fn('FAIL', [], 'value', (h3) => h3.fail()),
   wrongShape,
 ];
@@ -365,4 +369,20 @@ test('a result that is not of the shape the function declares', () => {
     [1],
     [2],
   ]);
+});
+
+test('what a function throws is reported, whatever it is', () => {
+  fails('T_FAIL_WITH_TEXT: not an Error', 'FAIL_WITH_TEXT');
+});
+
+test('without options, messages have the prefix of Google Sheets', () => {
+  assert.throws(() => createRuntime(fakeH3, functions).call('NOPE'), {
+    message: 'H3_NOPE: no such function',
+  });
+});
+
+test('a range with no cells gives no results', () => {
+  assert.deepEqual(call('ADD', [], 1), []);
+  assert.deepEqual(call('ADD', [[], []], 1), [[], []]);
+  fails('T_ADD: ranges must be the same size', 'ADD', [[1, 2], [3]], 1);
 });

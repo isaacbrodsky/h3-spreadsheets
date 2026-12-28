@@ -211,6 +211,9 @@ test('the build runs from the command line', async () => {
     const { stdout } = await run(process.execPath, [script, dir]);
     assert.match(stdout, /Built the Google Sheets script in /);
     assert.equal(await readFile(path.join(dir, 'Code.js'), 'utf8'), code);
+    // Without a directory, it builds into dist/sheets.
+    const built = await run(process.execPath, [script]);
+    assert.match(built.stdout, /dist[\\/]sheets\n$/);
   } finally {
     await rm(dir, { recursive: true });
   }

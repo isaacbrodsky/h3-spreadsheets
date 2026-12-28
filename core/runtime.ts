@@ -62,6 +62,10 @@ const MISSING = Symbol('missing');
 /** An argument that is ready for an implementation, or is missing. */
 type Prepared = Converted | typeof MISSING;
 
+function takesOneValue(param: Param): param is Param<ValueType> {
+  return !isSetType(param.type);
+}
+
 function isRange(arg: Argument): arg is Range {
   return Array.isArray(arg);
 }
@@ -143,13 +147,6 @@ export function createRuntime<H>(
     }
   }
 
-  /** The argument for a parameter, from one value. */
-  function prepare(param: Param, value: CellValue | undefined): Prepared {
-    return isSetType(param.type)
-      ? convertSet(param, param.type, [value])
-      : convertValue(param, param.type, value);
-  }
-
   function checkText(value: Value): Value {
     if (typeof value === 'string' && value.length > limits.maxTextLength) {
       throw new H3FunctionError(
@@ -201,25 +198,33 @@ export function createRuntime<H>(
    */
   function runForEachCell(
     def: FunctionDef<H>,
+    params: readonly Param<ValueType>[],
     args: readonly Argument[],
   ): Result {
     const values = args.map(unwrap);
+    /** The arguments for one cell: the cell of each range at that place. */
+    const at = (r: number, c: number): Prepared[] =>
+      params.map((param, i) => {
+        const value = values[i];
+        return convertValue(
+          param,
+          param.type,
+          isRange(value) ? value[r]?.[c] : value,
+        );
+      });
     const ranges = values.filter(isRange);
     const first = ranges[0];
     if (first === undefined) {
       // Without a range, each argument is a single value.
-      return runOnce(
-        def,
-        def.params.map((param, i) => {
-          const value = values[i];
-          return prepare(param, isRange(value) ? undefined : value);
-        }),
-      );
+      return runOnce(def, at(0, 0));
     }
     const rows = first.length;
-    const columns = first[0]?.length ?? 0;
+    const columns = Math.max(0, ...first.map((row) => row.length));
     for (const range of ranges) {
-      if (range.length !== rows || range[0]?.length !== columns) {
+      if (
+        range.length !== rows ||
+        range.some((row) => row.length !== columns)
+      ) {
         throw new H3FunctionError('ranges must be the same size');
       }
     }
@@ -229,13 +234,7 @@ export function createRuntime<H>(
       const row: Value[] = [];
       for (let c = 0; c < columns; c++) {
         try {
-          const result = runOnce(
-            def,
-            def.params.map((param, i) => {
-              const value = values[i];
-              return prepare(param, isRange(value) ? value[r]?.[c] : value);
-            }),
-          );
+          const result = runOnce(def, at(r, c));
           if (Array.isArray(result)) {
             throw new H3FunctionError('the result is not one value');
           }
@@ -291,10 +290,12 @@ export function createRuntime<H>(
           : `takes at most ${most} argument${most === 1 ? '' : 's'}, but was given ${args.length}`,
       );
     }
-    const usesSets =
-      def.returns.shape !== 'value' ||
-      def.params.some((param) => isSetType(param.type));
-    return usesSets ? runWithSets(def, args) : runForEachCell(def, args);
+    // A function that returns one value, from parameters that each take
+    // one value, runs for each cell of the ranges it is given.
+    const params = def.params.filter(takesOneValue);
+    return def.returns.shape === 'value' && params.length === def.params.length
+      ? runForEachCell(def, params, args)
+      : runWithSets(def, args);
   }
 
   function call(name: string, args: readonly Argument[] = []): Result {
