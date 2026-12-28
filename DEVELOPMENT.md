@@ -65,4 +65,4 @@ When you change the version of h3-js in `package.json`, update the H3 version in
 - the `H3_VERSION` example in [docs/api/miscellaneous.md](docs/api/miscellaneous.md)
 - the H3 version badge in the README
 
-The version is written out by hand because h3-js does not export it. Note: the three above are checked in tests.
+The version is a constant here because h3-js does not export it. Note: the three above are checked in tests.
