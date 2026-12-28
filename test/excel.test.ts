@@ -13,15 +13,13 @@ import { metadata as metadataOf } from '../excel/metadata.ts';
 import { functions } from '../functions/index.ts';
 import { runBuild } from './cli.ts';
 
-// Tests the Excel add-in as it is built. Its script is loaded into a
-// JavaScript context that has only the language's own globals and a
-// stand-in for the `CustomFunctions` object that Excel provides, and the
-// functions it registers are called as Excel calls them: each argument a
-// range, which is an array of rows, and null for an optional argument
-// that is left out.
+// Tests the built Excel add-in. Its script is loaded into a JavaScript
+// context with only the language's own globals and a stand-in for the
+// `CustomFunctions` object. The registered functions are called the way
+// Excel calls them: each argument is a range (an array of rows), or null
+// for an omitted optional argument.
 //
-// This checks the add-in against how its documentation says Excel
-// behaves. It is not a test in Excel.
+// These tests follow Excel's documented behavior. They do not run Excel.
 
 const BASE_URL = 'https://example.com/h3';
 const CELL = '8928308280fffff';
@@ -33,7 +31,7 @@ let outDir = '';
 let script = '';
 let manifest = '';
 let context = vm.createContext({});
-/** What functions.json holds, which a test checks is this. */
+/** The expected contents of functions.json. */
 const metadata = metadataOf(functions);
 /** The functions the script registered, by id. */
 const registered = new Map<string, ExcelFunction>();
@@ -47,12 +45,12 @@ class CustomFunctionsError extends Error {
   }
 }
 
-/** Runs source in the script's context. What it gives is not typed. */
+/** Runs source in the script's context. The result is untyped. */
 function runInScript(source: string): unknown {
   return vm.runInContext(source, context);
 }
 
-/** A copy of a value from the script's context, to compare it. */
+/** Copies a value out of the script's context so it can be compared. */
 function copy(value: unknown): unknown {
   const copied: unknown = JSON.parse(JSON.stringify(value));
   return copied;
@@ -68,7 +66,7 @@ function isCell(value: unknown): value is CellValue {
   );
 }
 
-/** Whether a value is rows of cells, which is what a function returns. */
+/** Whether a value is an array of rows, the shape every function returns. */
 function isRange(value: unknown): value is CellValue[][] {
   return (
     isArray(value) && value.every((row) => isArray(row) && row.every(isCell))
@@ -206,7 +204,7 @@ function excel(
   const ranges = args.map((arg) =>
     arg === null || Array.isArray(arg) ? arg : [[arg]],
   );
-  // Results come from another context, so they are copied to compare them.
+  // Results come from another context, so copy them before comparing.
   const result = copy(registeredAs(id)(...ranges));
   assert.ok(isRange(result), `${id} did not return a range`);
   return result;
@@ -255,7 +253,7 @@ test('every function is registered and described', async () => {
   );
 });
 
-test('the description of each function is as Excel requires', () => {
+test('each function id and name meets the naming rules of Excel', () => {
   for (const fn of metadata.functions) {
     // An id has letters, digits, underscores and periods, starts with a
     // letter and has three characters or more. So does a name.
@@ -272,7 +270,7 @@ test('the description of each function is as Excel requires', () => {
   }
 });
 
-test('the parameters of each function are those of the table', () => {
+test('each function has the parameters from the function table', () => {
   for (const def of functions) {
     const { parameters } = described(def.name);
     assert.deepEqual(
@@ -289,7 +287,7 @@ test('the parameters of each function are those of the table', () => {
   }
 });
 
-test('the help for each function is a section of the reference', async () => {
+test('each help URL points to a section of the reference', async () => {
   for (const fn of metadata.functions) {
     const [, page, anchor] =
       /\/blob\/main\/(docs\/api\/.+\.md)#(.+)$/.exec(fn.helpUrl) ?? [];
@@ -325,7 +323,7 @@ test('a formula that fills cells', () => {
   ]);
 });
 
-test('an optional argument that is left out is null', () => {
+test('null for an optional argument is treated as omitted', () => {
   assert.deepEqual(excel('CELL_TO_PARENT', CELL, null), [['8828308281fffff']]);
   assert.deepEqual(excel('CELL_TO_PARENT', CELL, 3), [['832830fffffffff']]);
   assert.deepEqual(
@@ -350,13 +348,13 @@ test('the arguments of a repeating parameter are one array of ranges', () => {
   ]);
   // =H3GEO.CONSTRUCT_CELL(20, 0, B1:C1)
   assert.deepEqual(result([[20]], [[[0]], [[6, 0]]]), [['832830fffffffff']]);
-  // An argument that Excel adds after the parameters is still left out.
+  // An argument that Excel adds after the parameters is still ignored.
   assert.deepEqual(result([[20]], [[[0]]], { address: 'Sheet1!A1' }), [
     ['81283ffffffffff'],
   ]);
 });
 
-test('a blank cell gives a blank', () => {
+test('a blank cell gives a blank result', () => {
   assert.deepEqual(excel('CELL_TO_LAT', ''), [['']]);
   assert.deepEqual(excel('CELL_TO_LAT', [[CELL], ['']]), [
     [37.77670234943569],
@@ -394,7 +392,7 @@ test('a blank cell in a range as null and as 0', () => {
   );
 });
 
-test('arguments that Excel adds after the parameters are left out', () => {
+test('arguments that Excel adds after the parameters are ignored', () => {
   const invocation = { address: 'Sheet1!A1' };
   const result = registeredAs('IS_PENTAGON')([[CELL]], invocation);
   assert.deepEqual(copy(result), [[false]]);
@@ -431,7 +429,7 @@ test('the manifest points to the files at the base URL', () => {
       '<bt:String id="Functions.Namespace" DefaultValue="H3GEO" />',
     ),
   );
-  // The version of the package, with the fourth part Office versions have.
+  // The package version plus the fourth part that Office requires.
   assert.match(manifest, /<Version>\d+\.\d+\.\d+\.0<\/Version>/);
 });
 
@@ -519,11 +517,11 @@ test('the page loads the Excel runtime and the script', async () => {
       'functions.js',
     ],
   );
-  // Someone who opens the page is told what it is for.
-  assert.match(page, /<p>This page exists just for Excel to load/);
+  // The page says what it is for.
+  assert.match(page, /<p>Excel uses this page to load/);
 });
 
-test('the base URL', () => {
+test('the base URL gets a final slash and must use HTTPS', () => {
   assert.equal(normalizeBaseUrl('https://example.com'), 'https://example.com/');
   assert.equal(
     normalizeBaseUrl('https://example.com/a'),
@@ -535,12 +533,12 @@ test('the base URL', () => {
   );
   assert.throws(
     () => normalizeBaseUrl('http://example.com/'),
-    /must be an https URL/,
+    /must use HTTPS/,
   );
-  assert.throws(() => normalizeBaseUrl('example'), /is not a URL/);
+  assert.throws(() => normalizeBaseUrl('example'), /Invalid base URL/);
 });
 
-test('the script carries the notices of what it includes', () => {
+test('the script has the copyright and license notices', () => {
   const header = script.slice(0, script.indexOf('*/'));
   assert.match(header, /^ \* Copyright 2026 Isaac Brodsky$/m);
   assert.match(header, /^ \* Includes h3-js \d+\.\d+\.\d+:$/m);
@@ -555,7 +553,7 @@ test('the script carries the notices of what it includes', () => {
   );
 });
 
-test('the add-in has the licence and the notices', async () => {
+test('the add-in has the license and the notices', async () => {
   for (const file of ['LICENSE', 'NOTICE']) {
     assert.equal(
       await read(file),
@@ -576,7 +574,7 @@ test('the build runs from the command line', async () => {
       ['--base-url', BASE_URL, out],
       dir,
     );
-    assert.match(stdout, /Built the Excel add-in in .+, to be served from /);
+    assert.match(stdout, /Built the Excel add-in in .+ \(base URL: /);
     assert.equal(await built('manifest.xml'), manifest);
     assert.equal(await built('functions.js'), script);
     // The base URL from the environment.
@@ -590,7 +588,7 @@ test('the build runs from the command line', async () => {
     // Without one, it is the address for trying the add-in. Without a
     // directory, it builds into dist/excel.
     const local = await runBuild('excel/build.ts', [], dir);
-    assert.match(local, /dist[\\/]excel, to be served from /);
+    assert.match(local, /dist[\\/]excel \(base URL: /);
     assert.match(
       await readFile(path.join(dir, 'dist/excel/manifest.xml'), 'utf8'),
       /DefaultValue="https:\/\/localhost:3000\/functions\.json"/,

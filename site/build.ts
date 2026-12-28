@@ -7,10 +7,9 @@
 //
 //   node site/build.ts [--base-url URL] [output directory]
 //
-// The base URL is the HTTPS address the site will be served from. The
-// manifest of the Excel add-in needs it, to say where the add-in's files
-// are. It can also be given in the environment variable H3_SITE_BASE_URL.
-// Without one it is https://localhost:3000/.
+// The base URL is the HTTPS URL the site will be served from. The Excel
+// add-in's manifest needs it. Set it with --base-url or H3_SITE_BASE_URL.
+// The default is https://localhost:3000/.
 //
 // The home page shows the date the site was built. Set SOURCE_DATE_EPOCH (in
 // seconds) to fix that date.
@@ -134,5 +133,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     outDir,
     epoch ? { baseUrl, date: new Date(Number(epoch) * 1000) } : { baseUrl },
   );
-  console.log(`Built the website in ${outDir}, to be served from ${baseUrl}`);
+  console.log(`Built the website in ${outDir} (base URL: ${baseUrl})`);
 }

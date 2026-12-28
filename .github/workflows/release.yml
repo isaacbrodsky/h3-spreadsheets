@@ -28,15 +28,14 @@ jobs:
         run: npm ci --ignore-scripts
 
       # The packages contain the version from package.json.
-      - name: Check that the tag is the version in package.json
+      - name: Check that the tag matches the version in package.json
         run: test "$TAG" = "v$(node -p "require('./package.json').version")"
 
-      - name: Tests
+      - name: Run the tests
         run: npm test
 
-      # The address the Excel add-in is served from goes into its manifest.
-      # It comes from the repository variable EXCEL_BASE_URL, and without
-      # one it is https://localhost:3000/.
+      # The base URL in the manifest comes from the repository variable
+      # EXCEL_BASE_URL. The default is https://localhost:3000/.
       - name: Build
         env:
           H3_EXCEL_BASE_URL: ${{ vars.EXCEL_BASE_URL }}
@@ -58,7 +57,7 @@ jobs:
           if-no-files-found: error
 
   upload:
-    name: Attach packages to the release
+    name: Upload
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -79,7 +78,7 @@ jobs:
         with:
           subject-path: release/*
 
-      - name: Attach to the release
+      - name: Attach the packages to the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
