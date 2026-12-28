@@ -580,7 +580,16 @@ test('CELLS_TO_MULTI_POLYGON errors', () => {
     'CELLS_TO_MULTI_POLYGON_WKT',
     'CELLS_TO_MULTI_POLYGON_GEOJSON',
   ]) {
-    assertFails(`H3_${name}: Duplicate input`, name, column(CELL, CELL));
+    assertFails(
+      `H3_${name}: cells contains "${CELL}" more than once`,
+      name,
+      column(CELL, '8928308280bffff', CELL.toUpperCase()),
+    );
+  }
+  for (const name of [
+    'CELLS_TO_MULTI_POLYGON_WKT',
+    'CELLS_TO_MULTI_POLYGON_GEOJSON',
+  ]) {
     assertFails(
       `H3_${name}: Cell arguments had incompatible resolutions`,
       name,

@@ -98,6 +98,9 @@ const functions = [
   fn('PAIRS', [param('n', 'int')], 'table', (_h3, n) =>
     Array.from({ length: n }, (_, i) => [i, i * i]),
   ),
+  fn('OVER', [param('n', 'number')], 'value', (_h3, n) => 1 / n),
+  fn('OVER_EACH', [param('n', 'number')], 'column', (_h3, n) => [1, 1 / n]),
+  fn('OVER_PAIRS', [param('n', 'number')], 'table', (_h3, n) => [[1, 0 / n]]),
   fn('COUNT', [param('cells', 'cells')], 'value', (_h3, cells) => cells.length),
   fn(
     'SORT',
@@ -245,6 +248,15 @@ test('a range with more rows than the limit is an error', () => {
     [[1], [2], [3], [4], [5], [6]],
     1,
   );
+});
+
+test('a function fails if its result is not a finite number', () => {
+  assert.equal(call('OVER', 4), 0.25);
+  assert.deepEqual(call('OVER_EACH', 4), [[1], [0.25]]);
+  assert.deepEqual(call('OVER_PAIRS', 4), [[1, 0]]);
+  for (const name of ['OVER', 'OVER_EACH', 'OVER_PAIRS']) {
+    fails(`T_${name}: the result is not a number`, name, 0);
+  }
 });
 
 test('text longer than a cell can hold is an error', () => {
