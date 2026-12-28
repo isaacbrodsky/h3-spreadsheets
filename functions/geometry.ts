@@ -1,10 +1,10 @@
 // Copyright 2026 Isaac Brodsky
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-// Geometry as text. Coordinates are in degrees, longitude first, as WKT
-// and GeoJSON have them. H3 gives points as [latitude, longitude].
+// Writes geometry as WKT and GeoJSON text. Both put the longitude first,
+// and H3 points are [latitude, longitude]. Coordinates are in degrees.
 
-/** A point as H3 gives it: [latitude, longitude]. */
+/** A point in the order H3 uses: [latitude, longitude]. */
 export type Point = [number, number];
 
 /** The points of a ring or of a line. */
@@ -13,7 +13,7 @@ export type Ring = Point[];
 /** A polygon is an array of rings: the outline, then any holes. */
 export type Polygon = Ring[];
 
-/** A coordinate to 15 significant digits, as h3-sqlite3 writes them. */
+/** Formats a coordinate to 15 significant digits, like h3-sqlite3. */
 function coordinate(value: number): string {
   return String(Number(value.toPrecision(15)));
 }
@@ -22,7 +22,7 @@ function position([lat, lng]: Point, separator: string): string {
   return coordinate(lng) + separator + coordinate(lat);
 }
 
-/** The points of a ring, with the first repeated at the end to close it. */
+/** Closes a ring by repeating its first point at the end. */
 function closed(points: Ring): Ring {
   const first = points[0];
   return first ? [...points, first] : points;

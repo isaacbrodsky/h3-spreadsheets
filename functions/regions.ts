@@ -36,8 +36,8 @@ const CELLS = param({
   description: 'A range of H3 cells, as text, all at the same resolution.',
 });
 
-// The h3-js flag for each containment, by the names that this and other H3
-// bindings have for it.
+// The h3-js flag for each containment mode, by the names that this and
+// other H3 bindings use for it.
 const FLAGS: Record<string, string> = {};
 for (const [flag, ...names] of [
   ['containmentCenter', 'center'],
@@ -52,30 +52,30 @@ for (const [flag, ...names] of [
 ] as const) {
   for (const name of names) {
     FLAGS[name] = flag;
-    // As the H3 library and h3-js name it.
+    // The names in the H3 library and in h3-js.
     FLAGS[`containment_${names[0]}`] = flag;
     FLAGS[flag.toLowerCase()] = flag;
   }
 }
 
-// H3 sets aside memory for every cell of the bounding box of a polygon. A
+// H3 allocates memory for every cell of the bounding box of a polygon. A
 // polygon whose bounding box holds more cells than this is given to H3 in
-// parts, each the part of it in a square of a grid.
+// parts, one for each square of a grid.
 const MAX_CELLS_IN_BOUNDS = 1000000;
-// About how many cells the bounding box of a part has.
+// The approximate number of cells in the bounding box of a part.
 const CELLS_IN_PART = 250000;
-// The most squares a side of the grid has.
+// The maximum number of squares on a side of the grid.
 const MAX_SPLIT = 64;
 
 const EARTH_RADIUS_KM = 6371.007180918475;
 const radians = (degrees: number): number => (degrees * Math.PI) / 180;
 
-/** About how many cells at a resolution the bounding box of a ring holds. */
+/** Estimates the cells at a resolution in the bounding box of a polygon. */
 function cellsInBounds(h3: H3, rings: Polygon, res: number): number {
   // The first ring is the outline.
   const [south, west, north, east] = boundsOf(rings.slice(0, 1).flat());
-  // Like H3, take a polygon wider than 180 degrees to cross the
-  // antimeridian, and so to be the narrower way around.
+  // Like H3, treat a polygon wider than 180 degrees as crossing the
+  // antimeridian, so its width is the narrower way around.
   const width = east - west > 180 ? 360 - (east - west) : east - west;
   const area =
     EARTH_RADIUS_KM ** 2 *
@@ -102,7 +102,7 @@ function ringArea(ring: Polygon[number]): number {
   return Math.abs(sum) / 2;
 }
 
-/** About how many cells at a resolution a polygon holds. */
+/** Estimates the cells at a resolution in a polygon. */
 function cellsInPolygon(h3: H3, rings: Polygon, res: number): number {
   // The first ring is the outline, and the others are holes in it.
   const area = rings
@@ -111,13 +111,13 @@ function cellsInPolygon(h3: H3, rings: Polygon, res: number): number {
   return (area * EARTH_RADIUS_KM ** 2) / h3.getHexagonAreaAvg(res, 'km2');
 }
 
-/** About how many cells at a resolution some polygons hold. */
+/** Estimates the cells at a resolution in several polygons. */
 const cellsInPolygons = (h3: H3, polygons: Polygon[], res: number): number =>
   polygons.reduce((sum, rings) => sum + cellsInPolygon(h3, rings, res), 0);
 
 /**
- * A polygon as the parts that H3 can take. `whole` is for a containment
- * that a cell across two parts would not meet in either.
+ * Splits a polygon into parts that are small enough for H3. `whole` is for
+ * a containment mode that a cell across two parts would meet in neither.
  */
 function partsOf(
   h3: H3,
@@ -140,7 +140,7 @@ function partsOf(
   return split(rings, count);
 }
 
-/** The cells of some polygons, each cell once. */
+/** Returns the cells of several polygons, each cell once. */
 function cellsOf(
   h3: H3,
   polygons: Polygon[],
@@ -184,7 +184,7 @@ function polygonToCellsExperimental(
   );
 }
 
-/** The polygons that are given as WKT. */
+/** Reads polygons from WKT, or throws. */
 function fromWkt(wkt: string): Polygon[] {
   const polygons = polygonsFromWkt(wkt);
   if (!polygons) {
@@ -193,7 +193,7 @@ function fromWkt(wkt: string): Polygon[] {
   return polygons;
 }
 
-/** The polygons that are given as GeoJSON. */
+/** Reads polygons from GeoJSON, or throws. */
 function fromGeoJson(geojson: string): Polygon[] {
   const polygons = polygonsFromGeoJson(geojson);
   if (!polygons) {
@@ -217,7 +217,6 @@ const CELLS_IN_POLYGON = returns(
   'Each cell, in no particular order.',
 );
 
-/** The polygons of a set of cells, as rings of [latitude, longitude]. */
 function multiPolygon(h3: H3, cells: string[]): Polygon[] {
   // h3-js 4.5.0 can hang on a cell that is given twice.
   const seen = new Set<string>();
