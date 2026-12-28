@@ -8,7 +8,7 @@
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bundle, header, root } from '../build/bundle.ts';
+import { bundle, header } from '../build/bundle.ts';
 import { functions } from '../functions/index.ts';
 import { wrappers } from './wrappers.ts';
 
@@ -33,9 +33,7 @@ export async function buildSheets(outDir: string): Promise<void> {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const outDir = path.resolve(
-    process.argv[2] ?? path.join(root, 'dist/sheets'),
-  );
+  const outDir = path.resolve(process.argv[2] ?? 'dist/sheets');
   await buildSheets(outDir);
   console.log(`Built the Google Sheets script in ${outDir}`);
 }
