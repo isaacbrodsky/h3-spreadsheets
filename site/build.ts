@@ -18,7 +18,7 @@ import {
 } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { root } from '../build/bundle.ts';
+import { copyNotices, root } from '../build/bundle.ts';
 import { buildSheets } from '../sheets/build.ts';
 import { render, titleOf, type Page } from './render.ts';
 import { downloads, template, type NavLink } from './template.ts';
@@ -100,6 +100,7 @@ export async function buildSite(
     await copyFile(path.join(repository, image), file);
   }
   await copyFile(path.join(here, 'style.css'), path.join(outDir, 'style.css'));
+  await copyNotices(outDir);
 
   await buildSheets(path.join(outDir, 'sheets'));
 }

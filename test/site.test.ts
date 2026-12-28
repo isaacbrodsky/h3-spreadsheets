@@ -134,10 +134,17 @@ test('every link within the site leads to a file and a heading of it', async () 
 });
 
 test('the site has the Google Sheets script', async () => {
-  for (const file of ['sheets/Code.js', 'sheets/appsscript.json']) {
+  for (const file of [
+    'sheets/Code.js',
+    'sheets/appsscript.json',
+    'sheets/LICENSE',
+    'sheets/NOTICE',
+  ]) {
     assert.equal(await read(path.join('site', file)), await read(file), file);
   }
   assert.match(await read('site/style.css'), /color-scheme/);
+  assert.equal(await read('site/LICENSE'), await read('sheets/LICENSE'));
+  assert.equal(await read('site/NOTICE'), await read('sheets/NOTICE'));
 });
 
 test('a link to a page of the site is relative to the page it is on', () => {
