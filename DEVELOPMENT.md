@@ -47,7 +47,7 @@ The source is in these directories:
 
 `dist/excel` has the four files of the add-in:
 
-- `manifest.xml` tells Excel where the other files are, and that the functions are in the namespace `H3`.
+- `manifest.xml` tells Excel where the other files are, and that the functions are in the namespace `H3GEO`.
 - `functions.js` is h3-js and the core library in one bundle, followed by the function that Excel calls for each formula.
 - `functions.json` describes each function to Excel: its name, its parameters and its help text.
 - `functions.html` is a page that loads `functions.js`, for where Excel runs functions in a web page.

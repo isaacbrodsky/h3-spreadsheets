@@ -10,8 +10,8 @@ import { REPOSITORY } from '../build/bundle.ts';
 /** Identifies the add-in to Office. It must not change. */
 const ID = '99371cdb-6f35-4059-8060-cbf5a89e30ee';
 
-/** The functions are H3.LATLNG_TO_CELL and so on. */
-export const NAMESPACE = 'H3';
+/** The functions are H3GEO.LATLNG_TO_CELL and so on. */
+export const NAMESPACE = 'H3GEO';
 
 function escape(text: string): string {
   return text

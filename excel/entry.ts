@@ -7,8 +7,8 @@
 import { create, type Argument, type Result } from '../core/index.ts';
 
 // In Excel a function is named with the namespace of its add-in and a
-// period: H3.LATLNG_TO_CELL.
-const runtime = create({ prefix: 'H3.' });
+// period: H3GEO.LATLNG_TO_CELL.
+const runtime = create({ prefix: 'H3GEO.' });
 
 export function call(name: string, args: readonly Argument[]): Result {
   return runtime.call(name, args);

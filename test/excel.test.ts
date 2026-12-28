@@ -242,11 +242,11 @@ test('the arguments of a repeating parameter are one array of ranges', () => {
   );
   assert.deepEqual(result([[4]], []), [['8009fffffffffff']]);
   assert.deepEqual(result([[4]], null), [['8009fffffffffff']]);
-  // =H3.CONSTRUCT_CELL(20, 0, 6, 0)
+  // =H3GEO.CONSTRUCT_CELL(20, 0, 6, 0)
   assert.deepEqual(result([[20]], [[[0]], [[6]], [[0]]]), [
     ['832830fffffffff'],
   ]);
-  // =H3.CONSTRUCT_CELL(20, 0, B1:C1)
+  // =H3GEO.CONSTRUCT_CELL(20, 0, B1:C1)
   assert.deepEqual(result([[20]], [[[0]], [[6, 0]]]), [['832830fffffffff']]);
   // An argument that Excel adds after the parameters is still left out.
   assert.deepEqual(result([[20]], [[[0]]], { address: 'Sheet1!A1' }), [
@@ -277,14 +277,14 @@ test('an error is a #VALUE! error with a message', () => {
       assert.equal(error.code, '#VALUE!');
       assert.equal(
         error.message,
-        'H3.CELL_TO_LAT: cell must be an H3 index as text, such as "8928308280fffff"',
+        'H3GEO.CELL_TO_LAT: cell must be an H3 index as text, such as "8928308280fffff"',
       );
       return true;
     },
   );
   assert.throws(() => excel('LATLNG_TO_CELL', 0, 0, 16), {
     message:
-      'H3.LATLNG_TO_CELL: Resolution argument was outside of acceptable range',
+      'H3GEO.LATLNG_TO_CELL: Resolution argument was outside of acceptable range',
   });
 });
 
@@ -297,7 +297,7 @@ test('the manifest points to the files at the base URL', () => {
   assert.ok(!manifest.includes('localhost'));
   assert.ok(
     manifest.includes(
-      '<bt:String id="Functions.Namespace" DefaultValue="H3" />',
+      '<bt:String id="Functions.Namespace" DefaultValue="H3GEO" />',
     ),
   );
   // The version of the package, with the fourth part Office versions have.

@@ -120,7 +120,7 @@ export type Converted = ParamTypes[ParamType] | undefined;
 export interface FunctionDef<H = H3> {
   /**
    * The formula name without its prefix, such as `LATLNG_TO_CELL`. It is
-   * `H3_LATLNG_TO_CELL` in Sheets and `H3.LATLNG_TO_CELL` in Excel.
+   * `H3_LATLNG_TO_CELL` in Sheets and `H3GEO.LATLNG_TO_CELL` in Excel.
    */
   readonly name: string;
   /** The part of the H3 API it belongs to. */
