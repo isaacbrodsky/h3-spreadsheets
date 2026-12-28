@@ -250,7 +250,7 @@ test('a range with more rows than the limit is an error', () => {
   );
 });
 
-test('a result that is not a finite number is an error', () => {
+test('a function fails if its result is not a finite number', () => {
   assert.equal(call('OVER', 4), 0.25);
   assert.deepEqual(call('OVER_EACH', 4), [[1], [0.25]]);
   assert.deepEqual(call('OVER_PAIRS', 4), [[1, 0]]);

@@ -221,11 +221,11 @@ const CELLS_IN_POLYGON = returns('column', 'Each cell, in no order.');
 
 /** The polygons of a set of cells, as rings of [latitude, longitude]. */
 function multiPolygon(h3: H3, cells: string[]): Polygon[] {
-  // h3-js 4.5.0 can hang on a cell that is given twice.
+  // h3-js 4.5.0 can hang if a cell is repeated.
   const seen = new Set<string>();
   for (const cell of cells) {
     if (seen.has(cell)) {
-      throw new Error(`cells has "${cell}" more than once`);
+      throw new Error(`cells contains "${cell}" more than once`);
     }
     seen.add(cell);
   }

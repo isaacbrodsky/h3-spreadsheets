@@ -581,7 +581,7 @@ test('CELLS_TO_MULTI_POLYGON errors', () => {
     'CELLS_TO_MULTI_POLYGON_GEOJSON',
   ]) {
     assertFails(
-      `H3_${name}: cells has "${CELL}" more than once`,
+      `H3_${name}: cells contains "${CELL}" more than once`,
       name,
       column(CELL, '8928308280bffff', CELL.toUpperCase()),
     );
