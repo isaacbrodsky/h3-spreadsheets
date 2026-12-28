@@ -2,10 +2,13 @@
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import vm from 'node:vm';
 import { buildExcel, normalizeBaseUrl } from '../excel/build.ts';
 import { functions } from '../functions/index.ts';
@@ -20,6 +23,7 @@ import { functions } from '../functions/index.ts';
 // This checks the add-in against how its documentation says Excel
 // behaves. It is not a test in Excel.
 
+const run = promisify(execFile);
 const BASE_URL = 'https://example.com/h3';
 const CELL = '8928308280fffff';
 
@@ -302,4 +306,44 @@ test('the script carries the notices of what it includes', () => {
     header,
     /DGGRID Copyright \(c\) 2015 Southern Oregon University/,
   );
+});
+
+test('the build runs from the command line', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'h3-excel-cli-'));
+  const build = fileURLToPath(new URL('../excel/build.js', import.meta.url));
+  try {
+    // The base URL as an option.
+    const { stdout } = await run(process.execPath, [
+      build,
+      '--base-url',
+      BASE_URL,
+      dir,
+    ]);
+    assert.match(stdout, /Built the Excel add-in in .+, to be served from /);
+    assert.equal(
+      await readFile(path.join(dir, 'manifest.xml'), 'utf8'),
+      manifest,
+    );
+    assert.equal(
+      await readFile(path.join(dir, 'functions.js'), 'utf8'),
+      script,
+    );
+    // The base URL from the environment.
+    await run(process.execPath, [build, dir], {
+      env: { ...process.env, H3_EXCEL_BASE_URL: 'https://example.org/' },
+    });
+    assert.match(
+      await readFile(path.join(dir, 'manifest.xml'), 'utf8'),
+      /DefaultValue="https:\/\/example\.org\/functions\.json"/,
+    );
+    // Without one, it is the address for trying the add-in.
+    const { H3_EXCEL_BASE_URL: _, ...env } = process.env;
+    await run(process.execPath, [build, dir], { env });
+    assert.match(
+      await readFile(path.join(dir, 'manifest.xml'), 'utf8'),
+      /DefaultValue="https:\/\/localhost:3000\/functions\.json"/,
+    );
+  } finally {
+    await rm(dir, { recursive: true });
+  }
 });
