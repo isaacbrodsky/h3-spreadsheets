@@ -15,23 +15,15 @@ concurrency:
 
 jobs:
   test:
-    name: Test on Node ${{ matrix.node }}
+    name: Test
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node: ['22.18.0', '22', '24', '26']
-        include:
-          # Uploads come from the version in .nvmrc.
-          - node: '24'
-            publish: true
 
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node }}
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
@@ -52,7 +44,6 @@ jobs:
           npm run --silent coverage | tee test-output.txt
 
       - name: Coverage summary
-        if: matrix.publish
         run: |
           {
             echo '```'
@@ -61,7 +52,6 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the coverage data
-        if: matrix.publish
         uses: actions/upload-artifact@v7
         with:
           name: coverage
@@ -72,7 +62,6 @@ jobs:
         run: npm run build
 
       - name: Upload the Google Sheets script
-        if: matrix.publish
         uses: actions/upload-artifact@v7
         with:
           name: h3-sheets
@@ -80,7 +69,6 @@ jobs:
           if-no-files-found: error
 
       - name: Upload to Codecov
-        if: matrix.publish
         uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           files: lcov.info
