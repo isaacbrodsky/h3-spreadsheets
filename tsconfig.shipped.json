@@ -1,6 +1,5 @@
 {
-  // The code that is bundled into the Google Sheets script and the Excel
-  // add-in. It is checked against the library of ES2019 alone, with no
+  // The code that is bundled into the Google Sheets script. It is checked against the library of ES2019 alone, with no
   // Node or browser types: the build converts newer syntax for the hosts
   // of those scripts, but it cannot convert a call to a newer method.
   "extends": "./tsconfig.json",
@@ -8,5 +7,5 @@
     "lib": ["es2019"],
     "types": []
   },
-  "include": ["core", "functions", "sheets/entry.ts", "excel/entry.ts"]
+  "include": ["core", "functions", "sheets/entry.ts"]
 }

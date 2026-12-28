@@ -1,7 +1,7 @@
 // Copyright 2026 Isaac Brodsky
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-// What the builds of the Google Sheets script and the Excel add-in share.
+// What the builds share.
 
 import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
