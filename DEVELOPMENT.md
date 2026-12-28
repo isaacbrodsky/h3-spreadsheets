@@ -12,8 +12,6 @@ npm run build
 
 # Types
 
-The code is TypeScript.
-
 ```bash
 npm run typecheck
 npm run type-coverage
