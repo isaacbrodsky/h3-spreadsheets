@@ -14,8 +14,6 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
-    env:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
     steps:
       - uses: actions/checkout@v6
@@ -59,9 +57,7 @@ jobs:
           path: lcov.info
           if-no-files-found: error
 
-      # Skipped until the repository has a CODECOV_TOKEN secret.
       - name: Upload to Codecov
-        if: env.CODECOV_TOKEN != ''
         uses: codecov/codecov-action@v7
         with:
           files: lcov.info

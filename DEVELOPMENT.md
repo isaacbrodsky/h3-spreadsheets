@@ -30,7 +30,7 @@ The Google Sheets script is `Code.js`, which is h3-js and the core library in on
 
 Each run of the test workflow has the built packages as artifacts, `h3-sheets` and `h3-excel`. Publishing a release attaches them to the release: the Google Sheets script as a zip file and as `Code.js` alone, and the Excel add-in as a zip file. The release's tag must be `v` followed by the version in `package.json`.
 
-`npm run coverage` runs the tests with a coverage report, and writes the coverage data to `lcov.info`. The test workflow shows the report on the summary page of each run and uploads `lcov.info` as the `coverage` artifact. It also uploads to [Codecov](https://codecov.io/) if the repository has a `CODECOV_TOKEN` secret.
+`npm run coverage` runs the tests with a coverage report, and writes the coverage data to `lcov.info`. The test workflow shows the report on the summary page of each run and uploads `lcov.info` as the `coverage` artifact. It also uploads to [Codecov](https://codecov.io/), with the repository's `CODECOV_TOKEN` secret.
 
 The functions are defined in [functions](functions), one file for each part of the H3 API. Each definition has the function's name, parameters and help text along with its implementation, so that the same table can drive both spreadsheets. [sheets](sheets) generates the Google Sheets script from it, and [excel](excel) generates the Excel add-in. [build](build) has what the two builds share. [core](core) checks and converts arguments, applies a function to ranges, and reports errors.
 
