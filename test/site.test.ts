@@ -131,7 +131,6 @@ test('the site has the Google Sheets script', async () => {
   for (const file of ['sheets/Code.js', 'sheets/appsscript.json']) {
     assert.equal(await read(path.join('site', file)), await read(file), file);
   }
-  assert.equal(await read('site/.nojekyll'), '');
   assert.match(await read('site/style.css'), /color-scheme/);
 });
 

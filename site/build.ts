@@ -99,8 +99,6 @@ export async function buildSite(
     await copyFile(path.join(repository, image), file);
   }
   await copyFile(path.join(here, 'style.css'), path.join(outDir, 'style.css'));
-  // GitHub Pages is to serve the files as they are.
-  await writeFile(path.join(outDir, '.nojekyll'), '');
 
   await buildSheets(path.join(outDir, 'sheets'));
 }
