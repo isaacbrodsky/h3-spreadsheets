@@ -17,5 +17,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["core", "functions", "sheets", "build", "test"]
+  "include": ["core", "functions", "sheets", "build", "site", "test"]
 }

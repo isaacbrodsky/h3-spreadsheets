@@ -38,8 +38,21 @@ The source is in these directories:
 | [core](core)           | Checks and converts arguments, applies a function to ranges, and reports errors.                                                                                                                                     |
 | [sheets](sheets)       | Generates the Google Sheets script from the definitions.                                                                                                                                                             |
 | [build](build)         | What the builds share.                                                                                                                                                                                               |
+| [site](site)           | Builds the website.                                                                                                                                                                                                  |
 
 `npm run format` formats the source with [Prettier](https://prettier.io/).
+
+# Website
+
+`npm run build:site` writes the website to `dist/site`:
+
+- The README is the home page, with a link to download the Google Sheets script.
+- Each file of the function reference in `docs/api` is a page.
+- `sheets/` has the built Google Sheets script (written by `npm run build`).
+
+The `pages` workflow builds the site and publishes it with [GitHub Pages](https://docs.github.com/pages) on each push to `main`. For the workflow to work, turn on GitHub Pages for the repository with GitHub Actions as its source, under Settings > Pages.
+
+The code that builds the site is in [site](site). It renders the Markdown with [marked](https://marked.js.org/). A link to a file that is a page goes to that page, and a link to any other file of the repository goes to the file on GitHub.
 
 # Updating h3-js
 

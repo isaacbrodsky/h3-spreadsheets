@@ -1,0 +1,64 @@
+// Copyright 2026 Isaac Brodsky
+// Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+// The HTML around the content of each page of the website.
+
+import { SITE_NAME } from './render.ts';
+
+/** A link in the navigation of the site. */
+export interface NavLink {
+  /** The path of the page in the site. */
+  output: string;
+  title: string;
+}
+
+/**
+ * A page of the site. `root` is the path from the page to the top of the
+ * site, such as `../`, so that the site works at any address.
+ */
+export function template({
+  title,
+  root,
+  nav,
+  body,
+}: {
+  title: string;
+  root: string;
+  nav: readonly NavLink[];
+  body: string;
+}): string {
+  const links = nav
+    .map((link) => `<a href="${root}${link.output}">${link.title}</a>`)
+    .join('\n        ');
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${title} - ${SITE_NAME}</title>
+    <link rel="stylesheet" href="${root}style.css" />
+  </head>
+  <body>
+    <header>
+      <nav>
+        ${links}
+      </nav>
+    </header>
+    <main>
+${body}
+    </main>
+  </body>
+</html>
+`;
+}
+
+/** The download at the top of the home page. */
+export function downloads(updated: string): string {
+  return `<aside>
+  <ul>
+    <li>For Google Sheets: add <a href="sheets/Code.js" download>Code.js</a> to a script file under Extensions &gt; Apps Script in your spreadsheet.</li>
+  </ul>
+  <p>Updated ${updated}</p>
+</aside>
+`;
+}
