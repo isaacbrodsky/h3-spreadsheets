@@ -177,6 +177,8 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for how to build and test, and how the code
 
 Copyright (c) 2026 Isaac Brodsky
 
+h3-spreadsheets is licensed under the [Apache 2.0 License](LICENSE).
+
 The h3-js library is licensed under the [Apache 2.0 License](https://github.com/uber/h3-js/blob/master/LICENSE).
 
 DGGRID Copyright (c) 2015 Southern Oregon University
