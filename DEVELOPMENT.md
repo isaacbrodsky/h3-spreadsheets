@@ -32,7 +32,7 @@ Each run of the test workflow has the built packages as artifacts, `h3-sheets` a
 
 `npm run coverage` runs the tests with a coverage report, and writes the coverage data to `lcov.info`. The test workflow shows the report on the summary page of each run and uploads `lcov.info` as the `coverage` artifact. It also uploads to [Codecov](https://codecov.io/) if the repository has a `CODECOV_TOKEN` secret.
 
-The functions are defined in [functions](functions), one file for each part of the H3 API. Each definition has the function's name, parameters and help text along with its implementation, so that the same table can drive both spreadsheets. [sheets](sheets) generates the Google Sheets script from it, and [excel](excel) generates the Excel add-in. [build](build) has what the two builds share. [core](core) checks and converts arguments, applies a function to ranges, and reports errors.
+The functions are defined in [functions](functions), one file for each part of the H3 API. Each definition has the function's name, parameters and help text along with its implementation, so that the same table can drive both spreadsheets. [sheets](sheets) generates the Google Sheets script from it, and [excel](excel) generates the Excel add-in. [build](build) has what the two builds share, and [site](site) builds the website. [core](core) checks and converts arguments, applies a function to ranges, and reports errors.
 
 `npm run format` formats the source with [Prettier](https://prettier.io/).
 
@@ -56,6 +56,24 @@ Without `--base-url` the address is `https://localhost:3000/`, for a server on t
 To try the add-in, serve `dist/excel` at that address and [sideload](https://learn.microsoft.com/office/dev/add-ins/testing/test-debug-office-add-ins#sideload-an-office-add-in-for-testing) `manifest.xml`.
 
 The tests load the built `functions.js` with a stand-in for the `CustomFunctions` object that Excel provides, and call the functions as the Excel documentation says Excel calls them. The tests here do not invoke Excel.
+
+# Website
+
+`npm run build:site` writes the website to `dist/site`:
+
+- The README is the home page, with links to download the packages.
+- Each file of the function reference in `docs/api` is a page.
+- `sheets/` has the Google Sheets script, and `excel/` has the Excel add-in, as `npm run build` writes them.
+
+The Excel add-in in the site is served by the site, so the build needs the address of the site for the add-in's manifest:
+
+```bash
+npm run build:site -- --base-url https://example.com/h3/
+```
+
+The `pages` workflow builds the site and publishes it with [GitHub Pages](https://docs.github.com/pages) on each push to `main`. It takes the address from GitHub Pages. For the workflow to work, turn on GitHub Pages for the repository with GitHub Actions as its source, under Settings > Pages.
+
+[site](site) has the build. It renders the Markdown with [marked](https://marked.js.org/). A link to a file that is a page goes to that page, and a link to any other file of the repository goes to the file on GitHub.
 
 # Documentation
 

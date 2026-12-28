@@ -9,8 +9,9 @@
     "build": "npm run build:sheets && npm run build:excel",
     "build:sheets": "node sheets/build.ts",
     "build:excel": "node excel/build.ts",
+    "build:site": "node site/build.ts",
     "test": "node --test \"test/**/*.test.ts\"",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"core/**\" --test-coverage-include=\"functions/**\" --test-coverage-include=\"sheets/**\" --test-coverage-include=\"excel/**\" --test-coverage-include=\"build/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info \"test/**/*.test.ts\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"core/**\" --test-coverage-include=\"functions/**\" --test-coverage-include=\"sheets/**\" --test-coverage-include=\"excel/**\" --test-coverage-include=\"build/**\" --test-coverage-include=\"site/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info \"test/**/*.test.ts\"",
     "typecheck": "tsc && tsc --project tsconfig.shipped.json",
     "type-coverage": "type-coverage",
     "format": "prettier --write .",
@@ -22,6 +23,7 @@
   "devDependencies": {
     "@types/node": "22.20.8",
     "esbuild": "0.28.2",
+    "marked": "18.4.4",
     "prettier": "3.6.2",
     "type-coverage": "2.31.3",
     "typescript": "7.1.2"
