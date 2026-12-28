@@ -13,7 +13,7 @@ Enter a formula in a cell:
 =H3_LATLNG_TO_CELL(37.7759, -122.418, 9)
 ```
 
-The result is `8928308280fffff`.
+You should see `8928308280fffff` as the result.
 
 # Google Sheets
 
