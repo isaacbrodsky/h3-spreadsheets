@@ -39,7 +39,7 @@ const DIAGONAL_RINGS = [
     [37.7, -122.49],
   ],
 ];
-// A wider one, with a hole along it.
+// A wider polygon, with a hole along its length.
 const BAND =
   'POLYGON((-122.5 37.7,-112.5 47.7,-112.3 47.7,-122.3 37.7),(-122.4 37.8,-112.5 47.6,-112.45 47.6,-122.35 37.8))';
 const BAND_RINGS = [
@@ -383,8 +383,8 @@ test('polygon errors', () => {
   );
 });
 
-// H3 fails on these when given them whole at a finer resolution, for the
-// memory it sets aside for their bounding boxes.
+// Unless these polygons are split, H3 fails on them at a finer resolution,
+// because of the memory it allocates for their bounding boxes.
 test('a thin polygon with a large bounding box is given to H3 in parts', () => {
   assert.deepEqual(
     sorted(call('POLYGON_WKT_TO_CELLS', DIAGONAL, 8)),
@@ -409,7 +409,7 @@ test('a thin polygon with a large bounding box is given to H3 in parts', () => {
 });
 
 test('a polygon that cannot be given to H3 in parts', () => {
-  // A cell across two parts would be wholly in neither.
+  // "full" needs the whole cell in the polygon, so the polygon is not split.
   assertFails(
     'H3_POLYGON_WKT_TO_CELLS_EXPERIMENTAL: the polygon is too large for resolution 8: its bounding box holds about 1200000 cells',
     'POLYGON_WKT_TO_CELLS_EXPERIMENTAL',
@@ -433,7 +433,7 @@ test('a polygon that cannot be given to H3 in parts', () => {
   );
 });
 
-test('the names other bindings have for a containment', () => {
+test('the names other bindings use for a containment mode', () => {
   const cells = (containment: string) =>
     sorted(
       call('POLYGON_WKT_TO_CELLS_EXPERIMENTAL', RECTANGLE, 7, containment),
@@ -465,7 +465,7 @@ test('multi-polygons, features and empty polygons', () => {
       ...sorted(call('POLYGON_WKT_TO_CELLS', `POLYGON${far}`, 7)),
     ].sort(),
   );
-  // A cell in two of the polygons is given once.
+  // A cell in two of the polygons is returned once.
   assert.deepEqual(
     sorted(call('POLYGON_WKT_TO_CELLS', `MULTIPOLYGON(${near},${near})`, 7)),
     sorted(call('POLYGON_WKT_TO_CELLS', RECTANGLE, 7)),

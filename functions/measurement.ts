@@ -2,8 +2,8 @@
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 import { define, param, type FunctionDef } from '../core/definition.ts';
-// A unit that is left out is kilometers. Upper case is accepted, and an area
-// can be written without the caret, as h3-js names it: km2.
+// The default unit is kilometers. Upper case is accepted, and an area unit
+// can be written without the caret, which is the h3-js name for it: km2.
 
 type Units = readonly [string, ...string[]];
 

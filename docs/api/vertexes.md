@@ -31,8 +31,8 @@ H3_CELL_TO_VERTEXES(cell)
 
 The vertexes of a cell, in the cells below the formula.
 
-- `cell`: a cell. It must be a single cell, not a range.
-- Returns a row for each vertex: six for a hexagon, and five for a pentagon. They are in the order of `vertex_num` in [H3_CELL_TO_VERTEX](#h3_cell_to_vertex), which is also the order of the corners that `H3_CELL_TO_BOUNDARY` gives. A boundary can have more points between the corners.
+- `cell`: a cell. It must be a single value, not a range.
+- Returns a row for each vertex: six for a hexagon and five for a pentagon. They are in the order of `vertex_num` in [H3_CELL_TO_VERTEX](#h3_cell_to_vertex), which is also the order of the corners from [H3_CELL_TO_BOUNDARY](indexing.md#h3_cell_to_boundary). A boundary can have more points between the corners.
 - H3 function: [cellToVertexes](https://h3geo.org/docs/api/vertex#celltovertexes)
 
 ```formula
@@ -139,7 +139,7 @@ H3_IS_VALID_VERTEX(value)
 Whether a value is a valid vertex.
 
 - `value`: any value.
-- Returns `TRUE` or `FALSE`. A value that is not text is not a valid vertex. A blank gives a blank.
+- Returns `TRUE` or `FALSE`. Anything other than text is `FALSE`. A blank gives a blank.
 - H3 function: [isValidVertex](https://h3geo.org/docs/api/vertex#isvalidvertex)
 
 ```formula

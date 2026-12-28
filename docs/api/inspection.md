@@ -1,6 +1,6 @@
 # Inspection functions
 
-These functions give the parts of a cell and check whether a value is valid. They follow the [H3 inspection functions](https://h3geo.org/docs/api/inspection).
+These functions return the properties of a cell and check whether a value is a valid index. They follow the [H3 inspection functions](https://h3geo.org/docs/api/inspection).
 
 H3's `stringToH3` and `h3ToString` have no function here, as an index is always text in a spreadsheet.
 
@@ -97,7 +97,7 @@ H3_IS_VALID_CELL(value)
 Whether a value is a valid cell.
 
 - `value`: any value.
-- Returns `TRUE` or `FALSE`. A value that is not text is not a valid cell. A blank gives a blank.
+- Returns `TRUE` or `FALSE`. Anything other than text is `FALSE`. A blank gives a blank.
 - H3 function: [isValidCell](https://h3geo.org/docs/api/inspection#isvalidcell)
 
 ```formula
@@ -119,7 +119,7 @@ H3_IS_VALID_INDEX(value)
 Whether a value is a valid cell, directed edge or vertex.
 
 - `value`: any value.
-- Returns `TRUE` or `FALSE`. A value that is not text is not a valid index. A blank gives a blank.
+- Returns `TRUE` or `FALSE`. Anything other than text is `FALSE`. A blank gives a blank.
 - H3 function: [isValidIndex](https://h3geo.org/docs/api/inspection#isvalidindex)
 
 ```formula

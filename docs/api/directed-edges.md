@@ -34,7 +34,7 @@ H3_IS_VALID_DIRECTED_EDGE(value)
 Whether a value is a valid directed edge.
 
 - `value`: any value.
-- Returns `TRUE` or `FALSE`. A value that is not text is not a valid directed edge. A blank gives a blank.
+- Returns `TRUE` or `FALSE`. Anything other than text is `FALSE`. A blank gives a blank.
 - H3 function: [isValidDirectedEdge](https://h3geo.org/docs/api/uniedge#isvaliddirectededge)
 
 ```formula

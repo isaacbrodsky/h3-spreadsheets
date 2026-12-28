@@ -134,7 +134,7 @@ Each function is described in the [region reference](docs/api/regions.md), with 
 
 ## Measurement
 
-Each function is described in the [measurement reference](docs/api/measurement.md), with examples. A unit is `"km"`, `"m"` or `"rads"` for a length, and `"km^2"`, `"m^2"` or `"rads^2"` for an area. Without one, the result is in kilometers.
+See the [measurement reference](docs/api/measurement.md) for details and examples. `unit` is `"km"`, `"m"` or `"rads"` for a length and `"km^2"`, `"m^2"` or `"rads^2"` for an area. The averages do not take radians. The default is kilometers, or square kilometers for an area.
 
 | Function                                                   | Returns                                              |
 | ---------------------------------------------------------- | ---------------------------------------------------- |

@@ -41,8 +41,8 @@ const KINDS: Record<IndexType, string> = {
 };
 
 /**
- * Index text as H3 writes it: in lower case, without leading zeros. Text
- * that is not hexadecimal is not an index, and gives an empty string.
+ * Converts index text to the form H3 writes: lower case, without leading
+ * zeros. Returns an empty string for text that is not hexadecimal.
  */
 export function canonical(text: string): string {
   const index = text

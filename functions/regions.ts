@@ -36,8 +36,8 @@ const CELLS = param({
   description: 'A range of cells, all at one resolution.',
 });
 
-// The h3-js flag for each containment, by the names that this and other H3
-// bindings have for it.
+// The h3-js flag for each containment mode, by the names that this and
+// other H3 bindings use for it.
 const FLAGS: Record<string, string> = {};
 for (const [flag, ...names] of [
   ['containmentCenter', 'center'],
@@ -52,19 +52,19 @@ for (const [flag, ...names] of [
 ] as const) {
   for (const name of names) {
     FLAGS[name] = flag;
-    // As the H3 library and h3-js name it.
+    // The names in the H3 library and in h3-js.
     FLAGS[`containment_${names[0]}`] = flag;
     FLAGS[flag.toLowerCase()] = flag;
   }
 }
 
-// H3 sets aside memory for every cell of the bounding box of a polygon. A
+// H3 allocates memory for every cell of the bounding box of a polygon. A
 // polygon whose bounding box holds more cells than this is given to H3 in
-// parts, each the part of it in a square of a grid.
+// parts, one for each square of a grid.
 const MAX_CELLS_IN_BOUNDS = 1000000;
-// About how many cells the bounding box of a part has.
+// The approximate number of cells in the bounding box of a part.
 const CELLS_IN_PART = 250000;
-// The most squares a side of the grid has.
+// The maximum number of squares on a side of the grid.
 const MAX_SPLIT = 64;
 
 const EARTH_RADIUS_KM = 6371.007180918475;
@@ -114,13 +114,15 @@ function cellsInPolygon(h3: H3, rings: Polygon, res: number): number {
   return (area * EARTH_RADIUS_KM ** 2) / h3.getHexagonAreaAvg(res, 'km2');
 }
 
-/** About how many cells at a resolution some polygons hold. */
+/** Estimates the cells at a resolution in several polygons. */
 const cellsInPolygons = (h3: H3, polygons: Polygon[], res: number): number =>
   polygons.reduce((sum, rings) => sum + cellsInPolygon(h3, rings, res), 0);
 
 /**
- * A polygon as the parts that H3 can take. `whole` is for a containment
- * that a cell across two parts would not meet in either.
+ * Splits a polygon into parts that are small enough for H3. If `whole` is
+ * true, a polygon that needs splitting is refused: use it for a containment
+ * mode that needs the whole cell in the polygon, which a cell across two
+ * parts would fail.
  */
 function partsOf(
   h3: H3,
@@ -143,7 +145,7 @@ function partsOf(
   return split(rings, count);
 }
 
-/** The cells of some polygons, each cell once. */
+/** Returns the cells of several polygons, each cell once. */
 function cellsOf(
   h3: H3,
   polygons: Polygon[],
@@ -187,7 +189,7 @@ function polygonToCellsExperimental(
   );
 }
 
-/** The polygons that are given as WKT. */
+/** Reads polygons from WKT, or throws. */
 function fromWkt(wkt: string): Polygon[] {
   const polygons = polygonsFromWkt(wkt);
   if (!polygons) {
@@ -196,7 +198,7 @@ function fromWkt(wkt: string): Polygon[] {
   return polygons;
 }
 
-/** The polygons that are given as GeoJSON. */
+/** Reads polygons from GeoJSON, or throws. */
 function fromGeoJson(geojson: string): Polygon[] {
   const polygons = polygonsFromGeoJson(geojson);
   if (!polygons) {
