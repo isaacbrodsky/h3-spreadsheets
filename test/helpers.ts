@@ -17,14 +17,14 @@ export function call(name: string, ...args: Argument[]): Result {
   return runtime.call(name, args);
 }
 
-/** Calls a function and returns the rows of its result, which must have rows. */
+/** Calls a function that returns rows, and returns the rows. */
 export function rows(name: string, ...args: Argument[]): Value[][] {
   const result = call(name, ...args);
   assert.ok(Array.isArray(result), `${name} did not return rows`);
   return result;
 }
 
-/** Calls a function and returns the values of its result, which must be one column. */
+/** Calls a function that returns one column, and returns its values. */
 export function values(name: string, ...args: Argument[]): Value[] {
   return rows(name, ...args).map((row) => {
     const [value] = row;
@@ -40,7 +40,7 @@ export function text(name: string, ...args: Argument[]): string {
   return result;
 }
 
-/** A result that is a number. */
+/** Calls a function and returns its result, which must be a number. */
 export function number(name: string, ...args: Argument[]): number {
   const result = call(name, ...args);
   assert.ok(typeof result === 'number', `${name} did not return a number`);

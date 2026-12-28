@@ -8,7 +8,7 @@ import { CELL, assertFails, call, column, number } from './helpers.ts';
 
 const EDGE = '16928308280fffff';
 
-/** Checks that a result is the expected number, to `digits` significant digits. */
+/** Checks that a result is the expected number, to `digits` digits. */
 function close(actual: Result, expected: number, digits = 9): void {
   assert.ok(typeof actual === 'number');
   assert.equal(actual.toPrecision(digits), expected.toPrecision(digits));

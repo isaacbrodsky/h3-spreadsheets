@@ -269,11 +269,11 @@ test('text longer than a cell can hold is an error', () => {
   );
 });
 
-test('a column fills the cells below', () => {
+test('a column fills the rows below', () => {
   assert.deepEqual(call('COUNT_TO', 3), [[1], [2], [3]]);
 });
 
-test('a table fills the cells below and across', () => {
+test('a table fills the rows below and the columns across', () => {
   assert.deepEqual(call('PAIRS', 3), [
     [0, 0],
     [1, 1],
