@@ -76,7 +76,7 @@ export const hierarchy: FunctionDef[] = [
     group: 'hierarchy',
     description: 'The position of a cell among the descendants of an ancestor.',
     params: [
-      { name: 'child', type: 'cell', description: 'An H3 cell, as text.' },
+      { name: 'child', type: 'cell', description: 'The child cell, as text.' },
       {
         name: 'parent_res',
         type: 'res',
@@ -92,7 +92,11 @@ export const hierarchy: FunctionDef[] = [
     description: 'The descendant of a cell at a position.',
     params: [
       { name: 'pos', type: 'int', description: 'The position, from 0.' },
-      { name: 'parent', type: 'cell', description: 'An H3 cell, as text.' },
+      {
+        name: 'parent',
+        type: 'cell',
+        description: 'The parent cell, as text.',
+      },
       {
         name: 'child_res',
         type: 'res',
@@ -136,7 +140,7 @@ export const hierarchy: FunctionDef[] = [
       shape: 'column',
       description: 'Each cell at the resolution, in no order.',
     },
-    // A cell finer than the resolution is left for H3 to report.
+    // A cell finer than the resolution is not counted. H3 reports it.
     size: (h3, cells, res) =>
       cells.reduce(
         (n, cell) =>

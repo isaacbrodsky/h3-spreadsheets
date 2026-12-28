@@ -73,10 +73,13 @@ function cellsInBounds(h3: H3, rings: Polygon, res: number): number {
   return area / h3.getHexagonAreaAvg(res, 'km2');
 }
 
-/** The area of a ring on the unit sphere, by the shorter way between points. */
+/**
+ * Returns the area of a ring on the unit sphere. Each edge goes the shorter
+ * way around.
+ */
 function ringArea(ring: Polygon[number]): number {
   let sum = 0;
-  // From the last point around to it again.
+  // Each edge, starting with the one from the last point to the first.
   [...ring.slice(-1), ...ring].reduce(([lat, lng], next) => {
     let across = radians(next[1] - lng);
     if (across > Math.PI) {
@@ -90,7 +93,7 @@ function ringArea(ring: Polygon[number]): number {
   return Math.abs(sum) / 2;
 }
 
-/** About how many cells at a resolution a polygon holds. */
+/** Estimates the cells at a resolution in a polygon. */
 function cellsInPolygon(h3: H3, rings: Polygon, res: number): number {
   // The first ring is the outline, and the others are holes in it.
   const area = rings
