@@ -25,9 +25,10 @@ const docsDir = path.join(root, 'docs/api');
 const PREFIX = 'H3_';
 
 function signature(def) {
-  const params = def.params.map((param) =>
-    param.optional ? `[${param.name}]` : param.name,
-  );
+  const params = def.params.map((param) => {
+    const name = param.repeating ? `${param.name}, ...` : param.name;
+    return param.optional ? `[${name}]` : name;
+  });
   return `${PREFIX}${def.name}(${params.join(', ')})`;
 }
 
@@ -131,4 +132,17 @@ test('the README lists every function', () => {
       `${PREFIX}${def.name} is not in the README`,
     );
   }
+});
+
+test('the H3 version badge in the README is the version of H3 in h3-js', () => {
+  const version = readFileSync(
+    path.join(root, 'node_modules/h3-js/H3_VERSION'),
+    'utf8',
+  ).trim();
+  const readme = readFileSync(path.join(root, 'README.md'), 'utf8');
+  assert.ok(
+    readme.includes(
+      `[![H3 Version](https://img.shields.io/badge/h3-v${version}-blue.svg)](https://github.com/uber/h3/releases/tag/v${version})`,
+    ),
+  );
 });

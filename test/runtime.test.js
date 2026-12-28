@@ -11,6 +11,9 @@ const fakeH3 = {
   fail() {
     throw new Error('Cell argument was not valid (code: 5)');
   },
+  failWithValue() {
+    throw new Error('Child indexing digits invalid (code: 18, value: 16)');
+  },
 };
 const functions = [
   {
@@ -59,6 +62,27 @@ const functions = [
     ],
     returns: { shape: 'column' },
     impl: (h3, cells, limit) => [...cells].sort().slice(0, limit),
+  },
+  {
+    name: 'FAIL_WITH_VALUE',
+    params: [],
+    returns: { shape: 'value' },
+    impl: (h3) => h3.failWithValue(),
+  },
+  {
+    name: 'SUM',
+    params: [{ name: 'numbers', type: 'ints', optional: true }],
+    returns: { shape: 'value' },
+    impl: (h3, numbers) => numbers.reduce((a, b) => a + b, 0),
+  },
+  {
+    name: 'JOIN',
+    params: [
+      { name: 'separator', type: 'text' },
+      { name: 'number', type: 'ints', optional: true, repeating: true },
+    ],
+    returns: { shape: 'value' },
+    impl: (h3, separator, numbers) => numbers.join(separator),
   },
   {
     name: 'FAIL',
@@ -246,8 +270,52 @@ test('a set of indexes checks each index', () => {
 
 test('an error from H3 is reported without its code', () => {
   fails('T_FAIL: Cell argument was not valid', 'FAIL');
+  fails('T_FAIL_WITH_VALUE: Child indexing digits invalid', 'FAIL_WITH_VALUE');
 });
 
 test('an unknown function is an error', () => {
   fails('T_NOPE: no such function', 'NOPE');
+});
+
+test('a set of whole numbers', () => {
+  assert.equal(call('SUM', [[1, 2, '', 3]]), 6);
+  assert.equal(call('SUM', 4), 4);
+  fails('T_SUM: numbers must be a whole number', 'SUM', [[1, 1.5]]);
+});
+
+test('an optional set that is left out is empty', () => {
+  assert.equal(call('SUM'), 0);
+  assert.equal(call('SUM', ''), 0);
+});
+
+test('a repeating parameter takes every argument from its place on', () => {
+  assert.equal(call('JOIN', '-'), '');
+  assert.equal(call('JOIN', '-', 1), '1');
+  assert.equal(call('JOIN', '-', 1, 2, 3), '1-2-3');
+  assert.equal(call('JOIN', '-', [[1, 2, 3]]), '1-2-3');
+  assert.equal(call('JOIN', '-', 1, [[2], [3]], 4), '1-2-3-4');
+  // A range is read row by row.
+  assert.equal(
+    call(
+      'JOIN',
+      '-',
+      [
+        [1, 2],
+        [3, 4],
+      ],
+      5,
+    ),
+    '1-2-3-4-5',
+  );
+});
+
+test('a repeating parameter leaves out blanks and checks each value', () => {
+  assert.equal(call('JOIN', '-', 1, '', [[2, '', 3]], null), '1-2-3');
+  fails('T_JOIN: number must be a whole number', 'JOIN', '-', 1, 'x');
+  fails('T_JOIN: number must be a whole number', 'JOIN', '-', 1, [[2, 1.5]]);
+  // The other arguments are still single values.
+  fails('T_JOIN: separator must be a single value, not a range', 'JOIN', [
+    ['-', '+'],
+  ]);
+  assert.equal(call('JOIN', '', 1, 2), '');
 });

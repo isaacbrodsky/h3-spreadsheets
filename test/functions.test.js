@@ -4,12 +4,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { functions } from '../core/index.js';
-import { VALUE_TYPES } from '../core/types.js';
+import { SET_TYPES, VALUE_TYPES } from '../core/types.js';
 
 // Checks that every definition in the function table is complete, as the
 // builds for Sheets and Excel generate code and help text from it.
 
-const PARAM_TYPES = [...VALUE_TYPES, 'indexes'];
+const PARAM_TYPES = [...VALUE_TYPES, ...Object.keys(SET_TYPES)];
 const SHAPES = ['value', 'column', 'table'];
 const sentence = /^[A-Z].*\.$/;
 
@@ -35,6 +35,12 @@ for (const def of functions) {
       // An optional parameter cannot come before a required one.
       assert.ok(param.optional || !optional, param.name);
       optional = optional || Boolean(param.optional);
+      if (param.repeating) {
+        // Only the last parameter can repeat, and it must be a set.
+        assert.equal(param, def.params[def.params.length - 1]);
+        assert.ok(param.type in SET_TYPES, param.name);
+        assert.ok(param.optional, param.name);
+      }
     }
     const paramNames = def.params.map((param) => param.name);
     assert.deepEqual(paramNames, [...new Set(paramNames)]);

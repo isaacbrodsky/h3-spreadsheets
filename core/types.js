@@ -73,6 +73,12 @@ const converters = {
 /** The parameter types a function definition can use for one value. */
 export const VALUE_TYPES = Object.keys(converters);
 
+/**
+ * The parameter types for a set of values, given as a range or as a single
+ * value, with the type of each value in the set.
+ */
+export const SET_TYPES = { indexes: 'index', ints: 'int' };
+
 export function convert(param, value) {
   return converters[param.type](value, param);
 }

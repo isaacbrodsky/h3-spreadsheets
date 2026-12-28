@@ -1,5 +1,10 @@
 # h3-spreadsheets
 
+[![test](https://github.com/isaacbrodsky/h3-spreadsheets/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/isaacbrodsky/h3-spreadsheets/actions/workflows/test.yml)
+[![codecov](https://codecov.io/gh/isaacbrodsky/h3-spreadsheets/branch/main/graph/badge.svg)](https://codecov.io/gh/isaacbrodsky/h3-spreadsheets)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![H3 Version](https://img.shields.io/badge/h3-v4.5.0-blue.svg)](https://github.com/uber/h3/releases/tag/v4.5.0)
+
 [h3-spreadsheets](https://github.com/isaacbrodsky/h3-spreadsheets) provides the [H3](https://github.com/uber/h3) geospatial indexing functions as spreadsheet formulas, for Google Sheets and Excel. It is built on [h3-js](https://github.com/uber/h3-js).
 
 ```
@@ -35,6 +40,22 @@ Each function is described in the [indexing reference](docs/api/indexing.md), wi
 | `H3_CELL_TO_BOUNDARY(cell)`                    | The corners of a cell, a row for each with its latitude and longitude |
 | `H3_CELL_TO_BOUNDARY_WKT(cell)`                | The outline of a cell as a WKT `POLYGON`                              |
 | `H3_CELL_TO_BOUNDARY_GEOJSON(cell)`            | The outline of a cell as a GeoJSON `Polygon`                          |
+
+## Inspection
+
+Each function is described in the [inspection reference](docs/api/inspection.md), with examples.
+
+| Function                                     | Returns                                                                                 |
+| -------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `H3_GET_RESOLUTION(cell)`                    | The resolution of a cell, 0 to 15                                                       |
+| `H3_GET_BASE_CELL_NUMBER(cell)`              | The base cell number of a cell, 0 to 121                                                |
+| `H3_GET_INDEX_DIGIT(cell, res)`              | The digit of a cell at a resolution, 0 to 7                                             |
+| `H3_CONSTRUCT_CELL(base_cell, [digit, ...])` | The cell with these components, given the digit for each resolution as values or ranges |
+| `H3_IS_VALID_CELL(value)`                    | `TRUE` if the value is a valid cell                                                     |
+| `H3_IS_VALID_INDEX(value)`                   | `TRUE` if the value is a valid cell, directed edge or vertex                            |
+| `H3_IS_RES_CLASS_III(cell)`                  | `TRUE` if the cell's resolution has Class III orientation                               |
+| `H3_IS_PENTAGON(cell)`                       | `TRUE` if the cell is a pentagon                                                        |
+| `H3_GET_ICOSAHEDRON_FACES(cell)`             | Each icosahedron face the cell intersects, 0 to 19, in the cells below                  |
 
 ## Traversal
 

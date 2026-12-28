@@ -2,7 +2,7 @@
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 import { H3FunctionError } from './errors.js';
-import { convert, isBlank } from './types.js';
+import { SET_TYPES, convert, isBlank } from './types.js';
 
 export const DEFAULT_LIMITS = {
   // The most rows a function may return. A larger result would make the
@@ -28,10 +28,13 @@ function unwrap(arg) {
   return arg;
 }
 
-/** h3-js ends its messages with the H3 error code, which is left out. */
+/**
+ * h3-js ends its messages with the H3 error code, and sometimes the value
+ * that was wrong, as in "(code: 18, value: 16)". That is left out.
+ */
 function messageOf(error) {
   const message = error instanceof Error ? error.message : String(error);
-  return message.replace(/ \(code: \d+\)$/, '');
+  return message.replace(/ \(code: \d+[^)]*\)$/, '');
 }
 
 /**
@@ -40,6 +43,9 @@ function messageOf(error) {
  * `call(name, args)` takes the arguments as the spreadsheet gives them: a
  * value for a single cell, or an array of rows for a range. An omitted
  * argument is `undefined`.
+ *
+ * The last parameter of a function can be `repeating`, if its type is a set.
+ * The set is then every argument from that place on, each a value or a range.
  */
 export function createRuntime(h3, functions, options = {}) {
   const prefix = options.prefix ?? 'H3_';
@@ -55,7 +61,7 @@ export function createRuntime(h3, functions, options = {}) {
     let blank = false;
     def.params.forEach((param, i) => {
       const value = values[i];
-      if (param.type === 'indexes') {
+      if (param.type in SET_TYPES) {
         converted.push(value);
       } else if (value === undefined || isBlank(value)) {
         if (!param.optional) {
@@ -152,17 +158,24 @@ export function createRuntime(h3, functions, options = {}) {
 
   /**
    * Runs a function that returns several rows, or that takes a set of
-   * indexes. Its other arguments must each be a single value.
+   * values. Its other arguments must each be a single value.
    */
   function runWithSets(def, args) {
     const values = def.params.map((param, i) => {
       const arg = args[i];
-      if (param.type === 'indexes') {
+      if (param.type in SET_TYPES) {
         if (arg === undefined) {
+          if (param.optional) {
+            return [];
+          }
           throw new H3FunctionError(`${param.name} is required`);
         }
-        const item = { ...param, type: 'index' };
-        return (isRange(arg) ? arg.flat() : [arg])
+        const item = { ...param, type: SET_TYPES[param.type] };
+        // A repeating parameter takes each of the arguments from its place
+        // on, as the arguments of SUM are taken.
+        const given = param.repeating ? args.slice(i) : [arg];
+        return given
+          .flatMap((each) => (isRange(each) ? each.flat() : [each]))
           .filter((value) => !isBlank(value))
           .map((value) => convert(item, value));
       }
@@ -178,7 +191,8 @@ export function createRuntime(h3, functions, options = {}) {
   }
 
   function run(def, args) {
-    if (args.length > def.params.length) {
+    const last = def.params[def.params.length - 1];
+    if (args.length > def.params.length && !(last && last.repeating)) {
       const most = def.params.length;
       throw new H3FunctionError(
         `takes at most ${most} argument${most === 1 ? '' : 's'}, but was given ${args.length}`,
@@ -186,7 +200,7 @@ export function createRuntime(h3, functions, options = {}) {
     }
     const usesSets =
       def.returns.shape !== 'value' ||
-      def.params.some((param) => param.type === 'indexes');
+      def.params.some((param) => param.type in SET_TYPES);
     return usesSets ? runWithSets(def, args) : runForEachCell(def, args);
   }
 
