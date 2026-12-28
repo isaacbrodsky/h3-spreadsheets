@@ -26,7 +26,7 @@ The code has only syntax that can be removed to leave plain JavaScript (same as 
 
 The Google Sheets script is `Code.js`, which is h3-js and the core library in one bundle followed by a function for each formula, and the `appsscript.json` manifest. `dist/sheets` has them with `LICENSE` and `NOTICE`. The tests load that built file into a JavaScript context without the globals of a browser or of Node, as Apps Script is.
 
-Each run of the test workflow has the built script as an artifact, `h3-sheets`. Publishing a release attaches it to the release, as a zip file and as `Code.js` alone. The release's tag must be `v` followed by the version in `package.json`.
+Each run of the test workflow has the built script as an artifact, `h3-sheets`. Publishing a release attaches it to the release, as a zip file and as `Code.js` alone. The release's tag must be `v` followed by the version in `package.json`. If the repository is public, the release workflow also attests where the files were built. Check a file with `gh attestation verify`.
 
 `npm run coverage` runs the tests with a coverage report, fails if coverage is below 100%, and writes the coverage data to `lcov.info`. The test workflow shows the report on the summary page of each run and uploads `lcov.info` as the `coverage` artifact. It also uploads to [Codecov](https://codecov.io/), with the repository's `CODECOV_TOKEN` secret.
 

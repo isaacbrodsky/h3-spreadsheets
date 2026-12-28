@@ -60,6 +60,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
 
     steps:
       - name: Download the packages
@@ -67,6 +69,12 @@ jobs:
         with:
           name: release
           path: release
+
+      - name: Attest where the packages were built
+        if: github.event.repository.visibility == 'public'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: release/*
 
       - name: Attach to the release
         env:
