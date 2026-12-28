@@ -2,7 +2,6 @@
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
 import {
   access,
   mkdir,
@@ -14,8 +13,6 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 import { buildSheets } from '../sheets/build.ts';
 import { buildSite, formatDate, sitePages } from '../site/build.ts';
 import {
@@ -27,11 +24,10 @@ import {
   type Page,
 } from '../site/render.ts';
 import { template } from '../site/template.ts';
+import { runBuild } from './cli.ts';
 
 // Tests the website as it is built: its pages, that the links between
 // them lead somewhere, and that it has the Google Sheets script.
-
-const run = promisify(execFile);
 
 // The date the site is built with here: Dec 28, 2026.
 const EPOCH = 1798416000;
@@ -323,12 +319,12 @@ test('the pages are the Markdown files of the reference alone', async () => {
 });
 
 test('the build runs from the command line', async () => {
-  const out = await mkdtemp(path.join(tmpdir(), 'h3-site-cli-'));
-  const build = fileURLToPath(new URL('../site/build.ts', import.meta.url));
+  const cwd = await mkdtemp(path.join(tmpdir(), 'h3-site-cli-'));
+  const out = path.join(cwd, 'out');
   try {
     // With the date of the build given, it is the same site.
-    const { stdout } = await run(process.execPath, [build, out], {
-      env: { ...process.env, SOURCE_DATE_EPOCH: String(EPOCH) },
+    const stdout = await runBuild('site/build.ts', [out], cwd, {
+      SOURCE_DATE_EPOCH: String(EPOCH),
     });
     assert.match(stdout, /Built the website in /);
     assert.equal(
@@ -336,18 +332,16 @@ test('the build runs from the command line', async () => {
       await read('site/index.html'),
     );
     // Without a directory, it builds into dist/site. Without a date, the
-    // date is today.
-    const { SOURCE_DATE_EPOCH: _, ...env } = process.env;
-    const built = await run(process.execPath, [build], { env });
-    assert.match(built.stdout, /dist[\\/]site/);
-    const today = formatDate(new Date());
-    const home = await readFile(
-      new URL('../dist/site/index.html', import.meta.url),
-      'utf8',
+    // date is today, which can change while the site is built.
+    const before = formatDate(new Date());
+    const built = await runBuild('site/build.ts', [], cwd);
+    const after = formatDate(new Date());
+    assert.match(built, /dist[\\/]site\n$/);
+    const home = await readFile(path.join(cwd, 'dist/site/index.html'), 'utf8');
+    assert.ok(
+      [before, after].some((date) => home.includes(`<p>Updated ${date}</p>`)),
     );
-    assert.match(home, /<p>Updated [A-Z][a-z]{2} \d{2}, \d{4}<\/p>/);
-    assert.ok(home.includes(today) || formatDate(new Date()) !== today);
   } finally {
-    await rm(out, { recursive: true });
+    await rm(cwd, { recursive: true });
   }
 });

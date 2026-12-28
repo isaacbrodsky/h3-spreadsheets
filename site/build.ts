@@ -105,7 +105,7 @@ export async function buildSite(
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const outDir = path.resolve(process.argv[2] ?? path.join(root, 'dist/site'));
+  const outDir = path.resolve(process.argv[2] ?? 'dist/site');
   // The standard variable for the date of a build that is to be repeatable.
   const epoch = process.env['SOURCE_DATE_EPOCH'];
   await buildSite(
