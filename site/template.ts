@@ -21,22 +21,28 @@ function escape(text: string): string {
 }
 
 /**
- * A page of the site. `root` is the path from the page to the top of the
- * site, such as `../`, so that the site works at any address.
+ * A page of the site. `output` is its path in the site, and `root` is the
+ * path from the page to the top of the site, such as `../`, so that the
+ * site works at any address.
  */
 export function template({
   title,
+  output,
   root,
   nav,
   body,
 }: {
   title: string;
+  output: string;
   root: string;
   nav: readonly NavLink[];
   body: string;
 }): string {
   const links = nav
-    .map((link) => `<a href="${root}${link.output}">${escape(link.title)}</a>`)
+    .map((link) => {
+      const current = link.output === output ? ' aria-current="page"' : '';
+      return `<a href="${root}${link.output}"${current}>${escape(link.title)}</a>`;
+    })
     .join('\n        ');
   return `<!doctype html>
 <html lang="en">
@@ -48,7 +54,7 @@ export function template({
   </head>
   <body>
     <header>
-      <nav>
+      <nav aria-label="Pages">
         ${links}
       </nav>
     </header>
@@ -62,11 +68,11 @@ ${body}
 
 /** The download at the top of the home page. */
 export function downloads(updated: string): string {
-  return `<aside>
+  return `<div class="downloads">
   <ul>
     <li>For Google Sheets: add <a href="sheets/Code.js" download>Code.js</a> to a script file under Extensions &gt; Apps Script in your spreadsheet.</li>
   </ul>
   <p>Updated ${updated}</p>
-</aside>
+</div>
 `;
 }

@@ -103,6 +103,9 @@ export function siteLink(
  * The HTML of a Markdown file, for its page of the site. The images of the
  * page that are files of the repository are added to `images`, by their
  * paths in the repository.
+ *
+ * A page has one `<h1>`, so from the second `#` heading on, each heading is
+ * a level lower.
  */
 export function render(
   markdown: string,
@@ -111,6 +114,7 @@ export function render(
   images = new Set<string>(),
 ): string {
   const ids = new Set<string>();
+  let titles = 0;
   // The site has an image of the repository at its path in the repository.
   const image = (src: string): string => {
     if (ADDRESS.test(src)) {
@@ -128,6 +132,13 @@ export function render(
     walkTokens(token) {
       if (isLink(token)) {
         token.href = siteLink(token.href, from, pages);
+      } else if (isHeading(token)) {
+        if (token.depth === 1) {
+          titles++;
+        }
+        if (titles > 1) {
+          token.depth++;
+        }
       } else if (isImage(token)) {
         token.href = image(token.href);
       } else if (isHtml(token)) {
@@ -155,5 +166,9 @@ export function render(
       },
     },
   });
-  return marked.parse(markdown, { async: false });
+  // A wide table scrolls in its own box.
+  return marked
+    .parse(markdown, { async: false })
+    .replace(/<table>/g, '<div class="table"><table>')
+    .replace(/<\/table>/g, '</table></div>');
 }

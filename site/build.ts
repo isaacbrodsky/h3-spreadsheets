@@ -85,6 +85,7 @@ export async function buildSite(
       file,
       template({
         title: titleOf(markdown),
+        output: page.output,
         root: isHome ? '' : '../',
         nav,
         body:

@@ -71,6 +71,10 @@ test('the site has the home page and a page for each reference file', async () =
     const html = await read(path.join('site', page.output));
     assert.match(html, /^<!doctype html>/);
     assert.match(html, new RegExp(`<title>[^<]+ - ${SITE_NAME}</title>`));
+    assert.equal(html.match(/<h1[ >]/g)?.length, 1, page.output);
+    assert.deepEqual(html.match(/<a [^>]*aria-current="page"/g), [
+      `<a href="${page.output === 'index.html' ? '' : '../'}${page.output}" aria-current="page"`,
+    ]);
   }
 });
 
@@ -80,11 +84,17 @@ test('the home page is the README, with the download', async () => {
   assert.ok(
     html.includes('For Google Sheets: add <a href="sheets/Code.js" download>'),
   );
-  assert.ok(html.includes('<h1 id="google-sheets">Google Sheets</h1>'));
+  assert.ok(html.includes('<h1 id="h3-spreadsheets">h3-spreadsheets</h1>'));
+  assert.ok(html.includes('<h2 id="google-sheets">Google Sheets</h2>'));
+  assert.ok(html.includes('<h3 id="indexing">Indexing</h3>'));
+  assert.ok(html.includes('<div class="table"><table>'));
+  assert.ok(html.includes('<nav aria-label="Pages">'));
   assert.ok(html.includes('<a href="reference/indexing.html">'));
-  assert.ok(!html.includes('<aside>\n<aside>'));
-  // Only the home page has the download.
-  assert.ok(!(await read('site/reference/indexing.html')).includes('<aside>'));
+  // Only the home page has the downloads.
+  assert.ok(html.includes('<div class="downloads">'));
+  assert.ok(
+    !(await read('site/reference/indexing.html')).includes('downloads'),
+  );
 });
 
 test('a reference page has a heading to link to for each function', async () => {
@@ -194,6 +204,21 @@ test('the id of a heading and the title of a page', () => {
   assert.equal(titleOf('# The `code` & [more](more.md)'), 'The code & more');
 });
 
+test('from the second title on, each heading is a level lower', () => {
+  assert.equal(
+    render('# A\n\n## B\n\n# C\n\n## D', HOME, PAGES),
+    '<h1 id="a">A</h1>\n<h2 id="b">B</h2>\n<h2 id="c">C</h2>\n<h3 id="d">D</h3>\n',
+  );
+});
+
+test('a table is in a box that scrolls', () => {
+  assert.equal(
+    render('| A |\n| - |\n| 1 |', HOME, PAGES),
+    '<div class="table"><table>\n<thead>\n<tr>\n<th>A</th>\n</tr>\n</thead>\n' +
+      '<tbody><tr>\n<td>1</td>\n</tr>\n</tbody></table></div>\n',
+  );
+});
+
 test('headings with the same text have different ids', () => {
   assert.equal(
     render('## Same\n\n## Same\n\n## Same', HOME, PAGES),
@@ -256,6 +281,7 @@ test('links and images written as HTML go where those of Markdown do', () => {
 test('the title of a page is text in its template', () => {
   const html = template({
     title: 'A & B <i>',
+    output: 'b.html',
     root: '',
     nav: [{ output: 'a.html', title: '"A" & B <i>' }],
     body: '',
