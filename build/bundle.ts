@@ -1,19 +1,19 @@
 // Copyright 2026 Isaac Brodsky
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-// What the builds share.
+// Code shared by the builds.
 
 import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** The directory of the repository. */
+/** The repository root. */
 export const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 export const REPOSITORY = 'https://github.com/isaacbrodsky/h3-spreadsheets';
 
-/** The version in a package.json, by the file's path from the root. */
+/** Reads the version from a package.json, given its path from the root. */
 export async function readVersion(file: string): Promise<string> {
   const pkg: unknown = JSON.parse(
     await readFile(path.join(root, file), 'utf8'),
@@ -28,8 +28,8 @@ export async function readVersion(file: string): Promise<string> {
 }
 
 /**
- * h3-js and the core library as one script that defines `H3Core`, from an
- * entry file that exports `call(name, args)`.
+ * Bundles h3-js and the core library into one script that defines `H3Core`.
+ * The entry file must export `call(name, args)`.
  */
 export async function bundle(entry: string): Promise<string> {
   const result = await build({
@@ -37,25 +37,24 @@ export async function bundle(entry: string): Promise<string> {
     bundle: true,
     format: 'iife',
     globalName: 'H3Core',
-    // h3-js has a build for browsers, which does not load Node modules.
-    // Apps Script and the runtime of Excel functions are not browsers,
-    // but that build runs in them.
+    // Uses the h3-js build for browsers, which does not load Node modules.
+    // It also runs in Apps Script and in the runtime of Excel functions.
     platform: 'browser',
     target: 'es2019',
     // The bundle is mostly h3-js, which is generated code. The formula
-    // functions after it are left readable.
+    // functions after it are not minified.
     minify: true,
     legalComments: 'none',
     write: false,
   });
-  // One entry point is built into one file.
+  // There is one entry point, so there is one output file.
   return result.outputFiles
     .map((file) => file.text)
     .join('')
     .trim();
 }
 
-/** The comment at the top of a built script. */
+/** Returns the comment at the top of a built script. */
 export async function header(
   title: string,
   notes: readonly string[],

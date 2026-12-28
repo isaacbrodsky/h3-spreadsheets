@@ -26,10 +26,10 @@ import {
 import { template } from '../site/template.ts';
 import { runBuild } from './cli.ts';
 
-// Tests the website as it is built: its pages, that the links between
-// them lead somewhere, and that it has the Google Sheets script.
+// Tests the built website: its pages, the links between them, and the
+// Google Sheets script.
 
-// The date the site is built with here: Dec 28, 2026.
+// The build date used in these tests: Dec 28, 2026.
 const EPOCH = 1798416000;
 const DATE = new Date(EPOCH * 1000);
 
@@ -103,7 +103,7 @@ test('a reference page has a heading to link to for each function', async () => 
   );
 });
 
-test('every link within the site leads to a file and a heading of it', async () => {
+test('every link within the site leads to a file and a heading in it', async () => {
   const pages = await sitePages();
   let checked = 0;
   for (const page of pages) {
@@ -152,7 +152,7 @@ test('a link to a page of the site is relative to the page it is on', () => {
   assert.equal(siteLink('../../README.md', INDEXING, PAGES), '../index.html');
 });
 
-test('a link to another file of the repository goes to GitHub', () => {
+test('a link to another file in the repository goes to GitHub', () => {
   assert.equal(
     siteLink('DEVELOPMENT.md#website', HOME, PAGES),
     'https://github.com/isaacbrodsky/h3-spreadsheets/blob/main/DEVELOPMENT.md#website',
@@ -175,7 +175,7 @@ test('a link to an address or within the page is unchanged', () => {
   assert.equal(siteLink('#functions', HOME, PAGES), '#functions');
 });
 
-test('Markdown is rendered with its links and headings for the site', () => {
+test('Markdown is rendered with links and heading ids for the site', () => {
   assert.equal(
     render(
       '## The `code` & more\n\nSee [regions](regions.md).',
@@ -200,7 +200,7 @@ test('the id of a heading and the title of a page', () => {
   assert.equal(titleOf('# The `code` & [more](more.md)'), 'The code & more');
 });
 
-test('from the second title on, each heading is a level lower', () => {
+test('after the first title, each heading is a level lower', () => {
   assert.equal(
     render('# A\n\n## B\n\n# C\n\n## D', HOME, PAGES),
     '<h1 id="a">A</h1>\n<h2 id="b">B</h2>\n<h2 id="c">C</h2>\n<h3 id="d">D</h3>\n',
@@ -222,7 +222,7 @@ test('headings with the same text have different ids', () => {
   );
 });
 
-test('the id of a heading is made from its text alone', () => {
+test('the id of a heading uses only its text', () => {
   assert.equal(
     render(
       '## [Regions](docs/api/regions.md) \\* ![new](new.png) <b>now</b>',
@@ -234,7 +234,7 @@ test('the id of a heading is made from its text alone', () => {
   );
 });
 
-test('an image of the repository is a file of the site', () => {
+test('an image from the repository is copied to the site', () => {
   const images = new Set<string>();
   assert.equal(
     render(
@@ -256,7 +256,7 @@ test('an image of the repository is a file of the site', () => {
   );
 });
 
-test('links and images written as HTML go where those of Markdown do', () => {
+test('links and images written as HTML are converted like Markdown ones', () => {
   const images = new Set<string>();
   assert.equal(
     render(
@@ -274,7 +274,7 @@ test('links and images written as HTML go where those of Markdown do', () => {
   assert.deepEqual([...images], ['docs/a.png']);
 });
 
-test('the title of a page is text in its template', () => {
+test('the template escapes the title of a page', () => {
   const html = template({
     title: 'A & B <i>',
     output: 'b.html',
@@ -288,7 +288,7 @@ test('the title of a page is text in its template', () => {
   );
 });
 
-test('the pages are the Markdown files of the reference alone', async () => {
+test('only the Markdown files in the reference become pages', async () => {
   const repository = await mkdtemp(path.join(tmpdir(), 'h3-site-pages-'));
   try {
     await mkdir(path.join(repository, 'docs/api/img'), { recursive: true });
@@ -322,7 +322,7 @@ test('the build runs from the command line', async () => {
   const cwd = await mkdtemp(path.join(tmpdir(), 'h3-site-cli-'));
   const out = path.join(cwd, 'out');
   try {
-    // With the date of the build given, it is the same site.
+    // With the same build date, the site is the same.
     const stdout = await runBuild('site/build.ts', [out], cwd, {
       SOURCE_DATE_EPOCH: String(EPOCH),
     });
@@ -331,8 +331,8 @@ test('the build runs from the command line', async () => {
       await readFile(path.join(out, 'index.html'), 'utf8'),
       await read('site/index.html'),
     );
-    // Without a directory, it builds into dist/site. Without a date, the
-    // date is today, which can change while the site is built.
+    // The default directory is dist/site. The default date is today, which
+    // can change while the site is built.
     const before = formatDate(new Date());
     const built = await runBuild('site/build.ts', [], cwd);
     const after = formatDate(new Date());

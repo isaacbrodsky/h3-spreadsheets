@@ -161,7 +161,7 @@ test('a formula function has the help that Sheets shows', () => {
   );
 });
 
-test('every formula function of the script has its help', () => {
+test('every formula function in the script has its help', () => {
   for (const def of functions) {
     const source = new RegExp(
       `/\\*\\*\\n((?: \\*.*\\n)+?) \\*/\\nfunction H3_${def.name}\\((.*)\\) \\{\\n`,
@@ -173,8 +173,8 @@ test('every formula function of the script has its help', () => {
       names ? names.split(', ') : [],
       def.params.map((param) => param.name),
     );
-    // The description, a line for each parameter, what it returns, and the
-    // tag that makes it a formula function.
+    // The description, one line per parameter, the result and the
+    // @customfunction tag.
     assert.equal(lines.length, def.params.length + 4, def.name);
     assert.equal(lines[0], ` * ${def.description}`);
     assert.equal(lines[1], ' *');
@@ -189,7 +189,7 @@ test('every formula function of the script has its help', () => {
     });
     assert.equal(lines.at(-2), ` * @return ${def.returns.description}`);
     assert.equal(lines.at(-1), ' * @customfunction');
-    // Nothing in the text ends the comment or reads as a tag.
+    // No text ends the comment or looks like a tag.
     for (const text of [
       def.description,
       def.returns.description,
@@ -227,7 +227,7 @@ test('the script passes on every argument of a repeating parameter', () => {
   );
 });
 
-test('the script carries the notices of what it includes', async () => {
+test('the script has the copyright and license notices', async () => {
   const header = code.slice(0, code.indexOf('*/'));
   assert.match(header, /^ \* Copyright 2026 Isaac Brodsky$/m);
   assert.match(header, /^ \* Includes h3-js \d+\.\d+\.\d+:$/m);

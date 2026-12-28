@@ -50,7 +50,7 @@ The source is in these directories:
 - Each file of the function reference in `docs/api` is a page.
 - `sheets/` has the built Google Sheets script (written by `npm run build`).
 
-The `pages` workflow builds the site and publishes it with [GitHub Pages](https://docs.github.com/pages) when a version tag such as `v1.2.3` is pushed, or when it is run by hand. For the workflow to work, turn on GitHub Pages for the repository with GitHub Actions as its source, under Settings > Pages, and allow `v*` tags to deploy to the `github-pages` environment, under Settings > Environments.
+The `pages` workflow builds the site and publishes it with [GitHub Pages](https://docs.github.com/pages) when a version tag such as `v1.2.3` is pushed, or when it is run manually. For the workflow to work, turn on GitHub Pages for the repository with GitHub Actions as its source, under Settings > Pages, and allow `v*` tags to deploy to the `github-pages` environment, under Settings > Environments.
 
 The code that builds the site is in [site](site). It renders the Markdown with [marked](https://marked.js.org/). A link to a file that is a page goes to that page, and a link to any other file of the repository goes to the file on GitHub.
 

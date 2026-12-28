@@ -1,7 +1,7 @@
 // Copyright 2026 Isaac Brodsky
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-// Builds the website: dist/site, with the README as its home page, the
+// Builds the website in dist/site: the README as the home page, the
 // function reference, and the Google Sheets script in sheets/.
 //
 //   node site/build.ts [output directory]
@@ -25,7 +25,7 @@ import { downloads, template, type NavLink } from './template.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-/** The home page, and a page for each file of the function reference. */
+/** Lists the pages: the home page and one page per file in docs/api. */
 export async function sitePages(repository = root): Promise<Page[]> {
   const entries = await readdir(path.join(repository, 'docs/api'), {
     withFileTypes: true,
@@ -42,7 +42,7 @@ export async function sitePages(repository = root): Promise<Page[]> {
   ];
 }
 
-/** A date as on the home page, such as Dec 28, 2026. */
+/** Formats a date for the home page, such as Dec 28, 2026. */
 export function formatDate(date: Date): string {
   return date.toLocaleDateString('en-US', {
     month: 'short',
@@ -53,8 +53,8 @@ export function formatDate(date: Date): string {
 }
 
 /**
- * Builds the site. The date is when it was updated, which is now. The
- * pages are made from the Markdown files in `repository`.
+ * Builds the site from the Markdown files in `repository`. The home page
+ * shows `date`, which defaults to now.
  */
 export async function buildSite(
   outDir: string,
@@ -106,7 +106,6 @@ export async function buildSite(
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const outDir = path.resolve(process.argv[2] ?? 'dist/site');
-  // The standard variable for the date of a build that is to be repeatable.
   const epoch = process.env['SOURCE_DATE_EPOCH'];
   await buildSite(
     outDir,

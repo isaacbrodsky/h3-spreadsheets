@@ -1,24 +1,24 @@
 // Copyright 2026 Isaac Brodsky
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-// Turns the Markdown files of the repository into pages of the website.
+// Renders the repository's Markdown files as pages of the website.
 
 import path from 'node:path';
 import { Marked, type Token, type Tokens } from 'marked';
 import { REPOSITORY } from '../build/bundle.ts';
 
-/** The name of the site, and the title of a page that has no heading. */
+/** The name of the site, and the title of a page with no heading. */
 export const SITE_NAME = 'H3 for spreadsheets';
 
-/** A page of the site, and the Markdown file it is made from. */
+/** A page of the site and its Markdown file. */
 export interface Page {
-  /** The Markdown file, by its path in the repository. */
+  /** The path of the Markdown file in the repository. */
   source: string;
-  /** The page, by its path in the site. */
+  /** The path of the page in the site. */
   output: string;
 }
 
-/** The id of a heading, made the way GitHub makes it, so links still work. */
+/** Returns the id of a heading. It matches GitHub's, so links still work. */
 export function slug(heading: string): string {
   return heading
     .toLowerCase()
@@ -52,7 +52,7 @@ function isText(
   return ['text', 'codespan', 'escape'].includes(token.type);
 }
 
-/** The text of inline Markdown, without its markup. */
+/** Returns the text of inline Markdown, without its markup. */
 function textOf(tokens: readonly Token[]): string {
   return tokens
     .map((token) =>
@@ -67,7 +67,7 @@ function textOf(tokens: readonly Token[]): string {
     .join('');
 }
 
-/** The title of a Markdown file: its first heading. */
+/** Returns the title of a Markdown file: its first heading. */
 export function titleOf(markdown: string): string {
   const title = new Marked().lexer(markdown).find(isTitle);
   return title ? textOf(title.tokens) : SITE_NAME;
@@ -76,9 +76,9 @@ export function titleOf(markdown: string): string {
 const ADDRESS = /^([a-z][a-z0-9+.-]*:|\/\/|#)/i;
 
 /**
- * Where a link in a Markdown file goes to from its page of the site.
+ * Converts a link in a Markdown file to a link from its page of the site.
  * A link to a file that is a page goes to that page. A link to any other
- * file of the repository goes to the file on GitHub.
+ * file in the repository goes to the file on GitHub.
  */
 export function siteLink(
   href: string,
@@ -100,9 +100,8 @@ export function siteLink(
 }
 
 /**
- * The HTML of a Markdown file, for its page of the site. The images of the
- * page that are files of the repository are added to `images`, by their
- * paths in the repository.
+ * Renders a Markdown file as the HTML of its page. Adds the repository
+ * path of each image the page uses from the repository to `images`.
  *
  * A page has one `<h1>`, so from the second `#` heading on, each heading is
  * a level lower.
@@ -115,7 +114,7 @@ export function render(
 ): string {
   const ids = new Set<string>();
   let titles = 0;
-  // The site has an image of the repository at its path in the repository.
+  // An image from the repository keeps its repository path in the site.
   const image = (src: string): string => {
     if (ADDRESS.test(src)) {
       return src;
