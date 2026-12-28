@@ -1,8 +1,8 @@
 name: pages
 
 # Builds the website and publishes it with GitHub Pages. The site has the
-# README and the function reference as pages, the Google Sheets script in
-# sheets/ and the Excel add-in in excel/.
+# README and the function reference as pages, and the Google Sheets script
+# in sheets/.
 #
 # For this to work, GitHub Pages has to be turned on for the repository,
 # with GitHub Actions as its source: Settings > Pages > Source.
@@ -38,15 +38,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Find the address of the site
-        id: pages
-        uses: actions/configure-pages@v5
-
-      # The address goes into the manifest of the Excel add-in, which says
-      # where the add-in's files are.
       - name: Build
-        env:
-          H3_SITE_BASE_URL: ${{ steps.pages.outputs.base_url }}
         run: npm run build:site
 
       - name: Upload the website

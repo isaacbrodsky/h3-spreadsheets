@@ -9,7 +9,6 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { buildExcel } from '../excel/build.ts';
 import { buildSheets } from '../sheets/build.ts';
 import { buildSite, sitePages } from '../site/build.ts';
 import {
@@ -22,11 +21,9 @@ import {
 } from '../site/render.ts';
 
 // Tests the website as it is built: its pages, that the links between
-// them lead somewhere, and that it has the Google Sheets script and the
-// Excel add-in.
+// them lead somewhere, and that it has the Google Sheets script.
 
 const run = promisify(execFile);
-const BASE_URL = 'https://example.org/h3/';
 
 let dir = '';
 const read = (file: string): Promise<string> =>
@@ -34,9 +31,8 @@ const read = (file: string): Promise<string> =>
 
 before(async () => {
   dir = await mkdtemp(path.join(tmpdir(), 'h3-site-'));
-  await buildSite(path.join(dir, 'site'), { baseUrl: BASE_URL });
+  await buildSite(path.join(dir, 'site'));
   await buildSheets(path.join(dir, 'sheets'));
-  await buildExcel(path.join(dir, 'excel'), { baseUrl: `${BASE_URL}excel/` });
 });
 
 after(async () => {
@@ -66,18 +62,17 @@ test('the site has the home page and a page for each reference file', async () =
   }
 });
 
-test('the home page is the README, with the downloads', async () => {
+test('the home page is the README, with the download', async () => {
   const html = await read('site/index.html');
   const version = /"version": "([^"]+)"/.exec(
     await readFile(new URL('../package.json', import.meta.url), 'utf8'),
   );
   assert.ok(html.includes(`Version ${version?.[1]},`));
   assert.ok(html.includes('<a href="sheets/Code.js" download>'));
-  assert.ok(html.includes('<a href="excel/manifest.xml" download>'));
   assert.ok(html.includes('<h1 id="google-sheets">Google Sheets</h1>'));
   assert.ok(html.includes('<a href="reference/indexing.html">'));
   assert.ok(!html.includes('<aside>\n<aside>'));
-  // Only the home page has the downloads.
+  // Only the home page has the download.
   assert.ok(!(await read('site/reference/indexing.html')).includes('<aside>'));
 });
 
@@ -121,22 +116,10 @@ test('every link within the site leads to a file and a heading of it', async () 
   assert.ok(checked > 100);
 });
 
-test('the site has the Google Sheets script and the Excel add-in', async () => {
-  for (const file of [
-    'sheets/Code.js',
-    'sheets/appsscript.json',
-    'excel/functions.js',
-    'excel/functions.json',
-    'excel/functions.html',
-    'excel/manifest.xml',
-  ]) {
+test('the site has the Google Sheets script', async () => {
+  for (const file of ['sheets/Code.js', 'sheets/appsscript.json']) {
     assert.equal(await read(path.join('site', file)), await read(file), file);
   }
-  // The add-in's files are in the excel directory of the site.
-  assert.match(
-    await read('site/excel/manifest.xml'),
-    /DefaultValue="https:\/\/example\.org\/h3\/excel\/functions\.json"/,
-  );
   assert.equal(await read('site/.nojekyll'), '');
   assert.match(await read('site/style.css'), /color-scheme/);
 });
@@ -155,8 +138,8 @@ test('a link to a page of the site is relative to the page it is on', () => {
 
 test('a link to another file of the repository goes to GitHub', () => {
   assert.equal(
-    siteLink('DEVELOPMENT.md#excel-add-in', HOME, PAGES),
-    'https://github.com/isaacbrodsky/h3-spreadsheets/blob/main/DEVELOPMENT.md#excel-add-in',
+    siteLink('DEVELOPMENT.md#website', HOME, PAGES),
+    'https://github.com/isaacbrodsky/h3-spreadsheets/blob/main/DEVELOPMENT.md#website',
   );
   assert.equal(
     siteLink('../../core/definition.ts', INDEXING, PAGES),
@@ -190,7 +173,7 @@ test('Markdown is rendered with its links and headings for the site', () => {
 
 test('the id of a heading and the title of a page', () => {
   assert.equal(slug('H3_LATLNG_TO_CELL'), 'h3_latlng_to_cell');
-  assert.equal(slug('Excel add-in'), 'excel-add-in');
+  assert.equal(slug('Updating h3-js'), 'updating-h3-js');
   assert.equal(
     titleOf('Text.\n\n# Region functions\n\nMore.'),
     'Region functions',
@@ -201,37 +184,16 @@ test('the id of a heading and the title of a page', () => {
 test('the build runs from the command line', async () => {
   const out = await mkdtemp(path.join(tmpdir(), 'h3-site-cli-'));
   const build = fileURLToPath(new URL('../site/build.ts', import.meta.url));
-  const manifest = (): Promise<string> =>
-    readFile(path.join(out, 'excel/manifest.xml'), 'utf8');
   try {
-    // The base URL as an option.
-    const { stdout } = await run(process.execPath, [
-      build,
-      '--base-url',
-      BASE_URL,
-      out,
-    ]);
-    assert.match(stdout, /Built the website in .+, to be served from /);
-    assert.equal(await manifest(), await read('site/excel/manifest.xml'));
+    const { stdout } = await run(process.execPath, [build, out]);
+    assert.match(stdout, /Built the website in /);
     assert.equal(
       await readFile(path.join(out, 'index.html'), 'utf8'),
       await read('site/index.html'),
     );
     // Without a directory, it builds into dist/site.
     const built = await run(process.execPath, [build]);
-    assert.match(built.stdout, /dist[\\/]site, to be served from /);
-    // The base URL from the environment, here without a slash at its end.
-    await run(process.execPath, [build, out], {
-      env: { ...process.env, H3_SITE_BASE_URL: 'https://example.org/h3' },
-    });
-    assert.equal(await manifest(), await read('site/excel/manifest.xml'));
-    // Without one, it is the address for trying the add-in.
-    const { H3_SITE_BASE_URL: _, ...env } = process.env;
-    await run(process.execPath, [build, out], { env });
-    assert.match(
-      await manifest(),
-      /DefaultValue="https:\/\/localhost:3000\/excel\/functions\.json"/,
-    );
+    assert.match(built.stdout, /dist[\\/]site/);
   } finally {
     await rm(out, { recursive: true });
   }

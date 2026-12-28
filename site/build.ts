@@ -2,15 +2,9 @@
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 // Builds the website: dist/site, with the README as its home page, the
-// function reference, the Google Sheets script in sheets/ and the Excel
-// add-in in excel/.
+// function reference, and the Google Sheets script in sheets/.
 //
-//   node site/build.ts [--base-url URL] [output directory]
-//
-// The base URL is the HTTPS address the site will be served from. The
-// manifest of the Excel add-in needs it, to say where the add-in's files
-// are. It can also be given in the environment variable H3_SITE_BASE_URL.
-// Without one it is https://localhost:3000/.
+//   node site/build.ts [output directory]
 
 import {
   copyFile,
@@ -21,13 +15,7 @@ import {
 } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs } from 'node:util';
 import { readVersion, root } from '../build/bundle.ts';
-import {
-  buildExcel,
-  DEFAULT_BASE_URL,
-  normalizeBaseUrl,
-} from '../excel/build.ts';
 import { buildSheets } from '../sheets/build.ts';
 import { render, titleOf, type Page } from './render.ts';
 import { downloads, template, type NavLink } from './template.ts';
@@ -46,10 +34,7 @@ export async function sitePages(): Promise<Page[]> {
   ];
 }
 
-export async function buildSite(
-  outDir: string,
-  { baseUrl = DEFAULT_BASE_URL }: { baseUrl?: string } = {},
-): Promise<void> {
+export async function buildSite(outDir: string): Promise<void> {
   const version = await readVersion('package.json');
   const pages = await sitePages();
   const sources = await Promise.all(
@@ -83,19 +68,10 @@ export async function buildSite(
   await writeFile(path.join(outDir, '.nojekyll'), '');
 
   await buildSheets(path.join(outDir, 'sheets'));
-  await buildExcel(path.join(outDir, 'excel'), {
-    baseUrl: new URL('excel/', normalizeBaseUrl(baseUrl)).href,
-  });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { values, positionals } = parseArgs({
-    options: { 'base-url': { type: 'string' } },
-    allowPositionals: true,
-  });
-  const baseUrl =
-    values['base-url'] || process.env['H3_SITE_BASE_URL'] || DEFAULT_BASE_URL;
-  const outDir = path.resolve(positionals[0] ?? path.join(root, 'dist/site'));
-  await buildSite(outDir, { baseUrl });
-  console.log(`Built the website in ${outDir}, to be served from ${baseUrl}`);
+  const outDir = path.resolve(process.argv[2] ?? path.join(root, 'dist/site'));
+  await buildSite(outDir);
+  console.log(`Built the website in ${outDir}`);
 }

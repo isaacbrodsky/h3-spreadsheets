@@ -8,7 +8,7 @@ npm test
 npm run build
 ```
 
-`npm run build` writes the Google Sheets script to `dist/sheets` and the Excel add-in to `dist/excel`.
+`npm run build` writes the Google Sheets script to `dist/sheets`.
 
 # Types
 
@@ -28,7 +28,7 @@ The code has only syntax that can be removed to leave JavaScript, which is what 
 
 The Google Sheets script is `Code.js`, which is h3-js and the core library in one bundle followed by a function for each formula, and the `appsscript.json` manifest. The tests load that built file into a JavaScript context without the globals of a browser or of Node, as Apps Script is.
 
-Each run of the test workflow has the built packages as artifacts, `h3-sheets` and `h3-excel`. Publishing a release attaches them to the release: the Google Sheets script as a zip file and as `Code.js` alone, and the Excel add-in as a zip file. The release's tag must be `v` followed by the version in `package.json`.
+Each run of the test workflow has the built script as an artifact, `h3-sheets`. Publishing a release attaches it to the release, as a zip file and as `Code.js` alone. The release's tag must be `v` followed by the version in `package.json`.
 
 `npm run coverage` runs the tests with a coverage report, and writes the coverage data to `lcov.info`. The test workflow shows the report on the summary page of each run and uploads `lcov.info` as the `coverage` artifact. It also uploads to [Codecov](https://codecov.io/), with the repository's `CODECOV_TOKEN` secret.
 
@@ -39,48 +39,20 @@ The source is in these directories:
 | [functions](functions) | The function definitions, one file for each part of the H3 API. Each definition has the function's name, parameters and help text along with its implementation, so that the same table can drive both spreadsheets. |
 | [core](core)           | Checks and converts arguments, applies a function to ranges, and reports errors.                                                                                                                                     |
 | [sheets](sheets)       | Generates the Google Sheets script from the definitions.                                                                                                                                                             |
-| [excel](excel)         | Generates the Excel add-in from the definitions.                                                                                                                                                                     |
-| [build](build)         | What the two builds share.                                                                                                                                                                                           |
+| [build](build)         | What the builds share.                                                                                                                                                                                               |
 | [site](site)           | Builds the website.                                                                                                                                                                                                  |
 
 `npm run format` formats the source with [Prettier](https://prettier.io/).
-
-# Excel add-in
-
-`dist/excel` has the four files of the add-in:
-
-- `manifest.xml` tells Excel where the other files are, and that the functions are in the namespace `H3`.
-- `functions.js` is h3-js and the core library in one bundle, followed by the function that Excel calls for each formula.
-- `functions.json` describes each function to Excel: its name, its parameters and its help text.
-- `functions.html` is a page that loads `functions.js`, for where Excel runs functions in a web page.
-
-Excel loads the last three from a web server over HTTPS, at the address in the manifest. The build writes that address into the manifest:
-
-```bash
-npm run build:excel -- --base-url https://example.com/h3/
-```
-
-Without `--base-url` the address is `https://localhost:3000/`, for a server on the same computer. In the workflows, the address comes from the repository variable `EXCEL_BASE_URL`, so set that variable to where releases are hosted for the attached add-in to be usable as it is.
-
-To try the add-in, serve `dist/excel` at that address and [sideload](https://learn.microsoft.com/office/dev/add-ins/testing/test-debug-office-add-ins#sideload-an-office-add-in-for-testing) `manifest.xml`.
-
-The tests load the built `functions.js` with a stand-in for the `CustomFunctions` object that Excel provides, and call the functions as the Excel documentation says Excel calls them. The tests here do not invoke Excel.
 
 # Website
 
 `npm run build:site` writes the website to `dist/site`:
 
-- The README is the home page, with links to download the packages.
+- The README is the home page, with a link to download the Google Sheets script.
 - Each file of the function reference in `docs/api` is a page.
-- `sheets/` has the Google Sheets script, and `excel/` has the Excel add-in, as `npm run build` writes them.
+- `sheets/` has the Google Sheets script, as `npm run build` writes it.
 
-The Excel add-in in the site is served by the site, so the build needs the address of the site for the add-in's manifest:
-
-```bash
-npm run build:site -- --base-url https://example.com/h3/
-```
-
-The `pages` workflow builds the site and publishes it with [GitHub Pages](https://docs.github.com/pages) on each push to `main`. It takes the address from GitHub Pages. For the workflow to work, turn on GitHub Pages for the repository with GitHub Actions as its source, under Settings > Pages.
+The `pages` workflow builds the site and publishes it with [GitHub Pages](https://docs.github.com/pages) on each push to `main`. For the workflow to work, turn on GitHub Pages for the repository with GitHub Actions as its source, under Settings > Pages.
 
 [site](site) has the build. It renders the Markdown with [marked](https://marked.js.org/). A link to a file that is a page goes to that page, and a link to any other file of the repository goes to the file on GitHub.
 
