@@ -130,7 +130,7 @@ H3_CELL_TO_BOUNDARY(cell)
 The corners of a cell, in a row for each corner: its latitude, and its longitude in the cell to the right.
 
 - `cell`: a cell. It must be a single cell, not a range.
-- Returns six rows for a hexagon. A pentagon has five, or more where its edges cross the edges of the icosahedron. The first corner is not repeated at the end.
+- Returns six rows for a hexagon and five for a pentagon, and more for a cell that crosses an edge of the icosahedron. The first corner is not repeated at the end.
 - H3 function: [cellToBoundary](https://h3geo.org/docs/api/indexing#celltoboundary)
 
 ```formula

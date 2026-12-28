@@ -71,6 +71,14 @@ test('int', () => {
   assert.equal(as('int', -3), -3);
   fails('x must be a whole number', 'int', 0.5);
   fails('x must be a whole number', 'int', true);
+  assert.equal(as('int', 2147483647), 2147483647);
+  fails('x is out of range: 2147483648', 'int', 2147483648);
+  fails('x is out of range: -4294967296', 'int', -4294967296);
+});
+
+test('whole', () => {
+  assert.equal(as('whole', 4747561509942), 4747561509942);
+  fails('x must be a whole number', 'whole', 0.5);
 });
 
 test('number', () => {

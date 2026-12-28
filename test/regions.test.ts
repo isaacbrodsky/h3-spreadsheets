@@ -3,8 +3,9 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import * as h3 from 'h3-js';
 import { polygonWkt } from '../functions/geometry.ts';
-import { polygonFromGeoJson, polygonFromWkt } from '../functions/polygon.ts';
+import { polygonsFromGeoJson, polygonsFromWkt } from '../functions/polygon.ts';
 import type { Result, Value } from '../core/index.ts';
 import {
   CELL,
@@ -25,6 +26,36 @@ const WITH_HOLE =
   'POLYGON((-122.5 37.7,-122.3 37.7,-122.3 37.8,-122.5 37.8,-122.5 37.7),(-122.45 37.72,-122.35 37.72,-122.35 37.78,-122.45 37.78,-122.45 37.72))';
 const FRAME =
   'POLYGON((-122.5 37.7,-122.3 37.7,-122.3 37.85,-122.5 37.85,-122.5 37.7),(-122.499 37.701,-122.301 37.701,-122.301 37.849,-122.499 37.849,-122.499 37.701))';
+const TRIANGLE: [number, number][] = [
+  [2, 1],
+  [4, 3],
+  [6, 5],
+];
+const DIAGONAL_RINGS = [
+  [
+    [37.7, -122.5],
+    [47.7, -112.5],
+    [47.7, -112.49],
+    [37.7, -122.49],
+  ],
+];
+// A wider polygon, with a hole along its length.
+const BAND =
+  'POLYGON((-122.5 37.7,-112.5 47.7,-112.3 47.7,-122.3 37.7),(-122.4 37.8,-112.5 47.6,-112.45 47.6,-122.35 37.8))';
+const BAND_RINGS = [
+  [
+    [37.7, -122.5],
+    [47.7, -112.5],
+    [47.7, -112.3],
+    [37.7, -122.3],
+  ],
+  [
+    [37.8, -122.4],
+    [47.6, -112.5],
+    [47.6, -112.45],
+    [37.8, -122.35],
+  ],
+];
 const DIAGONAL =
   'POLYGON((-122.5 37.7,-112.5 47.7,-112.49 47.7,-122.49 37.7,-122.5 37.7))';
 const RECTANGLE_GEOJSON =
@@ -48,38 +79,64 @@ function sorted(result: Result): Value[] {
 
 test('reading a WKT polygon', () => {
   // Points are read as latitude, longitude, and the closing point is dropped.
-  assert.deepEqual(polygonFromWkt('POLYGON((1 2,3 4,5 6,1 2))'), [
-    [
-      [2, 1],
-      [4, 3],
-      [6, 5],
-    ],
-  ]);
-  assert.deepEqual(
-    polygonFromWkt(
-      ' polygon ( ( 1 2 , 3 4,\n5   6 ) , (.1 +.2,-3e-1 4E0,5. 6))',
-    ),
+  assert.deepEqual(polygonsFromWkt('POLYGON((1 2,3 4,5 6,1 2))'), [
     [
       [
         [2, 1],
         [4, 3],
         [6, 5],
       ],
+    ],
+  ]);
+  assert.deepEqual(
+    polygonsFromWkt(
+      ' polygon ( ( 1 2 , 3 4,\n5   6 ) , (.1 +.2,-3e-1 4E0,5. 6))',
+    ),
+    [
       [
-        [0.2, 0.1],
-        [4, -0.3],
-        [6, 5],
+        [
+          [2, 1],
+          [4, 3],
+          [6, 5],
+        ],
+        [
+          [0.2, 0.1],
+          [4, -0.3],
+          [6, 5],
+        ],
       ],
     ],
   );
+  assert.deepEqual(
+    polygonsFromWkt(
+      ' MultiPolygon ( ( (1 2,3 4,5 6) ) , ((7 8,9 10,11 12),(1 2,3 4,5 6)))',
+    ),
+    [
+      [TRIANGLE],
+      [
+        [
+          [8, 7],
+          [10, 9],
+          [12, 11],
+        ],
+        TRIANGLE,
+      ],
+    ],
+  );
+  for (const text of ['POLYGON EMPTY', ' multipolygon  empty ']) {
+    assert.deepEqual(polygonsFromWkt(text), []);
+  }
 });
 
 test('text that is not a WKT polygon', () => {
   for (const text of [
     '',
     'POINT(1 2)',
-    'MULTIPOLYGON(((0 0,1 0,1 1)))',
-    'POLYGON EMPTY',
+    'MULTIPOLYGON((0 0,1 0,1 1))',
+    'MULTIPOLYGON(((0 0,1 0,1 1)),)',
+    'MULTIPOLYGON(((0 0,1 0,1 1)) ((0 0,1 0,1 1)))',
+    'MULTIPOLYGON()',
+    'POLYGON EMPTY EMPTY',
     'POLYGON',
     'POLYGON()',
     'POLYGON(())',
@@ -99,23 +156,35 @@ test('text that is not a WKT polygon', () => {
     'POLYGON((0 0,1 0,1 1e999))',
     RECTANGLE_GEOJSON,
   ]) {
-    assert.equal(polygonFromWkt(text), null, text);
+    assert.equal(polygonsFromWkt(text), null, text);
   }
 });
 
 test('reading a GeoJSON polygon', () => {
   assert.deepEqual(
-    polygonFromGeoJson(
+    polygonsFromGeoJson(
       ' { "bbox": null, "coordinates": [ [ [1, 2], [3, 4, 100], [5, 6], [1, 2] ] ], "type": "Polygon" }',
     ),
-    [
-      [
-        [2, 1],
-        [4, 3],
-        [6, 5],
-      ],
-    ],
+    [[TRIANGLE]],
   );
+  assert.deepEqual(
+    polygonsFromGeoJson(
+      '{"type":"MultiPolygon","coordinates":[[[[1,2],[3,4],[5,6]]],[[[1,2],[3,4],[5,6]],[[1,2],[3,4],[5,6]]]]}',
+    ),
+    [[TRIANGLE], [TRIANGLE, TRIANGLE]],
+  );
+  assert.deepEqual(
+    polygonsFromGeoJson(
+      '{"type":"Feature","properties":null,"geometry":{"type":"Polygon","coordinates":[[[1,2],[3,4],[5,6]]]}}',
+    ),
+    [[TRIANGLE]],
+  );
+  for (const text of [
+    '{"type":"Polygon","coordinates":[]}',
+    '{"type":"MultiPolygon","coordinates":[]}',
+  ]) {
+    assert.deepEqual(polygonsFromGeoJson(text), []);
+  }
 });
 
 test('text that is not a GeoJSON polygon', () => {
@@ -125,11 +194,13 @@ test('text that is not a GeoJSON polygon', () => {
     '5',
     '[]',
     '{"type":"Point","coordinates":[1,2]}',
-    '{"type":"MultiPolygon","coordinates":[[[[0,0],[1,0],[1,1]]]]}',
+    '{"type":"MultiPolygon","coordinates":[[[0,0],[1,0],[1,1]]]}',
+    '{"type":"MultiPolygon"}',
+    '{"type":"Feature","geometry":null}',
+    '{"type":"Feature","geometry":{"type":"Point","coordinates":[1,2]}}',
     '{"type":"Polygon"}',
     '{"type":"Polygon","coordinates":"none"}',
     '{"type":"Polygon","coordinates":{"x":0}}',
-    '{"type":"Polygon","coordinates":[]}',
     '{"type":"Polygon","coordinates":[[]]}',
     '{"type":"Polygon","coordinates":[[[0,0],[1,0]]]}',
     '{"type":"Polygon","coordinates":[[[0,0],[1,0],[0,0]]]}',
@@ -140,7 +211,7 @@ test('text that is not a GeoJSON polygon', () => {
     '{"type":"Polygon","coordinates":',
     RECTANGLE,
   ]) {
-    assert.equal(polygonFromGeoJson(text), null, text);
+    assert.equal(polygonsFromGeoJson(text), null, text);
   }
 });
 
@@ -237,7 +308,7 @@ test('POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL', () => {
     ['8a28308280c7fff'],
   );
   assertFails(
-    'H3_POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL: geojson must be a GeoJSON Polygon',
+    'H3_POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL: geojson must be a GeoJSON Polygon or MultiPolygon',
     'POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL',
     '{"type":"Point"}',
     7,
@@ -268,7 +339,7 @@ test('a polygon across the antimeridian', () => {
 
 test('polygon errors', () => {
   assertFails(
-    'H3_POLYGON_WKT_TO_CELLS: wkt must be a WKT POLYGON',
+    'H3_POLYGON_WKT_TO_CELLS: wkt must be a WKT POLYGON or MULTIPOLYGON',
     'POLYGON_WKT_TO_CELLS',
     'POINT(1 2)',
     7,
@@ -280,7 +351,7 @@ test('polygon errors', () => {
     7,
   );
   assertFails(
-    'H3_POLYGON_GEOJSON_TO_CELLS: geojson must be a GeoJSON Polygon',
+    'H3_POLYGON_GEOJSON_TO_CELLS: geojson must be a GeoJSON Polygon or MultiPolygon',
     'POLYGON_GEOJSON_TO_CELLS',
     RECTANGLE,
     7,
@@ -312,6 +383,115 @@ test('polygon errors', () => {
   );
 });
 
+// Unless these polygons are split, H3 fails on them at a finer resolution,
+// because of the memory it allocates for their bounding boxes.
+test('a thin polygon with a large bounding box is given to H3 in parts', () => {
+  assert.deepEqual(
+    sorted(call('POLYGON_WKT_TO_CELLS', DIAGONAL, 8)),
+    h3.polygonToCells(DIAGONAL_RINGS, 8).sort(),
+  );
+  assert.deepEqual(
+    sorted(call('POLYGON_WKT_TO_CELLS', BAND, 8)),
+    h3.polygonToCells(BAND_RINGS, 8).sort(),
+  );
+  for (const [containment, flag] of [
+    ['overlapping', 'containmentOverlapping'],
+    ['overlapping_bbox', 'containmentOverlappingBbox'],
+  ] as const) {
+    assert.deepEqual(
+      sorted(
+        call('POLYGON_WKT_TO_CELLS_EXPERIMENTAL', DIAGONAL, 8, containment),
+      ),
+      h3.polygonToCellsExperimental(DIAGONAL_RINGS, 8, flag).sort(),
+    );
+  }
+  assert.equal(rows('POLYGON_WKT_TO_CELLS', DIAGONAL, 10).length, 60350);
+});
+
+test('a polygon that cannot be given to H3 in parts', () => {
+  // "full" needs the whole cell in the polygon, so the polygon is not split.
+  assertFails(
+    'H3_POLYGON_WKT_TO_CELLS_EXPERIMENTAL: the polygon is too large for resolution 8: its bounding box holds about 1200000 cells',
+    'POLYGON_WKT_TO_CELLS_EXPERIMENTAL',
+    DIAGONAL,
+    8,
+    'full',
+  );
+  // Too many parts.
+  assertFails(
+    /^H3_POLYGON_WKT_TO_CELLS: the polygon is too large for resolution 12: its bounding box holds about \d+ cells$/,
+    'POLYGON_WKT_TO_CELLS',
+    'POLYGON((-122.5 37.7,-112.5 47.7,-112.4999 47.7,-122.4999 37.7))',
+    12,
+  );
+  // Across the antimeridian.
+  assertFails(
+    /^H3_POLYGON_WKT_TO_CELLS: the polygon is too large for resolution 8/,
+    'POLYGON_WKT_TO_CELLS',
+    'POLYGON((175 0,-175 10,-175 10.01,175 0.01))',
+    8,
+  );
+});
+
+test('the names other bindings use for a containment mode', () => {
+  const cells = (containment: string) =>
+    sorted(
+      call('POLYGON_WKT_TO_CELLS_EXPERIMENTAL', RECTANGLE, 7, containment),
+    );
+  for (const [name, ...others] of [
+    ['center', 'CONTAINMENT_CENTER', 'containmentCenter'],
+    ['full', 'CONTAINMENT_FULL', 'containmentFull'],
+    ['overlapping', 'overlap', 'CONTAINMENT_OVERLAPPING'],
+    [
+      'overlapping_bbox',
+      'overlap_bbox',
+      'bbox_overlap',
+      'containmentOverlappingBbox',
+    ],
+  ] as const) {
+    for (const other of others) {
+      assert.deepEqual(cells(other), cells(name), other);
+    }
+  }
+});
+
+test('multi-polygons, features and empty polygons', () => {
+  const far = '((10 10,10.1 10,10.1 10.1,10 10.1))';
+  const near = RECTANGLE.replace('POLYGON', '');
+  assert.deepEqual(
+    sorted(call('POLYGON_WKT_TO_CELLS', `MULTIPOLYGON(${near},${far})`, 7)),
+    [
+      ...sorted(call('POLYGON_WKT_TO_CELLS', RECTANGLE, 7)),
+      ...sorted(call('POLYGON_WKT_TO_CELLS', `POLYGON${far}`, 7)),
+    ].sort(),
+  );
+  // A cell in two of the polygons is returned once.
+  assert.deepEqual(
+    sorted(call('POLYGON_WKT_TO_CELLS', `MULTIPOLYGON(${near},${near})`, 7)),
+    sorted(call('POLYGON_WKT_TO_CELLS', RECTANGLE, 7)),
+  );
+  assert.deepEqual(
+    sorted(
+      call(
+        'POLYGON_GEOJSON_TO_CELLS',
+        `{"type":"Feature","properties":{},"geometry":${RECTANGLE_GEOJSON}}`,
+        7,
+      ),
+    ),
+    sorted(call('POLYGON_GEOJSON_TO_CELLS', RECTANGLE_GEOJSON, 7)),
+  );
+  assert.equal(call('POLYGON_WKT_TO_CELLS', 'POLYGON EMPTY', 7), '');
+  assert.equal(
+    call(
+      'POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL',
+      '{"type":"Polygon","coordinates":[]}',
+      7,
+      'full',
+    ),
+    '',
+  );
+});
+
 test('a polygon that is too large for the resolution', () => {
   // More cells than the limit on rows, so H3 is not called.
   for (const [name, polygon] of [
@@ -336,21 +516,6 @@ test('a polygon that is too large for the resolution', () => {
   );
   // A hole is not counted: this is a frame around one.
   assert.equal(rows('POLYGON_WKT_TO_CELLS', FRAME, 12).length, 21318);
-  // A thin polygon with few cells. Its bounding box has too many for H3,
-  // which allocates memory for each of them.
-  assertFails(
-    'H3_POLYGON_WKT_TO_CELLS: the polygon is too large for resolution 8: its bounding box holds about 1200000 cells',
-    'POLYGON_WKT_TO_CELLS',
-    DIAGONAL,
-    8,
-  );
-  assertFails(
-    /^H3_POLYGON_WKT_TO_CELLS_EXPERIMENTAL: the polygon is too large for resolution 8/,
-    'POLYGON_WKT_TO_CELLS_EXPERIMENTAL',
-    DIAGONAL,
-    8,
-    'overlapping',
-  );
 });
 
 test('CELLS_TO_MULTI_POLYGON_WKT', () => {

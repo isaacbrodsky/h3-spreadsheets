@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 import { define, param, type FunctionDef } from '../core/definition.ts';
+import { canonical } from '../core/types.ts';
 import { lineGeoJson, lineWkt } from './geometry.ts';
 
 const EDGE = param({
@@ -42,7 +43,7 @@ export const directedEdges: FunctionDef[] = [
     ],
     returns: { shape: 'value', description: 'TRUE or FALSE.' },
     impl: (h3, value) =>
-      typeof value === 'string' && h3.isValidDirectedEdge(value),
+      typeof value === 'string' && h3.isValidDirectedEdge(canonical(value)),
   }),
   define({
     name: 'GET_DIRECTED_EDGE_ORIGIN',

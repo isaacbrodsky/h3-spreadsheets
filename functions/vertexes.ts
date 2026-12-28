@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 import { define, param, type FunctionDef } from '../core/definition.ts';
+import { canonical } from '../core/types.ts';
 import { pointGeoJson, pointWkt } from './geometry.ts';
 
 const CELL = param({
@@ -91,6 +92,7 @@ export const vertexes: FunctionDef[] = [
       { name: 'value', type: 'any', description: 'The value to check.' },
     ],
     returns: { shape: 'value', description: 'TRUE or FALSE.' },
-    impl: (h3, value) => typeof value === 'string' && h3.isValidVertex(value),
+    impl: (h3, value) =>
+      typeof value === 'string' && h3.isValidVertex(canonical(value)),
   }),
 ];

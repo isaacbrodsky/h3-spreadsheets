@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 import { define, param, type FunctionDef } from '../core/definition.ts';
+import { canonical } from '../core/types.ts';
 const CELL = param({
   name: 'cell',
   type: 'cell',
@@ -72,7 +73,8 @@ export const inspection: FunctionDef[] = [
     description: 'Whether a value is a valid H3 cell.',
     params: [VALUE],
     returns: { shape: 'value', description: 'TRUE or FALSE.' },
-    impl: (h3, value) => typeof value === 'string' && h3.isValidCell(value),
+    impl: (h3, value) =>
+      typeof value === 'string' && h3.isValidCell(canonical(value)),
   }),
   define({
     name: 'IS_VALID_INDEX',
@@ -80,7 +82,8 @@ export const inspection: FunctionDef[] = [
     description: 'Whether a value is a valid cell, directed edge or vertex.',
     params: [VALUE],
     returns: { shape: 'value', description: 'TRUE or FALSE.' },
-    impl: (h3, value) => typeof value === 'string' && h3.isValidIndex(value),
+    impl: (h3, value) =>
+      typeof value === 'string' && h3.isValidIndex(canonical(value)),
   }),
   define({
     name: 'IS_RES_CLASS_III',

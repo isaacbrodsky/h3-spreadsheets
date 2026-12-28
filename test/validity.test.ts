@@ -20,6 +20,7 @@ const VALID: Record<ParamType, Argument> = {
   vertex: VERTEX,
   res: 9,
   int: 0,
+  whole: 0,
   number: 0,
   text: 'x',
   any: 'x',
