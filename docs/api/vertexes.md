@@ -1,8 +1,8 @@
 # Vertex functions
 
-A vertex is an index for a corner of a cell. The cells that meet at a corner share its vertex. These functions follow the [H3 vertex functions](https://h3geo.org/docs/api/vertex).
+A vertex is an index that identifies a corner of a cell. Cells that meet at a corner share the same vertex. These functions follow the [H3 vertex functions](https://h3geo.org/docs/api/vertex).
 
-A vertex is text, as a cell is.
+Like a cell, a vertex is text.
 
 ## H3_CELL_TO_VERTEX
 
@@ -29,10 +29,10 @@ One of the vertexes of a cell.
 H3_CELL_TO_VERTEXES(cell)
 ```
 
-The vertexes of a cell, in the cells below the formula.
+The vertexes of a cell, one per row.
 
-- `cell`: a cell. It must be a single cell, not a range.
-- Returns a row for each vertex: six for a hexagon, and five for a pentagon. They are in the order of `vertex_num` in [H3_CELL_TO_VERTEX](#h3_cell_to_vertex), which is also the order of the corners that `H3_CELL_TO_BOUNDARY` gives. A boundary can have more points between the corners.
+- `cell`: a cell. It must be a single value, not a range.
+- Returns a row for each vertex: six for a hexagon and five for a pentagon. They are in the order of `vertex_num` in [H3_CELL_TO_VERTEX](#h3_cell_to_vertex), which is also the order of the corners from [H3_CELL_TO_BOUNDARY](indexing.md#h3_cell_to_boundary). A boundary can have more points between the corners.
 - H3 function: [cellToVertexes](https://h3geo.org/docs/api/vertex#celltovertexes)
 
 ```formula
@@ -85,7 +85,7 @@ The longitude of a vertex.
 H3_VERTEX_TO_LATLNG(vertex)
 ```
 
-The position of a vertex, in two cells: the latitude, and the longitude in the cell to its right.
+The position of a vertex, in two columns: latitude, then longitude.
 
 - `vertex`: a vertex. It must be a single value, not a range. For a range, use [H3_VERTEX_TO_LAT](#h3_vertex_to_lat) and [H3_VERTEX_TO_LNG](#h3_vertex_to_lng).
 - Returns the latitude and the longitude in degrees.
@@ -105,7 +105,7 @@ H3_VERTEX_TO_LATLNG_WKT(vertex)
 The position of a vertex as a WKT `POINT`.
 
 - `vertex`: a vertex.
-- Returns text.
+- Returns the WKT, as text.
 - H3 function: [vertexToLatLng](https://h3geo.org/docs/api/vertex#vertextolatlng)
 
 ```formula
@@ -122,7 +122,7 @@ H3_VERTEX_TO_LATLNG_GEOJSON(vertex)
 The position of a vertex as a GeoJSON `Point`.
 
 - `vertex`: a vertex.
-- Returns text.
+- Returns the GeoJSON, as text.
 - H3 function: [vertexToLatLng](https://h3geo.org/docs/api/vertex#vertextolatlng)
 
 ```formula
@@ -139,7 +139,7 @@ H3_IS_VALID_VERTEX(value)
 Whether a value is a valid vertex.
 
 - `value`: any value.
-- Returns `TRUE` or `FALSE`. A value that is not text is not a valid vertex. A blank gives a blank.
+- Returns `TRUE` or `FALSE`. Anything other than text is `FALSE`. A blank gives a blank.
 - H3 function: [isValidVertex](https://h3geo.org/docs/api/vertex#isvalidvertex)
 
 ```formula

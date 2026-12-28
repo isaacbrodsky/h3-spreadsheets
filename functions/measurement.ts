@@ -9,11 +9,11 @@ type Units = readonly [string, ...string[]];
 
 const LENGTH: Units = ['km', 'm', 'rads'];
 const AREA: Units = ['km^2', 'm^2', 'rads^2'];
-// An average is not given in radians.
+// h3-js has no averages in radians.
 const AVERAGE_LENGTH: Units = ['km', 'm'];
 const AVERAGE_AREA: Units = ['km^2', 'm^2'];
 
-/** The list of units in a message: "km", "m" or "rads". */
+/** Formats units for a message: "km", "m" or "rads". */
 function listOf(units: Units): string {
   const quoted = units.map((unit) => `"${unit}"`);
   const last = quoted.pop();
@@ -23,7 +23,7 @@ function listOf(units: Units): string {
 /** The name h3-js has for a unit. */
 const h3Name = (unit: string): string => unit.replace('^', '');
 
-/** The unit to give h3-js, from the unit argument and the units allowed. */
+/** Checks the unit argument and returns the h3-js name of the unit. */
 function unitFrom(unit: string | undefined, allowed: Units): string {
   const name = unit === undefined ? allowed[0] : unit.trim().toLowerCase();
   if (!allowed.includes(name) && !allowed.map(h3Name).includes(name)) {
@@ -37,14 +37,14 @@ function unitParam(allowed: Units) {
     name: 'unit',
     type: 'text',
     optional: true,
-    description: `The unit: ${listOf(allowed)}. Without it, "${allowed[0]}".`,
+    description: `The unit: ${listOf(allowed)}. Defaults to "${allowed[0]}".`,
   });
 }
 
 const RES = param({
   name: 'res',
   type: 'res',
-  description: 'Resolution, 0 to 15.',
+  description: 'The resolution, 0 to 15.',
 });
 
 export const measurement: FunctionDef[] = [
@@ -56,7 +56,7 @@ export const measurement: FunctionDef[] = [
       { name: 'cell', type: 'cell', description: 'An H3 cell, as text.' },
       unitParam(AREA),
     ],
-    returns: { shape: 'value', description: 'The area, in the unit.' },
+    returns: { shape: 'value', description: 'The area, in the given unit.' },
     impl: (h3, cell, unit) => h3.cellArea(cell, unitFrom(unit, AREA)),
   }),
   define({
@@ -71,22 +71,40 @@ export const measurement: FunctionDef[] = [
       },
       unitParam(LENGTH),
     ],
-    returns: { shape: 'value', description: 'The length, in the unit.' },
+    returns: { shape: 'value', description: 'The length, in the given unit.' },
     impl: (h3, edge, unit) => h3.edgeLength(edge, unitFrom(unit, LENGTH)),
   }),
   define({
     name: 'GREAT_CIRCLE_DISTANCE',
     group: 'measurement',
-    description:
-      'The distance between two points over the surface of the earth.',
+    description: 'The great-circle distance between two points.',
     params: [
-      { name: 'lat1', type: 'number', description: 'Latitude of one point.' },
-      { name: 'lng1', type: 'number', description: 'Longitude of one point.' },
-      { name: 'lat2', type: 'number', description: 'Latitude of the other.' },
-      { name: 'lng2', type: 'number', description: 'Longitude of the other.' },
+      {
+        name: 'lat1',
+        type: 'number',
+        description: 'The latitude of the first point, in degrees.',
+      },
+      {
+        name: 'lng1',
+        type: 'number',
+        description: 'The longitude of the first point, in degrees.',
+      },
+      {
+        name: 'lat2',
+        type: 'number',
+        description: 'The latitude of the second point, in degrees.',
+      },
+      {
+        name: 'lng2',
+        type: 'number',
+        description: 'The longitude of the second point, in degrees.',
+      },
       unitParam(LENGTH),
     ],
-    returns: { shape: 'value', description: 'The distance, in the unit.' },
+    returns: {
+      shape: 'value',
+      description: 'The distance, in the given unit.',
+    },
     impl: (h3, lat1, lng1, lat2, lng2, unit) =>
       h3.greatCircleDistance(
         [lat1, lng1],
@@ -99,7 +117,7 @@ export const measurement: FunctionDef[] = [
     group: 'measurement',
     description: 'The average area of a hexagon at a resolution.',
     params: [RES, unitParam(AVERAGE_AREA)],
-    returns: { shape: 'value', description: 'The area, in the unit.' },
+    returns: { shape: 'value', description: 'The area, in the given unit.' },
     impl: (h3, res, unit) =>
       h3.getHexagonAreaAvg(res, unitFrom(unit, AVERAGE_AREA)),
   }),
@@ -108,7 +126,7 @@ export const measurement: FunctionDef[] = [
     group: 'measurement',
     description: 'The average length of a hexagon edge at a resolution.',
     params: [RES, unitParam(AVERAGE_LENGTH)],
-    returns: { shape: 'value', description: 'The length, in the unit.' },
+    returns: { shape: 'value', description: 'The length, in the given unit.' },
     impl: (h3, res, unit) =>
       h3.getHexagonEdgeLengthAvg(res, unitFrom(unit, AVERAGE_LENGTH)),
   }),

@@ -19,11 +19,15 @@ export const directedEdges: FunctionDef[] = [
     group: GROUP,
     description: 'The directed edge from a cell to a neighbor.',
     params: [
-      { name: 'origin', type: 'cell', description: 'The cell it is from.' },
+      {
+        name: 'origin',
+        type: 'cell',
+        description: 'The origin cell, as text.',
+      },
       {
         name: 'destination',
         type: 'cell',
-        description: 'The neighboring cell it is to.',
+        description: 'The destination cell, a neighbor of the origin, as text.',
       },
     ],
     returns: { shape: 'value', description: 'The directed edge, as text.' },
@@ -44,7 +48,7 @@ export const directedEdges: FunctionDef[] = [
   define({
     name: 'GET_DIRECTED_EDGE_ORIGIN',
     group: GROUP,
-    description: 'The cell a directed edge is from.',
+    description: 'The origin cell of a directed edge.',
     params: [EDGE],
     returns: { shape: 'value', description: 'The origin cell, as text.' },
     impl: (h3, edge) => h3.getDirectedEdgeOrigin(edge),
@@ -52,7 +56,7 @@ export const directedEdges: FunctionDef[] = [
   define({
     name: 'GET_DIRECTED_EDGE_DESTINATION',
     group: GROUP,
-    description: 'The cell a directed edge is to.',
+    description: 'The destination cell of a directed edge.',
     params: [EDGE],
     returns: { shape: 'value', description: 'The destination cell, as text.' },
     impl: (h3, edge) => h3.getDirectedEdgeDestination(edge),
@@ -60,7 +64,8 @@ export const directedEdges: FunctionDef[] = [
   define({
     name: 'REVERSE_DIRECTED_EDGE',
     group: GROUP,
-    description: 'The directed edge between the same cells the other way.',
+    description:
+      'The directed edge between the same two cells in the opposite direction.',
     params: [EDGE],
     returns: { shape: 'value', description: 'The directed edge, as text.' },
     impl: (h3, edge) => h3.reverseDirectedEdge(edge),
@@ -68,11 +73,11 @@ export const directedEdges: FunctionDef[] = [
   define({
     name: 'DIRECTED_EDGE_TO_CELLS',
     group: GROUP,
-    description: 'The two cells of a directed edge.',
+    description: 'The origin and destination cells of a directed edge.',
     params: [EDGE],
     returns: {
       shape: 'table',
-      description: 'One row: the origin cell, and the destination cell.',
+      description: 'One row: the origin cell and the destination cell.',
     },
     impl: (h3, edge) => [h3.directedEdgeToCells(edge)],
   }),
@@ -81,26 +86,33 @@ export const directedEdges: FunctionDef[] = [
     group: GROUP,
     description: 'The directed edges from a cell to each of its neighbors.',
     params: [
-      { name: 'origin', type: 'cell', description: 'An H3 cell, as text.' },
+      {
+        name: 'origin',
+        type: 'cell',
+        description: 'The origin cell, as text.',
+      },
     ],
-    returns: { shape: 'column', description: 'Each directed edge.' },
+    returns: {
+      shape: 'column',
+      description: 'Each directed edge from the origin.',
+    },
     impl: (h3, origin) => h3.originToDirectedEdges(origin),
   }),
   define({
     name: 'DIRECTED_EDGE_TO_BOUNDARY',
     group: GROUP,
-    description: 'The points of the line that a directed edge follows.',
+    description: 'The points of the boundary of a directed edge.',
     params: [EDGE],
     returns: {
       shape: 'table',
-      description: 'A row for each point: its latitude, and its longitude.',
+      description: 'One row per point: its latitude and longitude, in degrees.',
     },
     impl: (h3, edge) => h3.directedEdgeToBoundary(edge),
   }),
   define({
     name: 'DIRECTED_EDGE_TO_BOUNDARY_WKT',
     group: GROUP,
-    description: 'The line that a directed edge follows, as WKT.',
+    description: 'The boundary of a directed edge as a WKT linestring.',
     params: [EDGE],
     returns: { shape: 'value', description: 'A WKT LINESTRING.' },
     impl: (h3, edge) => lineWkt(h3.directedEdgeToBoundary(edge)),
@@ -108,7 +120,7 @@ export const directedEdges: FunctionDef[] = [
   define({
     name: 'DIRECTED_EDGE_TO_BOUNDARY_GEOJSON',
     group: GROUP,
-    description: 'The line that a directed edge follows, as GeoJSON.',
+    description: 'The boundary of a directed edge as a GeoJSON linestring.',
     params: [EDGE],
     returns: { shape: 'value', description: 'A GeoJSON LineString.' },
     impl: (h3, edge) => lineGeoJson(h3.directedEdgeToBoundary(edge)),
