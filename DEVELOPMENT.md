@@ -21,7 +21,7 @@ npm run format
 
 - `npm run typecheck` runs two checks: all the code, then only the code that goes into the script (with `tsconfig.shipped.json`), against the ES2019 library alone. The second check catches a call to a method newer than ES2019, such as `Array.prototype.at`, which the build cannot convert.
 - `npm run type-coverage` fails if anything in the checked code has type `any` or is a type assertion.
-- `npm run coverage` runs the tests, prints a coverage report and writes `lcov.info`.
+- `npm run coverage` runs the tests, prints a coverage report, fails if coverage is below 100% and writes `lcov.info`.
 - `npm run format` formats the code with [Prettier](https://prettier.io/).
 
 The test workflow runs these checks. It adds the coverage report to the summary of each run, uploads `lcov.info` as the `coverage` artifact and sends it to [Codecov](https://codecov.io/), which needs the repository's `CODECOV_TOKEN` secret.
@@ -65,7 +65,7 @@ The test workflow also uploads the built script on each run, as the artifact `h3
 - Each file in `docs/api` becomes a page of the function reference.
 - `sheets/` has the built Google Sheets script (written by `npm run build`).
 
-The `pages` workflow builds the site and publishes it with [GitHub Pages](https://docs.github.com/pages) on each push to `main`. Before the first run, turn on GitHub Pages for the repository under Settings > Pages, with GitHub Actions as the source.
+The `pages` workflow builds the site and publishes it with [GitHub Pages](https://docs.github.com/pages) when a version tag such as `v1.2.3` is pushed, or when it is run manually.
 
 The code that builds the site is in [site](site). It renders the Markdown with [marked](https://marked.js.org/). A link to a file that is a page becomes a link to that page, and a link to any other file in the repository goes to the file on GitHub.
 
