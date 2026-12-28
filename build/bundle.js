@@ -50,6 +50,8 @@ export async function header(title, notes) {
     '/**',
     ` * h3-spreadsheets ${pkg.version}: ${title}`,
     ` * ${REPOSITORY}`,
+    ' * Copyright 2026 Isaac Brodsky',
+    ' * Licensed under the Apache License, Version 2.0.',
     ' *',
     ...notes.map((note) => ` * ${note}`),
     ' *',
