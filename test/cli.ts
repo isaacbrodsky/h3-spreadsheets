@@ -8,9 +8,8 @@ import { promisify } from 'node:util';
 const run = promisify(execFile);
 
 /**
- * Runs a build script from the command line in the directory `cwd`, and
- * gives what it printed. Of the variables the builds read, the script gets
- * only those in `env`.
+ * Runs a build script from the command line in the directory `cwd` and
+ * returns its output. SOURCE_DATE_EPOCH is set only if it is in `env`.
  */
 export async function runBuild(
   script: string,

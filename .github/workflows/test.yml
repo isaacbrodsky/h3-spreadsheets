@@ -43,7 +43,6 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
-      # Fails if anything in the checked code is of type any.
       - name: Type coverage
         run: npm run type-coverage
 
@@ -52,7 +51,6 @@ jobs:
           set -o pipefail
           npm run --silent coverage | tee test-output.txt
 
-      # Shows the coverage table on the run's summary page.
       - name: Coverage summary
         if: matrix.publish
         run: |

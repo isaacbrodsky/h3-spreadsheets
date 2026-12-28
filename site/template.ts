@@ -1,11 +1,11 @@
 // Copyright 2026 Isaac Brodsky
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-// The HTML around the content of each page of the website.
+// The HTML shared by every page of the website.
 
 import { SITE_NAME } from './render.ts';
 
-/** A link in the navigation of the site. */
+/** A navigation link. */
 export interface NavLink {
   /** The path of the page in the site. */
   output: string;
@@ -21,9 +21,9 @@ function escape(text: string): string {
 }
 
 /**
- * A page of the site. `output` is its path in the site, and `root` is the
- * path from the page to the top of the site, such as `../`, so that the
- * site works at any address.
+ * Renders a page. `output` is its path in the site, and `root` is the path
+ * from the page to the top of the site, such as `../`, so that the site
+ * works at any address.
  */
 export function template({
   title,
@@ -66,7 +66,7 @@ ${body}
 `;
 }
 
-/** The download at the top of the home page. */
+/** Renders the download box at the top of the home page. */
 export function downloads(updated: string): string {
   return `<div class="downloads">
   <ul>
