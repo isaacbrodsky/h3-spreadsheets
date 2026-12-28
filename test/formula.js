@@ -1,0 +1,122 @@
+// Copyright 2026 Isaac Brodsky
+// Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+// Evaluates a formula as it is written in the documentation, such as
+//
+//   =H3_GRID_DISK(H3_LATLNG_TO_CELL(37.7759, -122.418, 9), 1)
+//
+// An argument can be a number, text in double quotes, TRUE or FALSE, a call
+// of another function, or a range written as an array, with commas between
+// the cells of a row and semicolons between rows: {"a", "b"; "c", "d"}.
+
+const TOKEN =
+  /\s*(?:(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)|"((?:[^"]|"")*)"|([A-Za-z_][A-Za-z0-9_.]*)|([(){},;=]))/y;
+
+function tokenize(source) {
+  const tokens = [];
+  TOKEN.lastIndex = 0;
+  while (TOKEN.lastIndex < source.trimEnd().length) {
+    const start = TOKEN.lastIndex;
+    const match = TOKEN.exec(source);
+    if (!match) {
+      throw new Error(`Cannot read the formula at: ${source.slice(start)}`);
+    }
+    const [, number, text, name, symbol] = match;
+    if (number !== undefined) {
+      tokens.push({ type: 'value', value: Number(number) });
+    } else if (text !== undefined) {
+      tokens.push({ type: 'value', value: text.replaceAll('""', '"') });
+    } else if (name !== undefined) {
+      tokens.push({ type: 'name', value: name });
+    } else {
+      tokens.push({ type: symbol });
+    }
+  }
+  return tokens;
+}
+
+/**
+ * Evaluates a formula. `call(name, args)` runs the function of that name,
+ * as it is written in the formula.
+ */
+export function evaluateFormula(source, call) {
+  const tokens = tokenize(source);
+  let next = 0;
+
+  function take(type) {
+    const token = tokens[next++];
+    if (!token || (type && token.type !== type)) {
+      throw new Error(`Expected ${type ?? 'more'} in the formula: ${source}`);
+    }
+    return token;
+  }
+
+  function isNext(type) {
+    return tokens[next]?.type === type;
+  }
+
+  /** Expressions with commas between them, up to a closing token. */
+  function list(...closing) {
+    const items = [];
+    while (!closing.some(isNext)) {
+      if (items.length) {
+        take(',');
+      }
+      items.push(expression());
+    }
+    return items;
+  }
+
+  function expression() {
+    const token = take();
+    switch (token.type) {
+      case 'value':
+        return token.value;
+      case 'name': {
+        if (token.value === 'TRUE' || token.value === 'FALSE') {
+          return token.value === 'TRUE';
+        }
+        take('(');
+        const args = list(')');
+        take(')');
+        return call(token.value, args);
+      }
+      case '{': {
+        const rows = [list(';', '}')];
+        while (isNext(';')) {
+          take(';');
+          rows.push(list(';', '}'));
+        }
+        take('}');
+        return rows;
+      }
+      default:
+        throw new Error(`Unexpected ${token.type} in the formula: ${source}`);
+    }
+  }
+
+  take('=');
+  const result = expression();
+  if (next !== tokens.length) {
+    throw new Error(`Unexpected text after the formula: ${source}`);
+  }
+  return result;
+}
+
+function showValue(value) {
+  return typeof value === 'boolean'
+    ? String(value).toUpperCase()
+    : String(value);
+}
+
+/**
+ * A result as the documentation shows it: a line for each row, with ` | `
+ * between the cells of a row. A blank result is no lines.
+ */
+export function showResult(result) {
+  if (result === '') {
+    return [];
+  }
+  const rows = Array.isArray(result) ? result : [[result]];
+  return rows.map((row) => row.map(showValue).join(' | '));
+}
