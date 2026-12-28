@@ -20,7 +20,7 @@ npm run type-coverage
 ```
 
 - `npm run typecheck` checks the code twice. The second check, with `tsconfig.shipped.json`, is of the code that goes into the scripts, against the library of ES2019 alone. The build converts newer syntax for the hosts of the scripts, but it cannot convert a call to a newer method, such as `Array.prototype.at`, so this check fails on one.
-- `npm run type-coverage` fails if anything in the checked code is of type `any`, or is a type assertion. The tests are checked as well as the code they test. Coverage is 100%.
+- `npm run type-coverage` fails if anything in the checked code is of type `any`, or is a type assertion. Coverage is 100%.
 
 A function is written with `define`, in [core/definition.ts](core/definition.ts). It gives the implementation its arguments as the parameters call for: text for an `index`, a number or `undefined` for an optional `res`, and so on. The result must be what the shape of the result calls for.
 
