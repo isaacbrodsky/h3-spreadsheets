@@ -54,7 +54,7 @@ export const measurement: FunctionDef[] = [
     group: 'measurement',
     description: 'The area of a cell.',
     params: [
-      { name: 'cell', type: 'index', description: 'An H3 cell, as text.' },
+      { name: 'cell', type: 'cell', description: 'An H3 cell, as text.' },
       unitParam(AREA),
     ],
     returns: { shape: 'value', description: 'The area, in the unit.' },
@@ -67,7 +67,7 @@ export const measurement: FunctionDef[] = [
     params: [
       {
         name: 'edge',
-        type: 'index',
+        type: 'edge',
         description: 'An H3 directed edge, as text.',
       },
       unitParam(LENGTH),

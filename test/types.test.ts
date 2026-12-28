@@ -6,8 +6,13 @@ import { test } from 'node:test';
 import type { Value, ValueType } from '../core/definition.ts';
 import { convert, isBlank } from '../core/types.ts';
 
+const checks = {
+  cell: (text: string) => text === '8928308280fffff',
+  edge: (text: string) => text === '115283473fffffff',
+  vertex: (text: string) => text === '22528340bfffffff',
+};
 const as = (type: ValueType, value: Value): Value =>
-  convert({ name: 'x', type, description: 'A value.' }, type, value);
+  convert({ name: 'x', type, description: 'A value.' }, type, value, checks);
 const fails = (message: string, type: ValueType, value: Value): void =>
   assert.throws(() => as(type, value), { message });
 
@@ -18,21 +23,38 @@ test('blank', () => {
   assert.equal(isBlank(false), false);
 });
 
-test('index', () => {
-  assert.equal(as('index', '8928308280fffff'), '8928308280fffff');
-  assert.equal(as('index', ' 8928308280FFFFF '), '8928308280fffff');
-  assert.equal(as('index', '08928308280fffff'), '8928308280fffff');
-  assert.equal(as('index', '0'), '0');
+test('cell', () => {
+  assert.equal(as('cell', '8928308280fffff'), '8928308280fffff');
+  assert.equal(as('cell', ' 8928308280FFFFF '), '8928308280fffff');
+  assert.equal(as('cell', '08928308280fffff'), '8928308280fffff');
   fails(
-    'x must be an H3 index as text, such as "8928308280fffff"',
-    'index',
+    'x must be an H3 cell as text, such as "8928308280fffff"',
+    'cell',
     617700169958293503,
   );
-  fails('x is not an H3 index: "hello"', 'index', 'hello');
+  fails('x is not a valid H3 cell: "hello"', 'cell', 'hello');
+  fails('x is not a valid H3 cell: "0"', 'cell', '0');
+  // The last digit is missing.
+  fails('x is not a valid H3 cell: "8928308280ffff"', 'cell', '8928308280ffff');
   fails(
-    'x is not an H3 index: "8928308280fffffff"',
-    'index',
-    '8928308280fffffff',
+    'x is not a valid H3 cell: "115283473fffffff"',
+    'cell',
+    '115283473fffffff',
+  );
+});
+
+test('edge and vertex', () => {
+  assert.equal(as('edge', '115283473FFFFFFF'), '115283473fffffff');
+  assert.equal(as('vertex', '22528340bfffffff'), '22528340bfffffff');
+  fails(
+    'x is not a valid H3 directed edge: "8928308280fffff"',
+    'edge',
+    '8928308280fffff',
+  );
+  fails(
+    'x is not a valid H3 vertex: "8928308280fffff"',
+    'vertex',
+    '8928308280fffff',
   );
 });
 

@@ -65,12 +65,12 @@ test('CELL_TO_LAT and CELL_TO_LNG', () => {
 
 test('CELL_TO_LAT errors', () => {
   assertFails(
-    'H3_CELL_TO_LAT: cell must be an H3 index as text, such as "8928308280fffff"',
+    'H3_CELL_TO_LAT: cell must be an H3 cell as text, such as "8928308280fffff"',
     'CELL_TO_LAT',
     617700169958293503,
   );
   assertFails(
-    'H3_CELL_TO_LAT: cell is not an H3 index: "not a cell"',
+    'H3_CELL_TO_LAT: cell is not a valid H3 cell: "not a cell"',
     'CELL_TO_LAT',
     'not a cell',
   );

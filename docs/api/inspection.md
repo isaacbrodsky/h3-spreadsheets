@@ -14,7 +14,6 @@ The resolution of a cell.
 
 - `cell`: a cell.
 - Returns the resolution, 0 to 15.
-- Fails if `cell` is not a valid cell.
 - H3 function: [getResolution](https://h3geo.org/docs/api/inspect#getresolution)
 
 ```formula
@@ -32,7 +31,6 @@ The number of the resolution 0 cell that a cell is in.
 
 - `cell`: a cell.
 - Returns the base cell number, 0 to 121.
-- `cell` is not checked to be valid. One that is not gives a meaningless result.
 - H3 function: [getBaseCellNumber](https://h3geo.org/docs/api/inspect#getbasecellnumber)
 
 ```formula
@@ -173,7 +171,6 @@ The faces of the icosahedron that a cell intersects, in the cells below the form
 
 - `cell`: a cell. It must be a single cell, not a range.
 - Returns a row for each face, 0 to 19, in no particular order.
-- Fails if `cell` is not a valid cell.
 - H3 function: [getIcosahedronFaces](https://h3geo.org/docs/api/inspect#geticosahedronfaces)
 
 ```formula

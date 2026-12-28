@@ -204,7 +204,7 @@ The cell at I and J coordinates relative to an origin cell, the reverse of [H3_C
 - `origin`: the cell the coordinates are relative to.
 - `i`, `j`: the coordinates, as whole numbers.
 - Returns the cell, as text.
-- Fails if `origin` is not a valid cell, or if the coordinates are too far from it.
+- Fails if the coordinates are too far from `origin`.
 - H3 function: [localIjToCell](https://h3geo.org/docs/api/traversal#localijtocell)
 
 ```formula

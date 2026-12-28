@@ -2,7 +2,7 @@
 
 A directed edge is an index for the step from one cell to a neighboring cell. These functions follow the [H3 directed edge functions](https://h3geo.org/docs/api/uniedge).
 
-A directed edge is text, as a cell is. The functions that take one fail with "Directed edge argument was not valid" when they are given another kind of index.
+Like a cell, a directed edge is text.
 
 `H3_ARE_NEIGHBOR_CELLS` is with the [traversal functions](traversal.md#h3_are_neighbor_cells), and `H3_EDGE_LENGTH` is with the [measurement functions](measurement.md#h3_edge_length).
 
@@ -125,7 +125,6 @@ The directed edges from a cell to each of its neighbors, in the cells below the 
 
 - `origin`: a cell. It must be a single cell, not a range.
 - Returns a row for each directed edge: six for a hexagon, and five for a pentagon.
-- `origin` is not checked to be valid. One that is not gives meaningless results.
 - H3 function: [originToDirectedEdges](https://h3geo.org/docs/api/uniedge#origintodirectededges)
 
 ```formula

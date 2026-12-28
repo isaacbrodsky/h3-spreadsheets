@@ -8,6 +8,7 @@ import {
   type CellValue,
   type Converted,
   type FunctionDef,
+  type IndexChecks,
   type Param,
   type Range,
   type Result,
@@ -49,6 +50,9 @@ export const DEFAULT_LIMITS: Limits = {
   maxTextLength: 32767,
 };
 
+// An estimate can be wrong, so only one this far over the limit is refused.
+const ESTIMATE_MARGIN = 1.5;
+
 // What a function returns when a required argument is a blank cell: the
 // spreadsheet equivalent of NULL in, NULL out.
 const BLANK = '';
@@ -87,7 +91,7 @@ function messageOf(error: unknown): string {
 
 /**
  * Runs the functions of a function table against a library, which is
- * h3-js outside of tests.
+ * h3-js outside of tests. `checks` says which indexes are valid.
  *
  * The last parameter of a function can be `repeating`, if its type is a set.
  * The set is then every argument from that place on, each a value or a range.
@@ -95,6 +99,7 @@ function messageOf(error: unknown): string {
 export function createRuntime<H>(
   h3: H,
   functions: readonly FunctionDef<H>[],
+  checks: IndexChecks,
   options: Options = {},
 ): Runtime {
   const prefix = options.prefix ?? 'H3_';
@@ -116,7 +121,7 @@ export function createRuntime<H>(
       }
       return MISSING;
     }
-    return convert(param, type, value);
+    return convert(param, type, value, checks);
   }
 
   /** The values of a set, from the arguments that were given for it. */
@@ -140,10 +145,14 @@ export function createRuntime<H>(
     // Written out for each type of set, so that the result is an array of
     // one type and not an array of either.
     switch (type) {
-      case 'indexes':
-        return values.map((value) => convert(param, SET_TYPES.indexes, value));
+      case 'cells':
+        return values.map((value) =>
+          convert(param, SET_TYPES.cells, value, checks),
+        );
       case 'ints':
-        return values.map((value) => convert(param, SET_TYPES.ints, value));
+        return values.map((value) =>
+          convert(param, SET_TYPES.ints, value, checks),
+        );
     }
   }
 
@@ -159,7 +168,16 @@ export function createRuntime<H>(
   function checkRows(count: number): void {
     if (count > limits.maxRows) {
       throw new H3FunctionError(
-        `the result is ${count} rows, more than the limit of ${limits.maxRows}`,
+        `the result has ${count} rows, more than the limit of ${limits.maxRows}`,
+      );
+    }
+  }
+
+  function checkEstimate(count: number): void {
+    if (count > limits.maxRows * ESTIMATE_MARGIN) {
+      const about = Number(count.toPrecision(2));
+      throw new H3FunctionError(
+        `the result has about ${about} rows, more than the limit of ${limits.maxRows}`,
       );
     }
   }
@@ -179,6 +197,9 @@ export function createRuntime<H>(
     if (def.size) {
       // Checked before the work is done, where the size is known up front.
       checkRows(def.size(h3, ...converted));
+    }
+    if (def.estimate) {
+      checkEstimate(def.estimate(h3, ...converted));
     }
     const result = def.impl(h3, ...converted);
     if (!Array.isArray(result)) {
@@ -219,7 +240,8 @@ export function createRuntime<H>(
       return runOnce(def, at(0, 0));
     }
     const rows = first.length;
-    const columns = Math.max(0, ...first.map((row) => row.length));
+    checkRows(rows);
+    const columns = first.reduce((most, row) => Math.max(most, row.length), 0);
     for (const range of ranges) {
       if (
         range.length !== rows ||
@@ -228,7 +250,6 @@ export function createRuntime<H>(
         throw new H3FunctionError('ranges must be the same size');
       }
     }
-    checkRows(rows);
     const results: Value[][] = [];
     for (let r = 0; r < rows; r++) {
       const row: Value[] = [];

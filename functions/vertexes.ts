@@ -6,13 +6,13 @@ import { pointGeoJson, pointWkt } from './geometry.ts';
 
 const CELL = param({
   name: 'cell',
-  type: 'index',
+  type: 'cell',
   description: 'An H3 cell, as text.',
 });
 
 const VERTEX = param({
   name: 'vertex',
-  type: 'index',
+  type: 'vertex',
   description: 'An H3 vertex, as text.',
 });
 
