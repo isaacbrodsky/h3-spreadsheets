@@ -21,49 +21,50 @@ import { convert, isBlank } from './types.ts';
 
 export interface Limits {
   /**
-   * The most rows a function may return. A larger result would make the
-   * spreadsheet unusable long before it reached the sheet's own limit.
+   * The maximum number of rows a function may return. A larger result would
+   * make the spreadsheet unusable long before it reached the spreadsheet's
+   * own limit.
    */
   maxRows: number;
-  /** The most characters a cell can hold. */
+  /** The maximum number of characters in a text result. */
   maxTextLength: number;
 }
 
 export interface Options {
-  /** What comes before the name of a function in a message. */
+  /** The prefix of function names in messages, such as `H3_`. */
   prefix?: string;
   limits?: Partial<Limits>;
 }
 
 export interface Runtime {
   /**
-   * Runs a function. The arguments are as the spreadsheet gives them: a
-   * value for a single cell, or an array of rows for a range. An omitted
-   * argument is `undefined`.
+   * Runs a function. The arguments are as the spreadsheet passes them: a
+   * value for a single cell, an array of rows for a range, and `undefined`
+   * for an omitted argument.
    */
   call(name: string, args?: readonly Argument[]): Result;
 }
 
 export const DEFAULT_LIMITS: Limits = {
   maxRows: 100000,
-  // The most characters Excel allows in a cell. Sheets allows 50,000.
+  // Excel's limit on the characters in a cell. Google Sheets allows 50,000.
   maxTextLength: 32767,
 };
 
 // An estimate can be wrong, so only one this far over the limit is refused.
 const ESTIMATE_MARGIN = 1.5;
 
-// What a function returns when a required argument is a blank cell: the
-// spreadsheet equivalent of NULL in, NULL out.
+// Returned when a required argument is blank: the spreadsheet equivalent of
+// NULL in, NULL out.
 const BLANK = '';
 
 /**
- * What stands for a required argument that is blank. A call that has one
- * gives a blank result.
+ * Marks a required argument that is blank. A call with one returns a blank
+ * result.
  */
 const MISSING = Symbol('missing');
 
-/** An argument that is ready for an implementation, or is missing. */
+/** A converted argument, or `MISSING`. */
 type Prepared = Converted | typeof MISSING;
 
 function takesOneValue(param: Param): param is Param<ValueType> {
@@ -81,8 +82,8 @@ function unwrap(arg: Argument): Argument {
 }
 
 /**
- * h3-js ends its messages with the H3 error code, and sometimes the value
- * that was wrong, as in "(code: 18, value: 16)". That is left out.
+ * Removes what h3-js adds at the end of its messages: the H3 error code,
+ * and sometimes the value that was wrong, as in "(code: 18, value: 16)".
  */
 function messageOf(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
@@ -90,11 +91,9 @@ function messageOf(error: unknown): string {
 }
 
 /**
- * Runs the functions of a function table against a library, which is
- * h3-js outside of tests. `checks` says which indexes are valid.
- *
- * The last parameter of a function can be `repeating`, if its type is a set.
- * The set is then every argument from that place on, each a value or a range.
+ * Creates a runtime that runs the functions of a table against a library:
+ * h3-js, or a stand-in for it in tests. `checks` says which indexes are
+ * valid.
  */
 export function createRuntime<H>(
   h3: H,
@@ -106,7 +105,7 @@ export function createRuntime<H>(
   const limits: Limits = { ...DEFAULT_LIMITS, ...options.limits };
   const byName = new Map(functions.map((def) => [def.name, def]));
 
-  /** The value of a parameter that takes one value. */
+  /** Converts the argument of a parameter that takes one value. */
   function convertValue(
     param: Param,
     type: ValueType,
@@ -124,7 +123,7 @@ export function createRuntime<H>(
     return convert(param, type, value, checks);
   }
 
-  /** The values of a set, from the arguments that were given for it. */
+  /** Collects and converts the arguments of a set parameter. */
   function convertSet(
     param: Param,
     type: SetType,
@@ -138,12 +137,12 @@ export function createRuntime<H>(
         }
       }
     }
-    // A set with nothing in it is a blank, as a blank cell is.
+    // A required set with nothing in it counts as blank, like a blank cell.
     if (values.length === 0 && !param.optional) {
       return MISSING;
     }
-    // Written out for each type of set, so that the result is an array of
-    // one type and not an array of either.
+    // One case for each set type, so that the result is `string[]` or
+    // `number[]` and not an array of either.
     switch (type) {
       case 'cells':
         return values.map((value) =>
@@ -162,7 +161,7 @@ export function createRuntime<H>(
     }
     if (typeof value === 'string' && value.length > limits.maxTextLength) {
       throw new H3FunctionError(
-        `the result is ${value.length} characters, more than a cell can hold (${limits.maxTextLength})`,
+        `the result has ${value.length} characters, more than the limit of ${limits.maxTextLength}`,
       );
     }
     return value;
@@ -186,8 +185,8 @@ export function createRuntime<H>(
   }
 
   /**
-   * Runs a function once and shapes its result for the sheet. The result
-   * is blank if a required argument is.
+   * Runs a function once and shapes its result for the spreadsheet. The
+   * result is blank if a required argument is blank.
    */
   function runOnce(def: FunctionDef<H>, prepared: readonly Prepared[]): Result {
     const converted: Converted[] = [];
@@ -198,7 +197,8 @@ export function createRuntime<H>(
       converted.push(argument);
     }
     if (def.size) {
-      // Checked before the work is done, where the size is known up front.
+      // When the size is known in advance, a result that is too large is
+      // refused before it is computed.
       checkRows(def.size(h3, ...converted));
     }
     if (def.estimate) {
@@ -219,8 +219,8 @@ export function createRuntime<H>(
   }
 
   /**
-   * Runs a function that returns one value. Given ranges, it returns a range
-   * of the same size, with one result for each cell.
+   * Runs a function that returns one value. If given ranges, it returns a
+   * range of the same size with one result for each cell.
    */
   function runForEachCell(
     def: FunctionDef<H>,
@@ -228,7 +228,7 @@ export function createRuntime<H>(
     args: readonly Argument[],
   ): Result {
     const values = args.map(unwrap);
-    /** The arguments for one cell: the cell of each range at that place. */
+    /** The arguments for the cell at row `r`, column `c` of each range. */
     const at = (r: number, c: number): Prepared[] =>
       params.map((param, i) => {
         const value = values[i];
@@ -241,7 +241,7 @@ export function createRuntime<H>(
     const ranges = values.filter(isRange);
     const first = ranges[0];
     if (first === undefined) {
-      // Without a range, each argument is a single value.
+      // No ranges: each argument is a single value.
       return runOnce(def, at(0, 0));
     }
     const rows = first.length;
@@ -262,7 +262,9 @@ export function createRuntime<H>(
         try {
           const result = runOnce(def, at(r, c));
           if (Array.isArray(result)) {
-            throw new H3FunctionError('the result is not one value');
+            throw new H3FunctionError(
+              'internal error: the result is not a single value',
+            );
           }
           row.push(result);
         } catch (error) {
@@ -290,8 +292,7 @@ export function createRuntime<H>(
           }
           throw new H3FunctionError(`${param.name} is required`);
         }
-        // A repeating parameter takes each of the arguments from its place
-        // on, as the arguments of SUM are taken.
+        // A repeating parameter takes all the remaining arguments.
         const given = param.repeating ? args.slice(i) : [arg];
         return convertSet(param, param.type, given);
       }
@@ -316,8 +317,8 @@ export function createRuntime<H>(
           : `takes at most ${most} argument${most === 1 ? '' : 's'}, but was given ${args.length}`,
       );
     }
-    // A function that returns one value, from parameters that each take
-    // one value, runs for each cell of the ranges it is given.
+    // A function that takes only single values and returns one value runs
+    // once for each cell of the ranges it is given.
     const params = def.params.filter(takesOneValue);
     return def.returns.shape === 'value' && params.length === def.params.length
       ? runForEachCell(def, params, args)

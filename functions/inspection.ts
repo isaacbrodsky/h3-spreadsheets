@@ -35,18 +35,21 @@ export const inspection: FunctionDef[] = [
   define({
     name: 'GET_INDEX_DIGIT',
     group: 'inspection',
-    description: 'The digit of a cell at a resolution.',
+    description: 'The index digit of a cell at a resolution.',
     params: [
       CELL,
       { name: 'res', type: 'int', description: 'The resolution, 1 to 15.' },
     ],
-    returns: { shape: 'value', description: 'The digit, 0 to 7.' },
+    returns: {
+      shape: 'value',
+      description: 'The digit, 0 to 6, or 7 if res is finer than the cell.',
+    },
     impl: (h3, cell, res) => h3.getIndexDigit(cell, res),
   }),
   define({
     name: 'CONSTRUCT_CELL',
     group: 'inspection',
-    description: 'The cell with a base cell number and digits.',
+    description: 'The cell with the given base cell number and digits.',
     params: [
       {
         name: 'base_cell',
@@ -59,7 +62,7 @@ export const inspection: FunctionDef[] = [
         optional: true,
         repeating: true,
         description:
-          'The digit for each resolution from 1, as values or ranges.',
+          'The digit for each resolution, starting at 1, as values or ranges.',
       },
     ],
     returns: { shape: 'value', description: 'The cell, as text.' },
@@ -70,7 +73,7 @@ export const inspection: FunctionDef[] = [
   define({
     name: 'IS_VALID_CELL',
     group: 'inspection',
-    description: 'Whether a value is a valid H3 cell.',
+    description: 'Whether a value is a valid cell.',
     params: [VALUE],
     returns: { shape: 'value', description: 'TRUE or FALSE.' },
     impl: (h3, value) =>
@@ -108,7 +111,7 @@ export const inspection: FunctionDef[] = [
     params: [CELL],
     returns: {
       shape: 'column',
-      description: 'Each face, 0 to 19, in no order.',
+      description: 'Each face, 0 to 19, in no particular order.',
     },
     impl: (h3, cell) => h3.getIcosahedronFaces(cell),
   }),

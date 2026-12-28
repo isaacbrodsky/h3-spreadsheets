@@ -19,7 +19,7 @@ import { boundsOf, split } from './split.ts';
 const RES = param({
   name: 'res',
   type: 'res',
-  description: 'Resolution, 0 to 15.',
+  description: 'The resolution, 0 to 15.',
 });
 
 const CONTAINMENT = param({
@@ -27,13 +27,13 @@ const CONTAINMENT = param({
   type: 'text',
   optional: true,
   description:
-    'Which cells to include: "center", "full", "overlapping" or "overlapping_bbox". Without it, "center".',
+    'Which cells to include: "center", "full", "overlapping" or "overlapping_bbox". Defaults to "center".',
 });
 
 const CELLS = param({
   name: 'cells',
   type: 'cells',
-  description: 'A range of cells, all at one resolution.',
+  description: 'A range of H3 cells, as text, all at the same resolution.',
 });
 
 // The h3-js flag for each containment mode, by the names that this and
@@ -70,12 +70,12 @@ const MAX_SPLIT = 64;
 const EARTH_RADIUS_KM = 6371.007180918475;
 const radians = (degrees: number): number => (degrees * Math.PI) / 180;
 
-/** About how many cells at a resolution the bounding box of a ring holds. */
+/** Estimates the cells at a resolution in the bounding box of a polygon. */
 function cellsInBounds(h3: H3, rings: Polygon, res: number): number {
   // The first ring is the outline.
   const [south, west, north, east] = boundsOf(rings.slice(0, 1).flat());
-  // Like H3, take a polygon wider than 180 degrees to cross the
-  // antimeridian, and so to be the narrower way around.
+  // Like H3, treat a polygon wider than 180 degrees as crossing the
+  // antimeridian, so its width is the narrower way around.
   const width = east - west > 180 ? 360 - (east - west) : east - west;
   const area =
     EARTH_RADIUS_KM ** 2 *
@@ -217,9 +217,11 @@ const GEOJSON = param({
   type: 'text',
   description: 'A GeoJSON Polygon or MultiPolygon.',
 });
-const CELLS_IN_POLYGON = returns('column', 'Each cell, in no order.');
+const CELLS_IN_POLYGON = returns(
+  'column',
+  'Each cell, in no particular order.',
+);
 
-/** The polygons of a set of cells, as rings of [latitude, longitude]. */
 function multiPolygon(h3: H3, cells: string[]): Polygon[] {
   // h3-js 4.5.0 can hang if a cell is repeated.
   const seen = new Set<string>();
@@ -236,7 +238,7 @@ export const regions: FunctionDef[] = [
   define({
     name: 'POLYGON_WKT_TO_CELLS',
     group: 'regions',
-    description: 'The cells whose centers are in a polygon that is WKT.',
+    description: 'The cells whose centers are in a WKT polygon.',
     params: [WKT, RES],
     returns: CELLS_IN_POLYGON,
     estimate: (h3, wkt, res) => cellsInPolygons(h3, fromWkt(wkt), res),
@@ -245,7 +247,7 @@ export const regions: FunctionDef[] = [
   define({
     name: 'POLYGON_GEOJSON_TO_CELLS',
     group: 'regions',
-    description: 'The cells whose centers are in a polygon that is GeoJSON.',
+    description: 'The cells whose centers are in a GeoJSON polygon.',
     params: [GEOJSON, RES],
     returns: CELLS_IN_POLYGON,
     estimate: (h3, geojson, res) =>
@@ -255,7 +257,7 @@ export const regions: FunctionDef[] = [
   define({
     name: 'POLYGON_WKT_TO_CELLS_EXPERIMENTAL',
     group: 'regions',
-    description: 'The cells in a polygon that is WKT, with a choice of which.',
+    description: 'The cells in a WKT polygon, chosen by containment.',
     params: [WKT, RES, CONTAINMENT],
     returns: CELLS_IN_POLYGON,
     estimate: (h3, wkt, res) => cellsInPolygons(h3, fromWkt(wkt), res),
@@ -265,8 +267,7 @@ export const regions: FunctionDef[] = [
   define({
     name: 'POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL',
     group: 'regions',
-    description:
-      'The cells in a polygon that is GeoJSON, with a choice of which.',
+    description: 'The cells in a GeoJSON polygon, chosen by containment.',
     params: [GEOJSON, RES, CONTAINMENT],
     returns: CELLS_IN_POLYGON,
     estimate: (h3, geojson, res) =>
@@ -277,7 +278,7 @@ export const regions: FunctionDef[] = [
   define({
     name: 'CELLS_TO_MULTI_POLYGON_WKT',
     group: 'regions',
-    description: 'The outline of a set of cells, as WKT.',
+    description: 'The outline of a set of cells as a WKT multipolygon.',
     params: [CELLS],
     returns: { shape: 'value', description: 'A WKT MULTIPOLYGON.' },
     impl: (h3, cells) => multiPolygonWkt(multiPolygon(h3, cells)),
@@ -285,7 +286,7 @@ export const regions: FunctionDef[] = [
   define({
     name: 'CELLS_TO_MULTI_POLYGON_GEOJSON',
     group: 'regions',
-    description: 'The outline of a set of cells, as GeoJSON.',
+    description: 'The outline of a set of cells as a GeoJSON multipolygon.',
     params: [CELLS],
     returns: { shape: 'value', description: 'A GeoJSON MultiPolygon.' },
     impl: (h3, cells) => multiPolygonGeoJson(multiPolygon(h3, cells)),

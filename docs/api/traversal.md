@@ -2,9 +2,9 @@
 
 These functions find the cells near a cell, and how far apart cells are. They follow the [H3 grid traversal functions](https://h3geo.org/docs/api/traversal).
 
-Distances are counted in cells, at the resolution of the cells. The cells given to one function must be at the same resolution.
+Distances are counted in cells. All cells passed to a function must be at the same resolution.
 
-Some of these functions fail with "The operation failed but a more specific error is not available". That is the error H3 gives when two cells are too far apart, or are on opposite sides of a pentagon.
+Some of these functions fail with "The operation failed but a more specific error is not available". H3 reports this when two cells are too far apart or on opposite sides of a pentagon.
 
 ## H3_GRID_DISTANCE
 
@@ -48,12 +48,12 @@ TRUE
 H3_GRID_DISK(origin, k)
 ```
 
-The cells within `k` cells of a cell, in the cells below the formula.
+The cells within `k` cells of an origin cell, one per row.
 
-- `origin`: the cell at the center. It must be a single cell, not a range.
+- `origin`: the cell at the center. It must be a single value, not a range.
 - `k`: the distance in cells, 0 or more.
 - Returns a row for each cell, in no particular order. A disk has `3k(k+1)+1` cells, unless it reaches a pentagon.
-- Fails if `k` is negative, or if the disk would have more than 100,000 cells, which is a `k` of 183 or more.
+- Fails if `k` is negative, or if the disk would have more than 100,000 cells (a `k` of 183 or more).
 - H3 function: [gridDisk](https://h3geo.org/docs/api/traversal#griddisk)
 
 ```formula
@@ -73,11 +73,11 @@ The cells within `k` cells of a cell, in the cells below the formula.
 H3_GRID_DISK_DISTANCES(origin, k)
 ```
 
-The cells within `k` cells of a cell, each with its distance from that cell.
+The cells within `k` cells of an origin cell, each with its distance from the origin.
 
-- `origin`: the cell at the center. It must be a single cell, not a range.
+- `origin`: the cell at the center. It must be a single value, not a range.
 - `k`: the distance in cells, 0 or more.
-- Returns a row for each cell: the cell, and its distance in the cell to the right. The rows are in order of distance.
+- Returns a row for each cell, in two columns: the cell, then its distance. The rows are in order of distance.
 - Fails if `k` is negative, or if the disk would have more than 100,000 cells.
 - H3 function: [gridDiskDistances](https://h3geo.org/docs/api/traversal#griddiskdistances)
 
@@ -98,11 +98,11 @@ The cells within `k` cells of a cell, each with its distance from that cell.
 H3_GRID_RING(origin, k)
 ```
 
-The cells at exactly `k` cells from a cell, in the cells below the formula.
+The cells exactly `k` cells away from an origin cell, one per row.
 
-- `origin`: the cell at the center. It must be a single cell, not a range.
+- `origin`: the cell at the center. It must be a single value, not a range.
 - `k`: the distance in cells, 0 or more.
-- Returns a row for each cell, in no particular order. A ring has `6k` cells, unless it reaches a pentagon. With a `k` of 0 it is the origin alone.
+- Returns a row for each cell, in no particular order. A ring has `6k` cells, unless it reaches a pentagon. If `k` is 0, the result is the origin alone.
 - Fails if `k` is negative, or if the ring would have more than 100,000 cells.
 - H3 function: [gridRing](https://h3geo.org/docs/api/traversal#gridring)
 
@@ -122,10 +122,10 @@ The cells at exactly `k` cells from a cell, in the cells below the formula.
 H3_GRID_PATH_CELLS(origin, destination)
 ```
 
-A line of cells from one cell to another, in the cells below the formula.
+The cells on a path from one cell to another, one per row.
 
-- `origin`, `destination`: two cells at the same resolution. Each must be a single cell, not a range.
-- Returns a row for each cell of the line, starting with the origin and ending with the destination. There is one more cell than the distance between the two.
+- `origin`, `destination`: two cells at the same resolution. Each must be a single value, not a range.
+- Returns a row for each cell on the path, starting with the origin and ending with the destination. The number of rows is the grid distance plus one.
 - Fails if the cells are at different resolutions, or are too far apart.
 - H3 function: [gridPathCells](https://h3geo.org/docs/api/traversal#gridpathcells)
 
@@ -142,12 +142,13 @@ A line of cells from one cell to another, in the cells below the formula.
 H3_CELL_TO_LOCAL_IJ(origin, cell)
 ```
 
-The coordinates of a cell on a two-axis grid that is laid out around an origin cell, in two cells: I, and J in the cell to its right.
+The I and J coordinates of a cell on a two-axis grid laid out around an origin cell, in two columns: I, then J.
 
 The coordinates of the same cell differ from one origin to another, so only coordinates with the same origin can be compared.
 
 - `origin`: the cell the coordinates are relative to.
-- `cell`: the cell to find the coordinates of. Each must be a single cell, not a range. For a range, use [H3_CELL_TO_LOCAL_I](#h3_cell_to_local_i) and [H3_CELL_TO_LOCAL_J](#h3_cell_to_local_j).
+- `cell`: the cell to find the coordinates of.
+- `origin` and `cell` must each be a single value, not a range. For a range, use [H3_CELL_TO_LOCAL_I](#h3_cell_to_local_i) and [H3_CELL_TO_LOCAL_J](#h3_cell_to_local_j).
 - Returns two whole numbers.
 - Fails if the cells are at different resolutions, or are too far apart.
 - H3 function: [cellToLocalIj](https://h3geo.org/docs/api/traversal#celltolocalij)
@@ -199,7 +200,7 @@ The J coordinate of a cell relative to an origin cell. See [H3_CELL_TO_LOCAL_IJ]
 H3_LOCAL_IJ_TO_CELL(origin, i, j)
 ```
 
-The cell at I and J coordinates relative to an origin cell, the reverse of [H3_CELL_TO_LOCAL_IJ](#h3_cell_to_local_ij).
+The cell at I and J coordinates relative to an origin cell. The inverse of [H3_CELL_TO_LOCAL_IJ](#h3_cell_to_local_ij).
 
 - `origin`: the cell the coordinates are relative to.
 - `i`, `j`: the coordinates, as whole numbers.

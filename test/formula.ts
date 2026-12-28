@@ -1,12 +1,12 @@
 // Copyright 2026 Isaac Brodsky
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-// Evaluates a formula as it is written in the documentation, such as
+// Evaluates a formula written the way the documentation shows it, such as
 //
 //   =H3_GRID_DISK(H3_LATLNG_TO_CELL(37.7759, -122.418, 9), 1)
 //
 // An argument can be a number, text in double quotes, TRUE or FALSE, a call
-// of another function, or a range written as an array, with commas between
+// to another function, or a range written as an array, with commas between
 // the cells of a row and semicolons between rows: {"a", "b"; "c", "d"}.
 
 import assert from 'node:assert/strict';
@@ -20,7 +20,7 @@ type Token =
 
 type Symbol = '(' | ')' | '{' | '}' | ',' | ';' | '=';
 
-/** Runs the function of a name, as it is written in a formula. */
+/** Runs the function with the name used in the formula. */
 export type Call = (name: string, args: Argument[]) => Result;
 
 const SYMBOLS: readonly string[] = ['(', ')', '{', '}', ',', ';', '='];
@@ -56,8 +56,8 @@ function tokenize(source: string): Token[] {
 }
 
 /**
- * Evaluates a formula. `call(name, args)` runs the function of that name,
- * as it is written in the formula.
+ * Evaluates a formula. `call(name, args)` runs the function with that
+ * name, which is the name used in the formula.
  */
 export function evaluateFormula(source: string, call: Call): Argument {
   const tokens = tokenize(source);
@@ -139,8 +139,8 @@ function showValue(value: Value | null): string {
 }
 
 /**
- * A result as the documentation shows it: a line for each row, with ` | `
- * between the cells of a row. A blank result is no lines.
+ * Shows a result the way the documentation does: a line for each row, with
+ * ` | ` between the cells of a row. A blank result has no lines.
  */
 export function showResult(result: Argument): string[] {
   if (result === '') {

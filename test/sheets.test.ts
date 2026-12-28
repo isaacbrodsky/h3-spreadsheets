@@ -14,17 +14,16 @@ import { wrapper } from '../sheets/wrappers.ts';
 import { runBuild } from './cli.ts';
 import { list } from './helpers.ts';
 
-// Tests the Sheets script as it is built: the file is loaded into a
-// JavaScript context that has only the language's own globals, and its
-// formula functions are called there. Apps Script is such a host. It has
-// no TextDecoder, no timers, and none of the globals of a browser or of
-// Node.
+// Tests the built Google Sheets script. The file is loaded into a
+// JavaScript context that has only the language's own globals, like Apps
+// Script (no TextDecoder, no timers, no browser or Node globals), and its
+// formula functions are called there.
 
 let outDir = '';
 let code = '';
 let context = vm.createContext({});
 
-/** Runs source in the script's context. What it gives is not typed. */
+/** Runs source in the script's context. The result is not typed. */
 function runInScript(source: string): unknown {
   return vm.runInContext(source, context);
 }
@@ -32,7 +31,7 @@ function runInScript(source: string): unknown {
 /** Evaluates a formula, written as JavaScript, in the script's context. */
 function evaluate(source: string): unknown {
   // The result is copied out of the context as JSON, so that it compares
-  // equal to values made here.
+  // equal to values created in the test.
   const json = runInScript(`JSON.stringify(${source})`);
   assert.ok(typeof json === 'string');
   const result: unknown = JSON.parse(json);
@@ -66,8 +65,8 @@ test('the script loads in a host with no browser or Node globals', () => {
 });
 
 test('the script uses no method newer than its target', () => {
-  // The build converts newer syntax to ES2019, which every host of the
-  // script has, but it cannot convert a call to a newer method.
+  // The build converts newer syntax to ES2019, but it cannot convert a call
+  // to a newer method.
   const newer =
     /\.(at|replaceAll|findLast|findLastIndex|toSorted|toReversed|toSpliced|with|hasOwn|matchAll|allSettled|any)\(/g;
   assert.deepEqual(code.match(newer) ?? [], []);
@@ -97,7 +96,7 @@ test('a formula with ranges', () => {
   );
 });
 
-test('a formula that fills the cells below', () => {
+test('a formula that fills the rows below', () => {
   const disk = evaluate('H3_GRID_DISK("8928308280fffff", 1)');
   assert.equal(list(disk).length, 7);
   assert.deepEqual(list(disk)[0], ['8928308280fffff']);
@@ -127,7 +126,7 @@ test('the manifest selects the V8 runtime', async () => {
   assert.equal(manifest.runtimeVersion, 'V8');
 });
 
-test('a formula function has the help that Sheets shows', () => {
+test('a formula function has the help that Google Sheets shows', () => {
   assert.equal(
     wrapper({
       name: 'EXAMPLE',
@@ -273,7 +272,7 @@ test('the build runs from the command line', async () => {
     const stdout = await runBuild('sheets/build.ts', [out], dir);
     assert.match(stdout, /Built the Google Sheets script in /);
     assert.equal(await readFile(path.join(out, 'Code.js'), 'utf8'), code);
-    // Without a directory, it builds into dist/sheets.
+    // The default directory is dist/sheets.
     const built = await runBuild('sheets/build.ts', [], dir);
     assert.match(built, /dist[\\/]sheets\n$/);
     assert.equal(

@@ -1,7 +1,7 @@
 {
-  // The code that is bundled into the Google Sheets script. It is checked against the library of ES2019 alone, with no
-  // Node or browser types: the build converts newer syntax for the hosts
-  // of those scripts, but it cannot convert a call to a newer method.
+  // Checks the code that goes into the Google Sheets script against the
+  // ES2019 library alone, with no Node or browser types. The build converts
+  // newer syntax, but it cannot convert a call to a newer method.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "lib": ["es2019"],

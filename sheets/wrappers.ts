@@ -1,10 +1,10 @@
 // Copyright 2026 Isaac Brodsky
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-// Generates the formula functions of the Sheets script from the function
-// table. Apps Script has no modules, and a formula can only call a function
-// declared at the top level of the script, so each function in the table
-// gets a top-level function that calls into the bundle.
+// Generates the formula functions of the Google Sheets script from the
+// function table. Apps Script has no modules, and a formula can only call a
+// function declared at the top level of the script, so each function in the
+// table gets a top-level function that calls into the bundle.
 
 import {
   SET_TYPES,
@@ -16,7 +16,7 @@ import {
 
 export const PREFIX = 'H3_';
 
-// The types Sheets shows in a formula's help.
+// The JSDoc types that Google Sheets shows in a formula's help.
 const JSDOC_TYPES: Record<ParamType, string> = {
   cell: 'string',
   edge: 'string',
@@ -33,8 +33,8 @@ const JSDOC_TYPES: Record<ParamType, string> = {
 
 function paramLine(param: Param): string {
   const name = param.optional ? `[${param.name}]` : param.name;
-  // A repeating parameter is any number of arguments, each a value or a
-  // range, which is how the help of SUM shows its own.
+  // A repeating parameter is shown as a rest parameter, like those in the
+  // help of SUM.
   const type =
     param.repeating && isSetType(param.type)
       ? `...${JSDOC_TYPES[SET_TYPES[param.type]]}`
@@ -42,7 +42,7 @@ function paramLine(param: Param): string {
   return ` * @param {${type}} ${name} ${param.description}`;
 }
 
-/** The source of the top-level function for one definition. */
+/** Generates the source of the top-level function for one definition. */
 export function wrapper(def: FunctionDef): string {
   const names = def.params.map((param) => param.name).join(', ');
   return [
@@ -54,8 +54,8 @@ export function wrapper(def: FunctionDef): string {
     ' * @customfunction',
     ' */',
     `function ${PREFIX}${def.name}(${names}) {`,
-    // `arguments` keeps an argument beyond the last parameter, so that it
-    // can be reported, and leaves out the ones that were not given.
+    // With `arguments`, an extra argument is passed on, so that it can be
+    // reported, and an omitted one is not passed as `undefined`.
     `  return H3Core.call('${def.name}', Array.prototype.slice.call(arguments));`,
     '}',
   ].join('\n');

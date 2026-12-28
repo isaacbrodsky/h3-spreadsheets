@@ -1,6 +1,6 @@
 # Miscellaneous functions
 
-These functions describe the grid as a whole, and convert angles. They follow the [H3 miscellaneous functions](https://h3geo.org/docs/api/misc).
+These functions describe the grid as a whole and convert angles. They follow the [H3 miscellaneous functions](https://h3geo.org/docs/api/misc).
 
 ## H3_GET_NUM_CELLS
 
@@ -26,7 +26,7 @@ The number of cells at a resolution.
 H3_GET_RES0_CELLS()
 ```
 
-The cells at resolution 0, in the cells below the formula.
+The cells at resolution 0, one per row.
 
 - Returns 122 rows.
 - H3 function: [getRes0Cells](https://h3geo.org/docs/api/misc#getres0cells)
@@ -45,7 +45,7 @@ The cells at resolution 0, in the cells below the formula.
 H3_GET_PENTAGONS(res)
 ```
 
-The pentagons at a resolution, in the cells below the formula.
+The pentagons at a resolution, one per row.
 
 - `res`: the resolution, 0 to 15.
 - Returns 12 rows.
@@ -74,9 +74,9 @@ The pentagons at a resolution, in the cells below the formula.
 H3_DEGS_TO_RADS(degrees)
 ```
 
-An angle in degrees, converted to radians.
+An angle converted from degrees to radians.
 
-- `degrees`: a number.
+- `degrees`: the angle, in degrees.
 - Returns the angle in radians.
 - H3 function: [degsToRads](https://h3geo.org/docs/api/misc#degstorads)
 
@@ -91,9 +91,9 @@ An angle in degrees, converted to radians.
 H3_RADS_TO_DEGS(radians)
 ```
 
-An angle in radians, converted to degrees.
+An angle converted from radians to degrees.
 
-- `radians`: a number.
+- `radians`: the angle, in radians.
 - Returns the angle in degrees.
 - H3 function: [radsToDegs](https://h3geo.org/docs/api/misc#radstodegs)
 
@@ -110,7 +110,7 @@ H3_VERSION()
 
 The version of the H3 library that these functions are built on.
 
-- Returns text, such as `4.5.0`.
+- Returns the version as text, such as `4.5.0`.
 
 ```formula
 =H3_VERSION()

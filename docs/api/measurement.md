@@ -1,8 +1,8 @@
 # Measurement functions
 
-These functions give areas, lengths and distances. They follow the [H3 measurement functions](https://h3geo.org/docs/api/misc).
+These functions return areas, lengths and distances. They follow the [H3 measurement functions](https://h3geo.org/docs/api/misc).
 
-Each takes a unit as its last argument, which can be left out:
+Each takes an optional unit as its last argument:
 
 | Unit                           | For lengths | For areas  |
 | ------------------------------ | ----------- | ---------- |
@@ -18,7 +18,7 @@ Units can be in upper or lower case, and an area unit can be written without the
 H3_CELL_AREA(cell, [unit])
 ```
 
-The area of a cell. Cells at one resolution differ in area, by up to a factor of two. This is the area of this cell.
+The area of a cell. Cells at the same resolution differ in area by up to a factor of two. For the average, see [H3_GET_HEXAGON_AREA_AVG](#h3_get_hexagon_area_avg).
 
 - `cell`: a cell.
 - `unit`: `"km^2"`, `"m^2"` or `"rads^2"`. Defaults to square kilometers.
@@ -30,6 +30,8 @@ The area of a cell. Cells at one resolution differ in area, by up to a factor of
 =H3_CELL_AREA("8928308280fffff")
 0.1093981886467751
 ```
+
+In square meters:
 
 ```formula
 =H3_CELL_AREA("8928308280fffff", "m^2")
@@ -45,8 +47,8 @@ H3_EDGE_LENGTH(edge, [unit])
 The length of a [directed edge](directed-edges.md).
 
 - `edge`: a directed edge.
-- `unit`: `"km"`, `"m"` or `"rads"`. Without it, kilometers.
-- Returns the length.
+- `unit`: `"km"`, `"m"` or `"rads"`. Defaults to kilometers.
+- Returns the length, in that unit.
 - Fails if `unit` is not one of the units above.
 - H3 function: [edgeLength](https://h3geo.org/docs/api/misc#edgelengthkm)
 
@@ -61,13 +63,13 @@ The length of a [directed edge](directed-edges.md).
 H3_GREAT_CIRCLE_DISTANCE(lat1, lng1, lat2, lng2, [unit])
 ```
 
-The distance between two points over the surface of the earth, by the haversine formula.
+The great-circle distance between two points, calculated with the haversine formula.
 
-- `lat1`, `lng1`: one point, in degrees.
-- `lat2`, `lng2`: the other point, in degrees.
-- `unit`: `"km"`, `"m"` or `"rads"`. Without it, kilometers.
-- Returns the distance.
-- Fails if the unit is not one of those.
+- `lat1`, `lng1`: the first point, in degrees.
+- `lat2`, `lng2`: the second point, in degrees.
+- `unit`: `"km"`, `"m"` or `"rads"`. Defaults to kilometers.
+- Returns the distance, in that unit.
+- Fails if `unit` is not one of the units above.
 - H3 function: [greatCircleDistance](https://h3geo.org/docs/api/misc#greatcircledistancekm)
 
 From San Francisco to New York:
@@ -83,7 +85,7 @@ From San Francisco to New York:
 H3_GET_HEXAGON_AREA_AVG(res, [unit])
 ```
 
-The average area of a hexagon at a resolution. Pentagons are left out of the average.
+The average area of a hexagon at a resolution. Pentagons are excluded from the average.
 
 - `res`: the resolution, 0 to 15.
 - `unit`: `"km^2"` or `"m^2"`. Defaults to square kilometers.
@@ -102,12 +104,12 @@ The average area of a hexagon at a resolution. Pentagons are left out of the ave
 H3_GET_HEXAGON_EDGE_LENGTH_AVG(res, [unit])
 ```
 
-The average length of an edge of a hexagon at a resolution. Pentagons are left out of the average.
+The average length of a hexagon edge at a resolution. Pentagons are excluded from the average.
 
 - `res`: the resolution, 0 to 15.
-- `unit`: `"km"` or `"m"`. Without it, kilometers.
-- Returns the length.
-- Fails if `res` is not a whole number from 0 to 15, or the unit is not one of those.
+- `unit`: `"km"` or `"m"`. Defaults to kilometers.
+- Returns the length, in that unit.
+- Fails if `res` is not a whole number from 0 to 15, or `unit` is not one of the units above.
 - H3 function: [getHexagonEdgeLengthAvg](https://h3geo.org/docs/api/misc#gethexagonedgelengthavgkm)
 
 ```formula
