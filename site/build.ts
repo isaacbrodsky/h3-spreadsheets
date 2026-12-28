@@ -6,8 +6,8 @@
 //
 //   node site/build.ts [output directory]
 //
-// The home page has the date of the build. It is today, or the time in the
-// environment variable SOURCE_DATE_EPOCH, in seconds.
+// The home page shows the date the site was built. Set SOURCE_DATE_EPOCH (in
+// seconds) to fix that date.
 
 import {
   copyFile,
