@@ -163,7 +163,7 @@ See the [miscellaneous reference](docs/api/miscellaneous.md) for details and exa
 
 - Latitude and longitude are in degrees, both as arguments and as results.
 - H3 indexes are hexadecimal text, such as `8928308280fffff`, because a spreadsheet number cannot hold a 64-bit index.
-- A function fails if an index is not valid, or is of another kind, such as a directed edge where a cell is expected.
+- A function fails if an index is invalid or is the wrong kind, such as a directed edge where a cell is expected.
 - A function returns a blank if any required argument is blank.
 - A function that returns one value also accepts ranges in place of single values. It then returns one result for each value in the range, which is much faster than a formula in every row. All ranges in a call must be the same size.
 - A function that returns several values, such as `H3_GRID_DISK`, fills the rows below the formula.
