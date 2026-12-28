@@ -1,16 +1,16 @@
 // Copyright 2026 Isaac Brodsky
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-// The manifest of the Excel add-in, manifest.xml: where its files are, and
-// the namespace of its functions. It is an add-in of functions alone, with
-// no task pane or ribbon button.
+// Generates manifest.xml for the Excel add-in: where its files are, and
+// the namespace of its functions. The add-in has only functions, with no
+// task pane or ribbon button.
 
 import { REPOSITORY } from '../build/bundle.ts';
 
-/** Identifies the add-in to Office. It must not change. */
+/** The ID of the add-in in Office. Never change it. */
 const ID = '99371cdb-6f35-4059-8060-cbf5a89e30ee';
 
-/** The functions are H3GEO.LATLNG_TO_CELL and so on. */
+/** The namespace of the functions in Excel, as in H3GEO.LATLNG_TO_CELL. */
 export const NAMESPACE = 'H3GEO';
 
 function escape(text: string): string {
@@ -22,8 +22,9 @@ function escape(text: string): string {
 }
 
 /**
- * `baseUrl` is the HTTPS address the files of the add-in are served
- * from, and `version` is the version of the package, such as 1.2.3.
+ * Returns the text of manifest.xml. `baseUrl` is the HTTPS URL that the
+ * add-in's files are served from, and `version` is the package version,
+ * such as 1.2.3.
  */
 export function manifest({
   baseUrl,
@@ -33,7 +34,7 @@ export function manifest({
   version: string;
 }): string {
   const url = (file: string): string => escape(new URL(file, baseUrl).href);
-  // Office versions have four parts.
+  // Office versions have four parts, so add a fourth.
   const officeVersion = `${version.split('-')[0]}.0`;
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"

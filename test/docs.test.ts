@@ -13,12 +13,13 @@ import { call } from './helpers.ts';
 // Checks the function reference in docs/api against the function table,
 // and runs its examples.
 //
-// Each function has a section headed by its name. The first code block of
-// the section is its signature. A block marked `formula` holds examples: a
-// line that starts with `=` is a formula, and the lines after it are the
-// result it must give, a line for each row with ` | ` between cells. A
-// result line that starts with `Error: ` is the message the formula must
-// fail with. A last line of `...` stands for more rows that are not shown.
+// - Each function has a section headed by its name.
+// - The first code block of the section is its signature.
+// - A block marked `formula` holds examples. A line that starts with `=` is
+//   a formula, and the lines after it are its expected result: a line for
+//   each row, with ` | ` between cells.
+// - A result line that starts with `Error: ` is the expected error message.
+// - A last line of `...` stands for more rows that are not shown.
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const docsDir = path.join(root, 'docs/api');
@@ -33,13 +34,13 @@ function signature(def: FunctionDef): string {
   return `${PREFIX}${def.name}(${params.join(', ')})`;
 }
 
-/** A block of code in a page, with what follows its opening fence. */
+/** A code block in a page, with the text after its opening fence. */
 interface Block {
   info: string;
   lines: string[];
 }
 
-/** The part of a page under a heading, which is the name of a function. */
+/** A section of a page. Its heading is the name of a function. */
 interface Section {
   name: string;
   blocks: Block[];
@@ -137,7 +138,7 @@ test('every documented function is in the function table', () => {
 
 for (const def of functions) {
   const name = PREFIX + def.name;
-  test(`${name} is documented, and its examples give what they show`, () => {
+  test(`${name} is documented and its examples give the documented results`, () => {
     const section = documented.get(name);
     assert.ok(section, `${name} has no section in docs/api`);
     assert.equal(section.group, def.group, 'It is on the page for its group');
@@ -161,7 +162,7 @@ test('the README lists every function', () => {
   }
 });
 
-test('the H3 version badge in the README is the version of H3 in h3-js', () => {
+test('the H3 version badge in the README matches h3-js', () => {
   const version = readFileSync(
     path.join(root, 'node_modules/h3-js/H3_VERSION'),
     'utf8',

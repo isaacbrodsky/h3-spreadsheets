@@ -38,7 +38,10 @@ export const vertexes: FunctionDef[] = [
     group: 'vertexes',
     description: 'The vertexes of a cell.',
     params: [CELL],
-    returns: { shape: 'column', description: 'Each vertex, in order.' },
+    returns: {
+      shape: 'column',
+      description: 'Each vertex, in vertex_num order.',
+    },
     impl: (h3, cell) => h3.cellToVertexes(cell),
   }),
   define({
@@ -46,7 +49,7 @@ export const vertexes: FunctionDef[] = [
     group: 'vertexes',
     description: 'The latitude of a vertex.',
     params: [VERTEX],
-    returns: { shape: 'value', description: 'Latitude in degrees.' },
+    returns: { shape: 'value', description: 'The latitude, in degrees.' },
     impl: (h3, vertex) => h3.vertexToLatLng(vertex)[0],
   }),
   define({
@@ -54,7 +57,7 @@ export const vertexes: FunctionDef[] = [
     group: 'vertexes',
     description: 'The longitude of a vertex.',
     params: [VERTEX],
-    returns: { shape: 'value', description: 'Longitude in degrees.' },
+    returns: { shape: 'value', description: 'The longitude, in degrees.' },
     impl: (h3, vertex) => h3.vertexToLatLng(vertex)[1],
   }),
   define({
@@ -64,14 +67,14 @@ export const vertexes: FunctionDef[] = [
     params: [VERTEX],
     returns: {
       shape: 'table',
-      description: 'One row: the latitude, and the longitude.',
+      description: 'One row: the latitude and the longitude, in degrees.',
     },
     impl: (h3, vertex) => [h3.vertexToLatLng(vertex)],
   }),
   define({
     name: 'VERTEX_TO_LATLNG_WKT',
     group: 'vertexes',
-    description: 'The position of a vertex, as a WKT point.',
+    description: 'The position of a vertex as a WKT point.',
     params: [VERTEX],
     returns: { shape: 'value', description: 'A WKT POINT.' },
     impl: (h3, vertex) => pointWkt(h3.vertexToLatLng(vertex)),
@@ -79,7 +82,7 @@ export const vertexes: FunctionDef[] = [
   define({
     name: 'VERTEX_TO_LATLNG_GEOJSON',
     group: 'vertexes',
-    description: 'The position of a vertex, as a GeoJSON point.',
+    description: 'The position of a vertex as a GeoJSON point.',
     params: [VERTEX],
     returns: { shape: 'value', description: 'A GeoJSON Point.' },
     impl: (h3, vertex) => pointGeoJson(h3.vertexToLatLng(vertex)),

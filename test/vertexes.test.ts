@@ -15,7 +15,7 @@ const VERTEXES = [
   '239283082803ffff',
 ];
 const PENTAGON = '8009fffffffffff';
-// Has the form of a vertex, but not of a cell that exists.
+// Has the form of a vertex, but its cell does not exist.
 const NOT_A_VERTEX = '20ffffffffffffff';
 
 test('CELL_TO_VERTEX', () => {
@@ -92,7 +92,7 @@ test('VERTEX_TO_LATLNG_WKT and VERTEX_TO_LATLNG_GEOJSON', () => {
   );
 });
 
-test('an index that is not a vertex', () => {
+test('an index that is not a vertex is an error', () => {
   for (const name of [
     'VERTEX_TO_LAT',
     'VERTEX_TO_LNG',

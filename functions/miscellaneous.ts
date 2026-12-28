@@ -2,15 +2,15 @@
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 import { define, param, type FunctionDef } from '../core/definition.ts';
-// The version of the H3 library that h3-js is built from, which h3-js
-// records in its H3_VERSION file but does not export. A test checks this
-// against that file, so it has to change when h3-js is updated.
+// The version of the H3 library that h3-js is built from. h3-js does not
+// export it, so update this constant when you update h3-js. A test compares
+// it with the H3_VERSION file of h3-js.
 export const H3_VERSION = '4.5.0';
 
 const RES = param({
   name: 'res',
   type: 'res',
-  description: 'Resolution, 0 to 15.',
+  description: 'The resolution, 0 to 15.',
 });
 
 export const miscellaneous: FunctionDef[] = [
@@ -41,21 +41,29 @@ export const miscellaneous: FunctionDef[] = [
   define({
     name: 'DEGS_TO_RADS',
     group: 'miscellaneous',
-    description: 'An angle in degrees, in radians.',
+    description: 'An angle converted from degrees to radians.',
     params: [
-      { name: 'degrees', type: 'number', description: 'An angle in degrees.' },
+      {
+        name: 'degrees',
+        type: 'number',
+        description: 'The angle, in degrees.',
+      },
     ],
-    returns: { shape: 'value', description: 'The angle in radians.' },
+    returns: { shape: 'value', description: 'The angle, in radians.' },
     impl: (h3, degrees) => h3.degsToRads(degrees),
   }),
   define({
     name: 'RADS_TO_DEGS',
     group: 'miscellaneous',
-    description: 'An angle in radians, in degrees.',
+    description: 'An angle converted from radians to degrees.',
     params: [
-      { name: 'radians', type: 'number', description: 'An angle in radians.' },
+      {
+        name: 'radians',
+        type: 'number',
+        description: 'The angle, in radians.',
+      },
     ],
-    returns: { shape: 'value', description: 'The angle in degrees.' },
+    returns: { shape: 'value', description: 'The angle, in degrees.' },
     impl: (h3, radians) => h3.radsToDegs(radians),
   }),
   define({

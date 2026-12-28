@@ -10,7 +10,7 @@ export { H3FunctionError } from './errors.ts';
 export type * from './definition.ts';
 export type { Limits, Options, Runtime } from './runtime.ts';
 
-/** A runtime for every function in the table, backed by h3-js. */
+/** Creates a runtime for every function in the table, backed by h3-js. */
 export function create(options?: Options): Runtime {
   const checks = {
     cell: h3.isValidCell,

@@ -17,8 +17,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export async function buildSheets(outDir: string): Promise<void> {
   const code = [
     await header('H3 functions for Google Sheets.', [
-      'Generated file. To use it, paste it into a script file under',
-      'Extensions > Apps Script in a spreadsheet.',
+      'Generated file. To install it, paste it into a script file under',
+      'Extensions > Apps Script in your spreadsheet.',
     ]),
     await bundle(path.join(here, 'entry.ts')),
     wrappers(functions),

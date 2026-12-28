@@ -10,40 +10,47 @@ npm run build
 
 `npm run build` writes the Google Sheets script to `dist/sheets` and the Excel add-in to `dist/excel`.
 
-# Types
+# Checks
 
 ```bash
 npm run typecheck
 npm run type-coverage
+npm run coverage
+npm run format
 ```
 
-- `npm run typecheck` checks the code twice. The second check, with `tsconfig.shipped.json`, is of the code that goes into the scripts, against the library of ES2019 alone. The build converts newer syntax for the hosts of the scripts, but it cannot convert a call to a newer method, such as `Array.prototype.at`, so this check fails on one.
-- `npm run type-coverage` fails if anything in the checked code is of type `any`, or is a type assertion. Coverage is 100%.
+- `npm run typecheck` runs two checks: all the code, then only the code that goes into the scripts (with `tsconfig.shipped.json`), against the ES2019 library alone. The second check catches a call to a method newer than ES2019, such as `Array.prototype.at`, which the build cannot convert.
+- `npm run type-coverage` fails if anything in the checked code has type `any` or is a type assertion.
+- `npm run coverage` runs the tests, prints a coverage report, fails if coverage is below 100% and writes `lcov.info`.
+- `npm run format` formats the code with [Prettier](https://prettier.io/).
+
+The test workflow runs these checks. It adds the coverage report to the summary of each run, uploads `lcov.info` as the `coverage` artifact and sends it to [Codecov](https://codecov.io/), which needs the repository's `CODECOV_TOKEN` secret.
+
+# Code
+
+| Directory              | Contents                                                                                                                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [functions](functions) | The function definitions (name, parameters, help text and implementation), one file for each section of the H3 API, and the geometry code they share. Both spreadsheets are generated from them. |
+| [core](core)           | Checks and converts arguments, applies a function to ranges, and reports errors.                                                                                                                 |
+| [sheets](sheets)       | Generates the Google Sheets script from the definitions.                                                                                                                                         |
+| [excel](excel)         | Generates the Excel add-in from the definitions.                                                                                                                                                 |
+| [build](build)         | Code shared by the two builds.                                                                                                                                                                   |
+| [site](site)           | Builds the website.                                                                                                                                                                              |
+| [docs/api](docs/api)   | The function reference.                                                                                                                                                                          |
+| [test](test)           | The tests.                                                                                                                                                                                       |
 
 Define a function with `define`, from [core/definition.ts](core/definition.ts). It types the implementation's arguments from the parameters (text for a `cell`, a number or `undefined` for an optional `res`, and so on) and its result from the shape of the result.
 
-The code has only syntax that can be removed to leave plain JavaScript (same as Node's requirements for typed code): no enums, namespaces or parameter properties. Imports name the `.ts` file.
+The code has only syntax that can be removed to leave plain JavaScript (same as Node's requirements for typed code): no enums, namespaces or parameter properties. Imports include the `.ts` extension.
 
-The Google Sheets script is `Code.js`, which is h3-js and the core library in one bundle followed by a function for each formula, and the `appsscript.json` manifest. The tests load that built file into a JavaScript context without the globals of a browser or of Node, as Apps Script is.
+# Google Sheets script
 
-Each run of the test workflow has the built packages as artifacts, `h3-sheets` and `h3-excel`. Publishing a release attaches them to the release: the Google Sheets script as a zip file and as `Code.js` alone, and the Excel add-in as a zip file. The release's tag must be `v` followed by the version in `package.json`.
+`dist/sheets` has two files:
 
-If the repository is public, the release workflow also attests where the files were built. Check a file with `gh attestation verify`.
+- `Code.js` is h3-js and the core library in one bundle, followed by a function for each formula.
+- `appsscript.json` is the Apps Script manifest.
 
-`npm run coverage` runs the tests with a coverage report, fails if coverage is below 100%, and writes the coverage data to `lcov.info`. The test workflow shows the report on the summary page of each run and uploads `lcov.info` as the `coverage` artifact. It also uploads to [Codecov](https://codecov.io/), with the repository's `CODECOV_TOKEN` secret.
-
-The source is in these directories:
-
-| Directory              | Contents                                                                                                                                                                                                             |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [functions](functions) | The function definitions, one file for each part of the H3 API. Each definition has the function's name, parameters and help text along with its implementation, so that the same table can drive both spreadsheets. |
-| [core](core)           | Checks and converts arguments, applies a function to ranges, and reports errors.                                                                                                                                     |
-| [sheets](sheets)       | Generates the Google Sheets script from the definitions.                                                                                                                                                             |
-| [excel](excel)         | Generates the Excel add-in from the definitions.                                                                                                                                                                     |
-| [build](build)         | What the two builds share.                                                                                                                                                                                           |
-| [site](site)           | Builds the website.                                                                                                                                                                                                  |
-
-`npm run format` formats the source with [Prettier](https://prettier.io/).
+The tests load the built `Code.js` into a JavaScript context with no browser or Node globals, like Apps Script.
 
 # Excel add-in
 
@@ -68,12 +75,23 @@ To try the add-in, serve `dist/excel` at that address and [sideload](https://lea
 
 The tests load the built `functions.js` with a stand-in for the `CustomFunctions` object that Excel provides, and call the functions as the Excel documentation says Excel calls them. The tests here do not invoke Excel.
 
+# Releases
+
+To release, publish a GitHub release whose tag is `v` followed by the version in `package.json`, such as `v0.1.0`. The release workflow builds the packages and attaches them to the release:
+
+- the Google Sheets script, as a zip file and as `Code.js` alone
+- the Excel add-in, as a zip file
+
+The test workflow also uploads the built packages on each run, as the artifacts `h3-sheets` and `h3-excel`.
+
+If the repository is public, the release workflow also attests where the files were built. Check a file with `gh attestation verify`.
+
 # Website
 
 `npm run build:site` writes the website to `dist/site`:
 
-- The README is the home page, with links to download the packages.
-- Each file of the function reference in `docs/api` is a page.
+- The home page is the README, with links to download the packages.
+- Each file in `docs/api` becomes a page of the function reference.
 - `sheets/` has the built Google Sheets script and `excel/` has the built Excel add-in (written by `npm run build`).
 
 The Excel add-in in the site is served by the site, so the build needs the address of the site for the add-in's manifest:
@@ -84,7 +102,7 @@ npm run build:site -- --base-url https://example.com/h3/
 
 The `pages` workflow builds the site and publishes it with [GitHub Pages](https://docs.github.com/pages) when a version tag such as `v1.2.3` is pushed, or when it is run manually. It takes the address from GitHub Pages.
 
-The code that builds the site is in [site](site). It renders the Markdown with [marked](https://marked.js.org/). A link to a file that is a page goes to that page, and a link to any other file of the repository goes to the file on GitHub.
+The code that builds the site is in [site](site). It renders the Markdown with [marked](https://marked.js.org/). A link to a file that is a page becomes a link to that page, and a link to any other file in the repository goes to the file on GitHub.
 
 # Updating h3-js
 

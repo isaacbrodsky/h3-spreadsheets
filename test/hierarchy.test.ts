@@ -114,7 +114,7 @@ test('CELL_TO_CHILDREN', () => {
   assert.equal(call('CELL_TO_CHILDREN', ''), '');
 });
 
-test('CELL_TO_CHILDREN is in the order of CELL_TO_CHILD_POS', () => {
+test('CELL_TO_CHILDREN returns children in the order of CELL_TO_CHILD_POS', () => {
   const children = call('CELL_TO_CHILDREN', CELL);
   assert.deepEqual(
     call('CELL_TO_CHILD_POS', children, 9),

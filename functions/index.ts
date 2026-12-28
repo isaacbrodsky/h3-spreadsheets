@@ -1,9 +1,8 @@
 // Copyright 2026 Isaac Brodsky
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-// The function table: every spreadsheet function, with what is needed to
-// run it and to describe it to the spreadsheet. What a definition holds is
-// described with its type, `Definition`, in ../core/definition.ts.
+// The function table: every spreadsheet function, with its implementation
+// and help text. See `Definition` in ../core/definition.ts for the fields.
 
 import type { FunctionDef } from '../core/definition.ts';
 import { directedEdges } from './directedEdges.ts';

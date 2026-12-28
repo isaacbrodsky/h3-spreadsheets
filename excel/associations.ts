@@ -1,8 +1,8 @@
 // Copyright 2026 Isaac Brodsky
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-// The source of the functions that Excel calls: one for each function in
-// the table, registered under its id in functions.json.
+// Generates the functions that Excel calls: one for each function in the
+// table, registered under its id in functions.json.
 
 import type { FunctionDef } from '../core/definition.ts';
 
@@ -10,13 +10,13 @@ const START = `(function () {
   /**
    * Makes the function that Excel calls for a formula.
    *
-   * Excel gives each argument as a range, which is an array of rows, and
-   * gives null for an optional argument that is left out. The result goes
-   * back as a range too: one cell for a single value. An error becomes
-   * #VALUE! in the cell, with its message on the cell's error indicator.
+   * Excel passes each argument as a range (an array of rows), and null for
+   * an omitted optional argument. The result is returned as a range too: a
+   * single value becomes one cell. An error becomes #VALUE! in the cell,
+   * with its message on the cell's error indicator.
    *
-   * Excel gives the arguments of a repeating parameter as one array, with
-   * a range for each. They are passed on as arguments of their own.
+   * Excel passes the arguments of a repeating parameter as one array of
+   * ranges. They are spread into separate arguments.
    */
   function formula(name, parameters, repeating) {
     return function () {

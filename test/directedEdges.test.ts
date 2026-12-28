@@ -106,7 +106,7 @@ test('DIRECTED_EDGE_TO_BOUNDARY_WKT and DIRECTED_EDGE_TO_BOUNDARY_GEOJSON', () =
   assert.equal(call('DIRECTED_EDGE_TO_BOUNDARY_WKT', ''), '');
 });
 
-test('a cell in place of a directed edge', () => {
+test('a cell in place of a directed edge is an error', () => {
   for (const name of [
     'GET_DIRECTED_EDGE_ORIGIN',
     'GET_DIRECTED_EDGE_DESTINATION',

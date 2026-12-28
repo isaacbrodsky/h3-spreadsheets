@@ -2,7 +2,7 @@
 
 These functions convert between points and cells. They follow the [H3 indexing functions](https://h3geo.org/docs/api/indexing).
 
-Latitude and longitude are in degrees. In WKT and GeoJSON results the longitude comes first, and coordinates have 15 significant digits.
+Latitude and longitude are in degrees. In WKT and GeoJSON results the longitude comes first, and coordinates are rounded to 15 significant digits.
 
 ## H3_LATLNG_TO_CELL
 
@@ -30,6 +30,8 @@ Given a column of latitudes and a column of longitudes, it returns a column of c
 8928308280fffff
 89754e64993ffff
 ```
+
+It fails if the resolution is not from 0 to 15:
 
 ```formula
 =H3_LATLNG_TO_CELL(37.7759, -122.418, 16)
@@ -76,9 +78,9 @@ The longitude of the center of a cell.
 H3_CELL_TO_LATLNG(cell)
 ```
 
-The center of a cell, in two cells: the latitude, and the longitude in the cell to its right.
+The center of a cell, in two columns: latitude, then longitude.
 
-- `cell`: a cell. It must be a single cell, not a range. For a range, use [H3_CELL_TO_LAT](#h3_cell_to_lat) and [H3_CELL_TO_LNG](#h3_cell_to_lng).
+- `cell`: a cell. It must be a single value, not a range. For a range, use [H3_CELL_TO_LAT](#h3_cell_to_lat) and [H3_CELL_TO_LNG](#h3_cell_to_lng).
 - Returns the latitude and the longitude in degrees.
 - H3 function: [cellToLatLng](https://h3geo.org/docs/api/indexing#celltolatlng)
 
@@ -96,7 +98,7 @@ H3_CELL_TO_LATLNG_WKT(cell)
 The center of a cell as a WKT `POINT`.
 
 - `cell`: a cell.
-- Returns text.
+- Returns the WKT, as text.
 - H3 function: [cellToLatLng](https://h3geo.org/docs/api/indexing#celltolatlng)
 
 ```formula
@@ -113,7 +115,7 @@ H3_CELL_TO_LATLNG_GEOJSON(cell)
 The center of a cell as a GeoJSON `Point`.
 
 - `cell`: a cell.
-- Returns text.
+- Returns the GeoJSON, as text.
 - H3 function: [cellToLatLng](https://h3geo.org/docs/api/indexing#celltolatlng)
 
 ```formula
@@ -127,9 +129,9 @@ The center of a cell as a GeoJSON `Point`.
 H3_CELL_TO_BOUNDARY(cell)
 ```
 
-The corners of a cell, in a row for each corner: its latitude, and its longitude in the cell to the right.
+The corners of a cell, one row per corner, in two columns: latitude, then longitude.
 
-- `cell`: a cell. It must be a single cell, not a range.
+- `cell`: a cell. It must be a single value, not a range.
 - Returns six rows for a hexagon and five for a pentagon, and more for a cell that crosses an edge of the icosahedron. The first corner is not repeated at the end.
 - H3 function: [cellToBoundary](https://h3geo.org/docs/api/indexing#celltoboundary)
 
@@ -152,7 +154,7 @@ H3_CELL_TO_BOUNDARY_WKT(cell)
 The outline of a cell as a WKT `POLYGON`.
 
 - `cell`: a cell.
-- Returns text. The first point is repeated at the end, to close the ring.
+- Returns the WKT, as text. The first corner is repeated at the end to close the ring.
 - H3 function: [cellToBoundary](https://h3geo.org/docs/api/indexing#celltoboundary)
 
 ```formula
@@ -169,7 +171,7 @@ H3_CELL_TO_BOUNDARY_GEOJSON(cell)
 The outline of a cell as a GeoJSON `Polygon`.
 
 - `cell`: a cell.
-- Returns text. The first point is repeated at the end, to close the ring.
+- Returns the GeoJSON, as text. The first corner is repeated at the end to close the ring.
 - H3 function: [cellToBoundary](https://h3geo.org/docs/api/indexing#celltoboundary)
 
 ```formula

@@ -6,8 +6,8 @@
 
 import { create, type Argument, type Result } from '../core/index.ts';
 
-// In Excel a function is named with the namespace of its add-in and a
-// period: H3GEO.LATLNG_TO_CELL.
+// Excel puts the namespace of the add-in and a period before the name of
+// a function: H3GEO.LATLNG_TO_CELL.
 const runtime = create({ prefix: 'H3GEO.' });
 
 export function call(name: string, args: readonly Argument[]): Result {

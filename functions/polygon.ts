@@ -13,14 +13,15 @@ const WKT_POLYGON = /\s*\(((?:[^()]*\([^()]*\))*[^()]*)\)\s*(,|$)/y;
 const WKT_RING = /\s*\(([^()]*)\)\s*(,|$)/y;
 const WKT_POINT = new RegExp(String.raw`^\s*(${NUMBER})\s+(${NUMBER})\s*$`);
 
-/** Whether both of a pair of values are numbers that H3 can take. */
+/** Whether both values of a pair are finite numbers. */
 function isPoint(pair: [unknown, unknown]): pair is Point {
   return Number.isFinite(pair[0]) && Number.isFinite(pair[1]);
 }
 
 /**
- * A ring as H3 takes it: without the last point when it repeats the
- * first, and with three points or more. Otherwise, null.
+ * Converts points to a ring for H3, without the last point when it repeats
+ * the first. Returns null if a value is not a finite number, or if the
+ * ring has fewer than three points.
  */
 function ring(points: [unknown, unknown][]): Ring | null {
   if (!points.every(isPoint)) {
@@ -109,7 +110,7 @@ export function polygonsFromWkt(text: string): Polygon[] | null {
   return rings && [rings];
 }
 
-/** An array of values that are still to be checked. */
+/** `Array.isArray`, but narrowing to `unknown[]` and not `any[]`. */
 function isArray(value: unknown): value is unknown[] {
   return Array.isArray(value);
 }

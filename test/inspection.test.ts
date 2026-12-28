@@ -8,7 +8,7 @@ import { CELL, assertFails, call, column, number, rows } from './helpers.ts';
 const PENTAGON = '8009fffffffffff';
 const EDGE = '16928308280fffff';
 const VERTEX = '229283082803ffff';
-// Has the form of a cell, but its base cell number is not one.
+// Has the form of a cell, but its base cell number is out of range.
 const NOT_A_CELL = '80fffffffffffff';
 
 test('GET_RESOLUTION', () => {
@@ -57,7 +57,7 @@ test('CONSTRUCT_CELL', () => {
   assert.equal(call('CONSTRUCT_CELL', 4), PENTAGON);
   assert.equal(call('CONSTRUCT_CELL', 4, ''), PENTAGON);
   assert.equal(call('CONSTRUCT_CELL', 20, 0), '81283ffffffffff');
-  // The digits can each be an argument, as the arguments of SUM are.
+  // Each digit can be an argument of its own.
   assert.equal(call('CONSTRUCT_CELL', 20, 0, 6, 0), '832830fffffffff');
   // Or a range, across or down.
   assert.equal(call('CONSTRUCT_CELL', 20, [[0, 6, 0]]), '832830fffffffff');
@@ -65,7 +65,7 @@ test('CONSTRUCT_CELL', () => {
   // Or both.
   assert.equal(call('CONSTRUCT_CELL', 20, 0, [[6, 0]]), '832830fffffffff');
   assert.equal(call('CONSTRUCT_CELL', 20, [[0, 6]], 0), '832830fffffffff');
-  // Blank cells are left out.
+  // Blanks are ignored.
   assert.equal(
     call('CONSTRUCT_CELL', 20, 0, '', [[6, '', 0]]),
     '832830fffffffff',
