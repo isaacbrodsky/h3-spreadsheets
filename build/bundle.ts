@@ -4,7 +4,7 @@
 // Code shared by the builds.
 
 import { build } from 'esbuild';
-import { readFile } from 'node:fs/promises';
+import { copyFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -54,7 +54,17 @@ export async function bundle(entry: string): Promise<string> {
     .trim();
 }
 
-/** Returns the comment at the top of a built script. */
+/** Copies LICENSE and NOTICE into a directory of built files. */
+export async function copyNotices(outDir: string): Promise<void> {
+  for (const file of ['LICENSE', 'NOTICE']) {
+    await copyFile(path.join(root, file), path.join(outDir, file));
+  }
+}
+
+/**
+ * Returns the comment at the top of a built script. The NOTICE file contains
+ * the same notices.
+ */
 export async function header(
   title: string,
   notes: readonly string[],

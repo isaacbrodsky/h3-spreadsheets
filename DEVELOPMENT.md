@@ -57,6 +57,8 @@ To release, publish a GitHub release whose tag is `v` followed by the version in
 
 The test workflow also uploads the built script on each run, as the artifact `h3-sheets`.
 
+If the repository is public, the release workflow also attests where the files were built. Check a file with `gh attestation verify`.
+
 # Website
 
 `npm run build:site` writes the website to `dist/site`:

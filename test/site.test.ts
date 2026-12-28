@@ -134,10 +134,17 @@ test('every link within the site leads to a file and a heading in it', async () 
 });
 
 test('the site has the Google Sheets script', async () => {
-  for (const file of ['sheets/Code.js', 'sheets/appsscript.json']) {
+  for (const file of [
+    'sheets/Code.js',
+    'sheets/appsscript.json',
+    'sheets/LICENSE',
+    'sheets/NOTICE',
+  ]) {
     assert.equal(await read(path.join('site', file)), await read(file), file);
   }
   assert.match(await read('site/style.css'), /color-scheme/);
+  assert.equal(await read('site/LICENSE'), await read('sheets/LICENSE'));
+  assert.equal(await read('site/NOTICE'), await read('sheets/NOTICE'));
 });
 
 test('a link to a page of the site is relative to the page it is on', () => {
@@ -205,6 +212,34 @@ test('after the first title, each heading is a level lower', () => {
     render('# A\n\n## B\n\n# C\n\n## D', HOME, PAGES),
     '<h1 id="a">A</h1>\n<h2 id="b">B</h2>\n<h2 id="c">C</h2>\n<h3 id="d">D</h3>\n',
   );
+});
+
+test('a paragraph of badges is removed', () => {
+  assert.equal(
+    render(
+      '# A\n\n' +
+        '[![a](https://example.org/a.svg)](LICENSE)\n' +
+        '![b](//example.org/b.svg)\n\n' +
+        'Text ![c](https://example.org/c.svg)',
+      HOME,
+      PAGES,
+    ),
+    '<h1 id="a">A</h1>\n<p>Text <img src="https://example.org/c.svg" alt="c"></p>\n',
+  );
+});
+
+test('the pages load nothing from other sites', async () => {
+  for (const page of await sitePages()) {
+    const html = await read(path.join('site', page.output));
+    const loaded = [
+      ...html.matchAll(/<[^>]+\ssrc(?:set)?="([^"]*)"/g),
+      ...html.matchAll(/<link\s[^>]*\shref="([^"]*)"/g),
+    ].map((match) => match[1] ?? '');
+    assert.ok(loaded.length > 0, page.output);
+    for (const address of loaded) {
+      assert.doesNotMatch(address, /^([a-z][a-z0-9+.-]*:|\/\/)/i, page.output);
+    }
+  }
 });
 
 test('a table is in a box that scrolls', () => {
