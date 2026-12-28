@@ -133,3 +133,16 @@ test('the README lists every function', () => {
     );
   }
 });
+
+test('the H3 version badge in the README is the version of H3 in h3-js', () => {
+  const version = readFileSync(
+    path.join(root, 'node_modules/h3-js/H3_VERSION'),
+    'utf8',
+  ).trim();
+  const readme = readFileSync(path.join(root, 'README.md'), 'utf8');
+  assert.ok(
+    readme.includes(
+      `[![H3 Version](https://img.shields.io/badge/h3-v${version}-blue.svg)](https://github.com/uber/h3/releases/tag/v${version})`,
+    ),
+  );
+});
