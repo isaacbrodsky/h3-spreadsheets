@@ -24,7 +24,7 @@ The functions are then available in that spreadsheet, and in copies made of it. 
 
 # Excel
 
-The functions are also built as an Excel add-in, for Excel on the web and Excel for Microsoft 365. In Excel they are named with a period after `H3`, not an underscore: `=H3.LATLNG_TO_CELL(37.7759, -122.418, 9)`. They are otherwise the same functions, and the reference applies to both.
+The same functions are available as an add-in for Excel on the web and Excel for Microsoft 365. The only difference is the name: Excel uses a period after `H3` where Google Sheets uses an underscore, so `H3_LATLNG_TO_CELL` is `=H3.LATLNG_TO_CELL(37.7759, -122.418, 9)` in Excel. The function reference covers both.
 
 The add-in is not in the Office Store. To try it, serve its files over HTTPS and sideload its manifest, as described in [DEVELOPMENT.md](DEVELOPMENT.md#excel-add-in).
 
