@@ -32,7 +32,16 @@ Each run of the test workflow has the built packages as artifacts, `h3-sheets` a
 
 `npm run coverage` runs the tests with a coverage report, and writes the coverage data to `lcov.info`. The test workflow shows the report on the summary page of each run and uploads `lcov.info` as the `coverage` artifact. It also uploads to [Codecov](https://codecov.io/), with the repository's `CODECOV_TOKEN` secret.
 
-The functions are defined in [functions](functions), one file for each part of the H3 API. Each definition has the function's name, parameters and help text along with its implementation, so that the same table can drive both spreadsheets. [sheets](sheets) generates the Google Sheets script from it, and [excel](excel) generates the Excel add-in. [build](build) has what the two builds share, and [site](site) builds the website. [core](core) checks and converts arguments, applies a function to ranges, and reports errors.
+The source is in these directories:
+
+| Directory              | Contents                                                                                                                                                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [functions](functions) | The function definitions, one file for each part of the H3 API. Each definition has the function's name, parameters and help text along with its implementation, so that the same table can drive both spreadsheets. |
+| [core](core)           | Checks and converts arguments, applies a function to ranges, and reports errors.                                                                                                                                     |
+| [sheets](sheets)       | Generates the Google Sheets script from the definitions.                                                                                                                                                             |
+| [excel](excel)         | Generates the Excel add-in from the definitions.                                                                                                                                                                     |
+| [build](build)         | What the two builds share.                                                                                                                                                                                           |
+| [site](site)           | Builds the website.                                                                                                                                                                                                  |
 
 `npm run format` formats the source with [Prettier](https://prettier.io/).
 
