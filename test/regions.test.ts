@@ -493,7 +493,7 @@ test('multi-polygons, features and empty polygons', () => {
 });
 
 test('a polygon that is too large for the resolution', () => {
-  // More cells than a result can have rows. H3 is not asked for them.
+  // More cells than the limit on rows, so H3 is not called.
   for (const [name, polygon] of [
     ['POLYGON_WKT_TO_CELLS', RECTANGLE],
     ['POLYGON_GEOJSON_TO_CELLS', RECTANGLE_GEOJSON],
@@ -501,7 +501,7 @@ test('a polygon that is too large for the resolution', () => {
     ['POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL', RECTANGLE_GEOJSON],
   ] as const) {
     assertFails(
-      `H3_${name}: the result is about 640000 rows, more than the limit of 100000`,
+      `H3_${name}: the result has about 640000 rows, more than the limit of 100000`,
       name,
       polygon,
       12,
@@ -509,7 +509,7 @@ test('a polygon that is too large for the resolution', () => {
   }
   // Across the antimeridian, the polygon is 2 degrees wide, not 358.
   assertFails(
-    'H3_POLYGON_WKT_TO_CELLS: the result is about 230000 rows, more than the limit of 100000',
+    'H3_POLYGON_WKT_TO_CELLS: the result has about 230000 rows, more than the limit of 100000',
     'POLYGON_WKT_TO_CELLS',
     'POLYGON((179 0,-179 0,-179 1,179 1,179 0))',
     9,
