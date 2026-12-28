@@ -1,11 +1,12 @@
 {
-  // Checks the code that goes into the Google Sheets script against the
-  // ES2019 library alone, with no Node or browser types. The build converts
-  // newer syntax, but it cannot convert a call to a newer method.
+  // Checks the code that goes into the Google Sheets script and the Excel
+  // add-in against the ES2019 library alone, with no Node or browser types.
+  // The build converts newer syntax, but it cannot convert a call to a newer
+  // method.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "lib": ["es2019"],
     "types": []
   },
-  "include": ["core", "functions", "sheets/entry.ts"]
+  "include": ["core", "functions", "sheets/entry.ts", "excel/entry.ts"]
 }

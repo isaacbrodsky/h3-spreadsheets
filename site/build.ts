@@ -2,9 +2,15 @@
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 // Builds the website in dist/site: the README as the home page, the
-// function reference, and the Google Sheets script in sheets/.
+// function reference, the Google Sheets script in sheets/ and the Excel
+// add-in in excel/.
 //
-//   node site/build.ts [output directory]
+//   node site/build.ts [--base-url URL] [output directory]
+//
+// The base URL is the HTTPS address the site will be served from. The
+// manifest of the Excel add-in needs it, to say where the add-in's files
+// are. It can also be given in the environment variable H3_SITE_BASE_URL.
+// Without one it is https://localhost:3000/.
 //
 // The home page shows the date the site was built. Set SOURCE_DATE_EPOCH (in
 // seconds) to fix that date.
@@ -18,7 +24,13 @@ import {
 } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { copyNotices, root } from '../build/bundle.ts';
+import {
+  buildExcel,
+  DEFAULT_BASE_URL,
+  normalizeBaseUrl,
+} from '../excel/build.ts';
 import { buildSheets } from '../sheets/build.ts';
 import { render, titleOf, type Page } from './render.ts';
 import { downloads, template, type NavLink } from './template.ts';
@@ -59,9 +71,10 @@ export function formatDate(date: Date): string {
 export async function buildSite(
   outDir: string,
   {
+    baseUrl = DEFAULT_BASE_URL,
     date = new Date(),
     repository = root,
-  }: { date?: Date; repository?: string } = {},
+  }: { baseUrl?: string; date?: Date; repository?: string } = {},
 ): Promise<void> {
   const updated = formatDate(date);
   const pages = await sitePages(repository);
@@ -103,14 +116,23 @@ export async function buildSite(
   await copyNotices(outDir);
 
   await buildSheets(path.join(outDir, 'sheets'));
+  await buildExcel(path.join(outDir, 'excel'), {
+    baseUrl: new URL('excel/', normalizeBaseUrl(baseUrl)).href,
+  });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const outDir = path.resolve(process.argv[2] ?? 'dist/site');
+  const { values, positionals } = parseArgs({
+    options: { 'base-url': { type: 'string' } },
+    allowPositionals: true,
+  });
+  const baseUrl =
+    values['base-url'] || process.env['H3_SITE_BASE_URL'] || DEFAULT_BASE_URL;
+  const outDir = path.resolve(positionals[0] ?? 'dist/site');
   const epoch = process.env['SOURCE_DATE_EPOCH'];
   await buildSite(
     outDir,
-    epoch ? { date: new Date(Number(epoch) * 1000) } : {},
+    epoch ? { baseUrl, date: new Date(Number(epoch) * 1000) } : { baseUrl },
   );
-  console.log(`Built the website in ${outDir}`);
+  console.log(`Built the website in ${outDir}, to be served from ${baseUrl}`);
 }

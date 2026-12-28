@@ -9,7 +9,8 @@ const run = promisify(execFile);
 
 /**
  * Runs a build script from the command line in the directory `cwd` and
- * returns its output. SOURCE_DATE_EPOCH is set only if it is in `env`.
+ * returns its output. Of the variables the builds read, only those in `env`
+ * are set.
  */
 export async function runBuild(
   script: string,
@@ -17,7 +18,12 @@ export async function runBuild(
   cwd: string,
   env: Record<string, string> = {},
 ): Promise<string> {
-  const { SOURCE_DATE_EPOCH: _epoch, ...rest } = process.env;
+  const {
+    H3_EXCEL_BASE_URL: _excel,
+    H3_SITE_BASE_URL: _site,
+    SOURCE_DATE_EPOCH: _epoch,
+    ...rest
+  } = process.env;
   const { stdout } = await run(
     process.execPath,
     [fileURLToPath(new URL(`../${script}`, import.meta.url)), ...args],

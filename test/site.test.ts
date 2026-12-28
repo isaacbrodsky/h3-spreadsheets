@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
+import { buildExcel } from '../excel/build.ts';
 import { buildSheets } from '../sheets/build.ts';
 import { buildSite, formatDate, sitePages } from '../site/build.ts';
 import {
@@ -26,8 +27,10 @@ import {
 import { template } from '../site/template.ts';
 import { runBuild } from './cli.ts';
 
-// Tests the built website: its pages, the links between them, and the
-// Google Sheets script.
+// Tests the built website: its pages, the links between them, the Google
+// Sheets script and the Excel add-in.
+
+const BASE_URL = 'https://example.org/h3/';
 
 // The build date used in these tests: Dec 28, 2026.
 const EPOCH = 1798416000;
@@ -39,8 +42,9 @@ const read = (file: string): Promise<string> =>
 
 before(async () => {
   dir = await mkdtemp(path.join(tmpdir(), 'h3-site-'));
-  await buildSite(path.join(dir, 'site'), { date: DATE });
+  await buildSite(path.join(dir, 'site'), { baseUrl: BASE_URL, date: DATE });
   await buildSheets(path.join(dir, 'sheets'));
+  await buildExcel(path.join(dir, 'excel'), { baseUrl: `${BASE_URL}excel/` });
 });
 
 after(async () => {
@@ -74,11 +78,14 @@ test('the site has the home page and a page for each reference file', async () =
   }
 });
 
-test('the home page is the README, with the download', async () => {
+test('the home page is the README, with the downloads', async () => {
   const html = await read('site/index.html');
   assert.ok(html.includes('<p>Updated Dec 28, 2026</p>'));
   assert.ok(
     html.includes('For Google Sheets: add <a href="sheets/Code.js" download>'),
+  );
+  assert.ok(
+    html.includes('For Excel: sideload <a href="excel/manifest.xml" download>'),
   );
   assert.ok(html.includes('<h1 id="h3-spreadsheets">h3-spreadsheets</h1>'));
   assert.ok(html.includes('<h2 id="google-sheets">Google Sheets</h2>'));
@@ -133,15 +140,26 @@ test('every link within the site leads to a file and a heading in it', async () 
   assert.ok(checked > 100);
 });
 
-test('the site has the Google Sheets script', async () => {
+test('the site has the Google Sheets script and the Excel add-in', async () => {
   for (const file of [
     'sheets/Code.js',
     'sheets/appsscript.json',
+    'excel/functions.js',
+    'excel/functions.json',
+    'excel/functions.html',
+    'excel/manifest.xml',
     'sheets/LICENSE',
     'sheets/NOTICE',
+    'excel/LICENSE',
+    'excel/NOTICE',
   ]) {
     assert.equal(await read(path.join('site', file)), await read(file), file);
   }
+  // The add-in's files are in the excel directory of the site.
+  assert.match(
+    await read('site/excel/manifest.xml'),
+    /DefaultValue="https:\/\/example\.org\/h3\/excel\/functions\.json"/,
+  );
   assert.match(await read('site/style.css'), /color-scheme/);
   assert.equal(await read('site/LICENSE'), await read('sheets/LICENSE'));
   assert.equal(await read('site/NOTICE'), await read('sheets/NOTICE'));
@@ -161,8 +179,8 @@ test('a link to a page of the site is relative to the page it is on', () => {
 
 test('a link to another file in the repository goes to GitHub', () => {
   assert.equal(
-    siteLink('DEVELOPMENT.md#website', HOME, PAGES),
-    'https://github.com/isaacbrodsky/h3-spreadsheets/blob/main/DEVELOPMENT.md#website',
+    siteLink('DEVELOPMENT.md#excel-add-in', HOME, PAGES),
+    'https://github.com/isaacbrodsky/h3-spreadsheets/blob/main/DEVELOPMENT.md#excel-add-in',
   );
   assert.equal(
     siteLink('../../core/definition.ts', INDEXING, PAGES),
@@ -196,6 +214,7 @@ test('Markdown is rendered with links and heading ids for the site', () => {
 
 test('the id of a heading and the title of a page', () => {
   assert.equal(slug('H3_LATLNG_TO_CELL'), 'h3_latlng_to_cell');
+  assert.equal(slug('Excel add-in'), 'excel-add-in');
   assert.equal(slug('Updating h3-js'), 'updating-h3-js');
   assert.equal(slug('Ünï côdé'), 'ünï-côdé');
   assert.equal(
@@ -356,22 +375,38 @@ test('only the Markdown files in the reference become pages', async () => {
 test('the build runs from the command line', async () => {
   const cwd = await mkdtemp(path.join(tmpdir(), 'h3-site-cli-'));
   const out = path.join(cwd, 'out');
+  const manifest = (): Promise<string> =>
+    readFile(path.join(out, 'excel/manifest.xml'), 'utf8');
   try {
-    // With the same build date, the site is the same.
-    const stdout = await runBuild('site/build.ts', [out], cwd, {
-      SOURCE_DATE_EPOCH: String(EPOCH),
-    });
-    assert.match(stdout, /Built the website in /);
+    // With the same base URL and build date, the site is the same.
+    const stdout = await runBuild(
+      'site/build.ts',
+      ['--base-url', BASE_URL, out],
+      cwd,
+      { SOURCE_DATE_EPOCH: String(EPOCH) },
+    );
+    assert.match(stdout, /Built the website in .+, to be served from /);
+    assert.equal(await manifest(), await read('site/excel/manifest.xml'));
     assert.equal(
       await readFile(path.join(out, 'index.html'), 'utf8'),
       await read('site/index.html'),
     );
-    // The default directory is dist/site. The default date is today, which
-    // can change while the site is built.
+    // The base URL can come from the environment, and needs no final slash.
+    await runBuild('site/build.ts', [out], cwd, {
+      H3_SITE_BASE_URL: 'https://example.org/h3',
+    });
+    assert.equal(await manifest(), await read('site/excel/manifest.xml'));
+    // The default directory is dist/site and the default base URL is
+    // localhost. The default date is today, which can change while the site
+    // is built.
     const before = formatDate(new Date());
     const built = await runBuild('site/build.ts', [], cwd);
     const after = formatDate(new Date());
-    assert.match(built, /dist[\\/]site\n$/);
+    assert.match(built, /dist[\\/]site, to be served from /);
+    assert.match(
+      await readFile(path.join(cwd, 'dist/site/excel/manifest.xml'), 'utf8'),
+      /DefaultValue="https:\/\/localhost:3000\/excel\/functions\.json"/,
+    );
     const home = await readFile(path.join(cwd, 'dist/site/index.html'), 'utf8');
     assert.ok(
       [before, after].some((date) => home.includes(`<p>Updated ${date}</p>`)),

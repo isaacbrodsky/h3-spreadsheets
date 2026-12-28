@@ -24,9 +24,15 @@ You should see `8928308280fffff` as the result.
 
 The functions now work in that spreadsheet and in any copy of it. To update, paste the new `Code.js` over the old one.
 
+# Excel
+
+The same functions are available as an add-in for Excel on the web and Excel for Microsoft 365. The only difference is the name: Excel uses `H3GEO.` where Google Sheets uses `H3_`, so `H3_LATLNG_TO_CELL` is `=H3GEO.LATLNG_TO_CELL(37.7759, -122.418, 9)` in Excel. The function reference covers both.
+
+To try it, serve the add-in's files over HTTPS and sideload `manifest.xml`. See [DEVELOPMENT.md](DEVELOPMENT.md#excel-add-in).
+
 # Functions
 
-Function names follow the [H3 API](https://h3geo.org/docs/api/indexing), in upper case with underscores and an `H3_` prefix.
+Function names follow the [H3 API](https://h3geo.org/docs/api/indexing), in upper case with underscores and an `H3_` prefix (`H3GEO.` in Excel).
 
 ## Indexing
 

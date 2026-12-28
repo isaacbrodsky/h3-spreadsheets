@@ -34,7 +34,12 @@ jobs:
       - name: Tests
         run: npm test
 
+      # The address the Excel add-in is served from goes into its manifest.
+      # It comes from the repository variable EXCEL_BASE_URL, and without
+      # one it is https://localhost:3000/.
       - name: Build
+        env:
+          H3_EXCEL_BASE_URL: ${{ vars.EXCEL_BASE_URL }}
         run: npm run build
 
       - name: Package
@@ -43,6 +48,7 @@ jobs:
           mkdir release
           (cd sheets && zip -r "../release/h3-sheets-$TAG.zip" .)
           cp sheets/Code.js "release/h3-sheets-$TAG-Code.js"
+          (cd excel && zip -r "../release/h3-excel-$TAG.zip" .)
 
       - name: Upload the packages
         uses: actions/upload-artifact@v7
