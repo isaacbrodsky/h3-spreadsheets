@@ -19,7 +19,11 @@ export const directedEdges: FunctionDef[] = [
     group: GROUP,
     description: 'The directed edge from a cell to a neighbor.',
     params: [
-      { name: 'origin', type: 'cell', description: 'The cell it is from.' },
+      {
+        name: 'origin',
+        type: 'cell',
+        description: 'The origin cell, as text.',
+      },
       {
         name: 'destination',
         type: 'cell',
@@ -81,7 +85,11 @@ export const directedEdges: FunctionDef[] = [
     group: GROUP,
     description: 'The directed edges from a cell to each of its neighbors.',
     params: [
-      { name: 'origin', type: 'cell', description: 'An H3 cell, as text.' },
+      {
+        name: 'origin',
+        type: 'cell',
+        description: 'The origin cell, as text.',
+      },
     ],
     returns: { shape: 'column', description: 'Each directed edge.' },
     impl: (h3, origin) => h3.originToDirectedEdges(origin),

@@ -134,7 +134,7 @@ Each function is described in the [region reference](docs/api/regions.md), with 
 
 ## Measurement
 
-Each function is described in the [measurement reference](docs/api/measurement.md), with examples. A unit is `"km"`, `"m"` or `"rads"` for a length, and `"km^2"`, `"m^2"` or `"rads^2"` for an area. Without one, the result is in kilometers.
+See the [measurement reference](docs/api/measurement.md) for details and examples. `unit` is `"km"`, `"m"` or `"rads"` for a length and `"km^2"`, `"m^2"` or `"rads^2"` for an area. The averages do not take radians. The default is kilometers, or square kilometers for an area.
 
 | Function                                                   | Returns                                              |
 | ---------------------------------------------------------- | ---------------------------------------------------- |
@@ -161,7 +161,7 @@ Each function is described in the [miscellaneous reference](docs/api/miscellaneo
 
 - Latitude and longitude are in degrees, both as arguments and as results.
 - H3 indexes are hexadecimal text, such as `8928308280fffff`, both as arguments and as results. A spreadsheet number cannot hold a 64-bit index.
-- An index that is not valid is an error, and so is one of another kind, such as a directed edge where a cell is expected.
+- A function fails if an index is not valid, or is of another kind, such as a directed edge where a cell is expected.
 - A function returns a blank if any of its required arguments is a blank cell.
 - A function that returns one value can be given ranges in place of single values. It then returns one result for each cell of the range, which is much faster than a formula in every row. Ranges given to one call must be the same size.
 - A function that returns several values, such as `H3_GRID_DISK`, fills the cells below it.

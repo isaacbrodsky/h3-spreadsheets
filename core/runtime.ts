@@ -50,6 +50,7 @@ export const DEFAULT_LIMITS: Limits = {
   maxTextLength: 32767,
 };
 
+// An estimate can be wrong, so only one this far over the limit is refused.
 const ESTIMATE_MARGIN = 1.5;
 
 // What a function returns when a required argument is a blank cell: the
@@ -170,17 +171,16 @@ export function createRuntime<H>(
   function checkRows(count: number): void {
     if (count > limits.maxRows) {
       throw new H3FunctionError(
-        `the result is ${count} rows, more than the limit of ${limits.maxRows}`,
+        `the result has ${count} rows, more than the limit of ${limits.maxRows}`,
       );
     }
   }
 
-  /** An estimate can be off, so a result near the limit is computed. */
   function checkEstimate(count: number): void {
     if (count > limits.maxRows * ESTIMATE_MARGIN) {
       const about = Number(count.toPrecision(2));
       throw new H3FunctionError(
-        `the result is about ${about} rows, more than the limit of ${limits.maxRows}`,
+        `the result has about ${about} rows, more than the limit of ${limits.maxRows}`,
       );
     }
   }

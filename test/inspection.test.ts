@@ -138,7 +138,7 @@ test('CONSTRUCT_CELL errors', () => {
 
 test('IS_VALID_CELL', () => {
   assert.equal(call('IS_VALID_CELL', CELL), true);
-  // Text is read as the other functions read it.
+  // Upper case, spaces and leading zeros are accepted, as in other functions.
   for (const text of [
     '8928308280FFFFF',
     ' 8928308280fffff ',

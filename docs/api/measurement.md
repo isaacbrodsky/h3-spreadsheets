@@ -4,13 +4,13 @@ These functions give areas, lengths and distances. They follow the [H3 measureme
 
 Each takes a unit as its last argument, which can be left out:
 
-| Unit                                             | For lengths | For areas  |
-| ------------------------------------------------ | ----------- | ---------- |
-| Kilometers, which is the unit when none is given | `"km"`      | `"km^2"`   |
-| Meters                                           | `"m"`       | `"m^2"`    |
-| Radians                                          | `"rads"`    | `"rads^2"` |
+| Unit                           | For lengths | For areas  |
+| ------------------------------ | ----------- | ---------- |
+| Kilometers (the default)       | `"km"`      | `"km^2"`   |
+| Meters                         | `"m"`       | `"m^2"`    |
+| Radians (not for the averages) | `"rads"`    | `"rads^2"` |
 
-A unit can be in upper case, and an area unit can be written without the `^`, as in `"km2"`.
+Units can be in upper or lower case, and an area unit can be written without the `^`, as in `"km2"`.
 
 ## H3_CELL_AREA
 
@@ -21,9 +21,9 @@ H3_CELL_AREA(cell, [unit])
 The area of a cell. Cells at one resolution differ in area, by up to a factor of two. This is the area of this cell.
 
 - `cell`: a cell.
-- `unit`: `"km^2"`, `"m^2"` or `"rads^2"`. Without it, square kilometers.
-- Returns the area.
-- Fails if the unit is not one of those.
+- `unit`: `"km^2"`, `"m^2"` or `"rads^2"`. Defaults to square kilometers.
+- Returns the area, in that unit.
+- Fails if `unit` is not one of the units above.
 - H3 function: [cellArea](https://h3geo.org/docs/api/misc#cellareakm2)
 
 ```formula
@@ -47,7 +47,7 @@ The length of a [directed edge](directed-edges.md).
 - `edge`: a directed edge.
 - `unit`: `"km"`, `"m"` or `"rads"`. Without it, kilometers.
 - Returns the length.
-- Fails if the unit is not one of those.
+- Fails if `unit` is not one of the units above.
 - H3 function: [edgeLength](https://h3geo.org/docs/api/misc#edgelengthkm)
 
 ```formula
@@ -86,9 +86,9 @@ H3_GET_HEXAGON_AREA_AVG(res, [unit])
 The average area of a hexagon at a resolution. Pentagons are left out of the average.
 
 - `res`: the resolution, 0 to 15.
-- `unit`: `"km^2"` or `"m^2"`. Without it, square kilometers.
-- Returns the area.
-- Fails if `res` is not a whole number from 0 to 15, or the unit is not one of those.
+- `unit`: `"km^2"` or `"m^2"`. Defaults to square kilometers.
+- Returns the area, in that unit.
+- Fails if `res` is not a whole number from 0 to 15, or `unit` is not one of the units above.
 - H3 function: [getHexagonAreaAvg](https://h3geo.org/docs/api/misc#gethexagonareaavgkm2)
 
 ```formula

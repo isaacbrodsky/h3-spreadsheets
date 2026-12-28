@@ -31,7 +31,7 @@ test('GRID_DISK errors', () => {
     -1,
   );
   assertFails(
-    'H3_GRID_DISK: the result is 120601 rows, more than the limit of 100000',
+    'H3_GRID_DISK: the result has 120601 rows, more than the limit of 100000',
     'GRID_DISK',
     CELL,
     200,
@@ -142,7 +142,7 @@ test('GRID_DISK_DISTANCES errors', () => {
     -1,
   );
   assertFails(
-    'H3_GRID_DISK_DISTANCES: the result is 120601 rows, more than the limit of 100000',
+    'H3_GRID_DISK_DISTANCES: the result has 120601 rows, more than the limit of 100000',
     'GRID_DISK_DISTANCES',
     CELL,
     200,
@@ -168,7 +168,7 @@ test('GRID_RING', () => {
     1,
   );
   assertFails(
-    'H3_GRID_RING: the result is 120000 rows, more than the limit of 100000',
+    'H3_GRID_RING: the result has 120000 rows, more than the limit of 100000',
     'GRID_RING',
     CELL,
     20000,

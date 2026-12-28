@@ -41,8 +41,8 @@ const KINDS: Record<IndexType, string> = {
 };
 
 /**
- * Index text as H3 writes it: in lower case, without leading zeros. Text
- * that is not hexadecimal is not an index, and gives an empty string.
+ * Converts index text to the form H3 writes: lower case, without leading
+ * zeros. Returns an empty string for text that is not hexadecimal.
  */
 export function canonical(text: string): string {
   const index = text
@@ -52,7 +52,7 @@ export function canonical(text: string): string {
   return HEX.test(index) ? index : '';
 }
 
-/** An index of one kind, in the form H3 writes it. */
+/** Checks an index of one kind and converts it to the form H3 writes. */
 function index(type: IndexType) {
   return (value: Value, param: Param, checks: IndexChecks): string => {
     if (typeof value !== 'string') {
@@ -74,9 +74,9 @@ function index(type: IndexType) {
  * Checks and converts one argument value, by the type of its parameter.
  *
  * Spreadsheet numbers are double-precision, which cannot hold a 64-bit H3
- * index, so an index is always text. H3 does not check most indexes it is
- * given, and can return a wrong answer for one that is not valid, so each
- * is checked here.
+ * index, so an index is always text. H3 does not check most indexes, and
+ * can return a wrong answer for an invalid one, so each index is checked
+ * here.
  */
 const converters: {
   [T in ValueType]: (

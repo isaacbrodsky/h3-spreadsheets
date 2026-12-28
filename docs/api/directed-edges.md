@@ -2,7 +2,7 @@
 
 A directed edge is an index for the step from one cell to a neighboring cell. These functions follow the [H3 directed edge functions](https://h3geo.org/docs/api/uniedge).
 
-A directed edge is text, as a cell is.
+Like a cell, a directed edge is text.
 
 `H3_ARE_NEIGHBOR_CELLS` is with the [traversal functions](traversal.md#h3_are_neighbor_cells), and `H3_EDGE_LENGTH` is with the [measurement functions](measurement.md#h3_edge_length).
 
@@ -34,7 +34,7 @@ H3_IS_VALID_DIRECTED_EDGE(value)
 Whether a value is a valid directed edge.
 
 - `value`: any value.
-- Returns `TRUE` or `FALSE`. A value that is not text is not a valid directed edge. A blank gives a blank.
+- Returns `TRUE` or `FALSE`. Anything other than text is `FALSE`. A blank gives a blank.
 - H3 function: [isValidDirectedEdge](https://h3geo.org/docs/api/uniedge#isvaliddirectededge)
 
 ```formula

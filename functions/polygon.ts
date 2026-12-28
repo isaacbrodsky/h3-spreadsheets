@@ -1,9 +1,9 @@
 // Copyright 2026 Isaac Brodsky
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-// Reads polygons from WKT or GeoJSON text. A polygon is an array of rings,
-// the outline and then any holes, each an array of [latitude, longitude]
-// points as H3 takes them. The text has longitude first.
+// Reads polygons from WKT or GeoJSON text, which has the longitude first.
+// A polygon is an array of rings (the outline, then any holes), each an
+// array of points in the order H3 uses: [latitude, longitude].
 
 import type { Point, Polygon, Ring } from './geometry.ts';
 
@@ -51,7 +51,7 @@ function wktRing(text: string): Ring | null {
   return ring(points);
 }
 
-/** The rings of the body of a WKT POLYGON, or null if it is not one. */
+/** Reads the rings of the body of a WKT POLYGON, or returns null. */
 function wktPolygon(body: string): Polygon | null {
   const rings: Ring[] = [];
   let position = 0;
@@ -70,7 +70,7 @@ function wktPolygon(body: string): Polygon | null {
   }
 }
 
-/** The polygons of the body of a WKT MULTIPOLYGON, or null. */
+/** Reads the polygons of the body of a WKT MULTIPOLYGON, or returns null. */
 function wktMultiPolygon(body: string): Polygon[] | null {
   const polygons: Polygon[] = [];
   let position = 0;
@@ -90,8 +90,8 @@ function wktMultiPolygon(body: string): Polygon[] | null {
 }
 
 /**
- * The polygons of a WKT POLYGON or MULTIPOLYGON, or null if the text is
- * neither. One that is EMPTY has no polygons.
+ * Reads the polygons of a WKT POLYGON or MULTIPOLYGON. Returns null if the
+ * text is neither, and no polygons if it is EMPTY.
  */
 export function polygonsFromWkt(text: string): Polygon[] | null {
   const match = WKT.exec(text);
@@ -130,7 +130,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-/** The rings of the coordinates of a GeoJSON Polygon, or null. */
+/** Reads the rings of the coordinates of a GeoJSON Polygon, or returns null. */
 function geoJsonPolygon(coordinates: unknown): Polygon | null {
   if (!isArray(coordinates) || coordinates.length === 0) {
     return null;
@@ -146,7 +146,7 @@ function geoJsonPolygon(coordinates: unknown): Polygon | null {
   return rings;
 }
 
-/** The polygons of a GeoJSON geometry, or null. */
+/** Reads the polygons of a GeoJSON geometry, or returns null. */
 function geoJsonPolygons(geometry: unknown): Polygon[] | null {
   if (!isObject(geometry)) {
     return null;
@@ -175,8 +175,8 @@ function geoJsonPolygons(geometry: unknown): Polygon[] | null {
 }
 
 /**
- * The polygons of a GeoJSON Polygon or MultiPolygon, or of a Feature that
- * has one, or null if the text is none of those.
+ * Reads the polygons of a GeoJSON Polygon or MultiPolygon, or of a Feature
+ * that has one. Returns null if the text is none of those.
  */
 export function polygonsFromGeoJson(text: string): Polygon[] | null {
   let value: unknown;

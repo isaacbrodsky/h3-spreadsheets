@@ -157,9 +157,9 @@ export interface FunctionDef<H = H3> {
    */
   size?(h3: H, ...args: Converted[]): number;
   /**
-   * About the number of rows the result will have, where `size` cannot be
-   * known. A result estimated at well over the limit is refused before it
-   * is computed.
+   * Returns an estimate of the number of rows the result will have, where
+   * `size` cannot be known. A result estimated at well over the limit is
+   * refused before it is computed.
    */
   estimate?(h3: H, ...args: Converted[]): number;
 }
