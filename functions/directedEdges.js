@@ -1,0 +1,114 @@
+// Copyright 2026 Isaac Brodsky
+// Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+import { lineGeoJson, lineWkt } from './geometry.js';
+
+const EDGE = {
+  name: 'edge',
+  type: 'index',
+  description: 'An H3 directed edge, as text.',
+};
+
+const GROUP = 'directed-edges';
+
+export const directedEdges = [
+  {
+    name: 'CELLS_TO_DIRECTED_EDGE',
+    group: GROUP,
+    description: 'The directed edge from a cell to a neighbor.',
+    params: [
+      { name: 'origin', type: 'index', description: 'The cell it is from.' },
+      {
+        name: 'destination',
+        type: 'index',
+        description: 'The neighboring cell it is to.',
+      },
+    ],
+    returns: { shape: 'value', description: 'The directed edge, as text.' },
+    impl: (h3, origin, destination) =>
+      h3.cellsToDirectedEdge(origin, destination),
+  },
+  {
+    name: 'IS_VALID_DIRECTED_EDGE',
+    group: GROUP,
+    description: 'Whether a value is a valid directed edge.',
+    params: [
+      { name: 'value', type: 'any', description: 'The value to check.' },
+    ],
+    returns: { shape: 'value', description: 'TRUE or FALSE.' },
+    impl: (h3, value) =>
+      typeof value === 'string' && h3.isValidDirectedEdge(value),
+  },
+  {
+    name: 'GET_DIRECTED_EDGE_ORIGIN',
+    group: GROUP,
+    description: 'The cell a directed edge is from.',
+    params: [EDGE],
+    returns: { shape: 'value', description: 'The origin cell, as text.' },
+    impl: (h3, edge) => h3.getDirectedEdgeOrigin(edge),
+  },
+  {
+    name: 'GET_DIRECTED_EDGE_DESTINATION',
+    group: GROUP,
+    description: 'The cell a directed edge is to.',
+    params: [EDGE],
+    returns: { shape: 'value', description: 'The destination cell, as text.' },
+    impl: (h3, edge) => h3.getDirectedEdgeDestination(edge),
+  },
+  {
+    name: 'REVERSE_DIRECTED_EDGE',
+    group: GROUP,
+    description: 'The directed edge between the same cells the other way.',
+    params: [EDGE],
+    returns: { shape: 'value', description: 'The directed edge, as text.' },
+    impl: (h3, edge) => h3.reverseDirectedEdge(edge),
+  },
+  {
+    name: 'DIRECTED_EDGE_TO_CELLS',
+    group: GROUP,
+    description: 'The two cells of a directed edge.',
+    params: [EDGE],
+    returns: {
+      shape: 'table',
+      description: 'One row: the origin cell, and the destination cell.',
+    },
+    impl: (h3, edge) => [h3.directedEdgeToCells(edge)],
+  },
+  {
+    name: 'ORIGIN_TO_DIRECTED_EDGES',
+    group: GROUP,
+    description: 'The directed edges from a cell to each of its neighbors.',
+    params: [
+      { name: 'origin', type: 'index', description: 'An H3 cell, as text.' },
+    ],
+    returns: { shape: 'column', description: 'Each directed edge.' },
+    impl: (h3, origin) => h3.originToDirectedEdges(origin),
+  },
+  {
+    name: 'DIRECTED_EDGE_TO_BOUNDARY',
+    group: GROUP,
+    description: 'The points of the line that a directed edge follows.',
+    params: [EDGE],
+    returns: {
+      shape: 'table',
+      description: 'A row for each point: its latitude, and its longitude.',
+    },
+    impl: (h3, edge) => h3.directedEdgeToBoundary(edge),
+  },
+  {
+    name: 'DIRECTED_EDGE_TO_BOUNDARY_WKT',
+    group: GROUP,
+    description: 'The line that a directed edge follows, as WKT.',
+    params: [EDGE],
+    returns: { shape: 'value', description: 'A WKT LINESTRING.' },
+    impl: (h3, edge) => lineWkt(h3.directedEdgeToBoundary(edge)),
+  },
+  {
+    name: 'DIRECTED_EDGE_TO_BOUNDARY_GEOJSON',
+    group: GROUP,
+    description: 'The line that a directed edge follows, as GeoJSON.',
+    params: [EDGE],
+    returns: { shape: 'value', description: 'A GeoJSON LineString.' },
+    impl: (h3, edge) => lineGeoJson(h3.directedEdgeToBoundary(edge)),
+  },
+];
