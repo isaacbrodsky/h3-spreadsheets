@@ -55,11 +55,11 @@ ${body}
 /** The downloads at the top of the home page. */
 export function downloads(version: string): string {
   return `<aside>
-  <p>Version ${version}, built from the source of this site:</p>
   <ul>
-    <li><a href="sheets/Code.js" download>Code.js</a>, the script for Google Sheets</li>
-    <li><a href="excel/manifest.xml" download>manifest.xml</a>, the manifest of the Excel add-in, whose files are served from this site</li>
+    <li>For Google Sheets: add <a href="sheets/Code.js" download>Code.js</a> to a script file under Extensions &gt; Apps Script in your spreadsheet.</li>
+    <li>For Excel: sideload <a href="excel/manifest.xml" download>manifest.xml</a>.</li>
   </ul>
+  <p>Version ${version}</p>
 </aside>
 `;
 }
