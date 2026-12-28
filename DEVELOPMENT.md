@@ -52,7 +52,7 @@ The source is in these directories:
 
 The `pages` workflow builds the site and publishes it with [GitHub Pages](https://docs.github.com/pages) on each push to `main`. For the workflow to work, turn on GitHub Pages for the repository with GitHub Actions as its source, under Settings > Pages.
 
-[site](site) has the build. It renders the Markdown with [marked](https://marked.js.org/). A link to a file that is a page goes to that page, and a link to any other file of the repository goes to the file on GitHub.
+The code that builds the site is in [site](site). It renders the Markdown with [marked](https://marked.js.org/). A link to a file that is a page goes to that page, and a link to any other file of the repository goes to the file on GitHub.
 
 # Updating h3-js
 
