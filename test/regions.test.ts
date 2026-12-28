@@ -501,7 +501,7 @@ test('a polygon that is too large for the resolution', () => {
     ['POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL', RECTANGLE_GEOJSON],
   ] as const) {
     assertFails(
-      `H3_${name}: the result is about 640000 rows, more than the limit of 100000`,
+      `H3_${name}: the result has about 640000 rows, more than the limit of 100000`,
       name,
       polygon,
       12,
@@ -509,7 +509,7 @@ test('a polygon that is too large for the resolution', () => {
   }
   // Across the antimeridian, the polygon is 2 degrees wide, not 358.
   assertFails(
-    'H3_POLYGON_WKT_TO_CELLS: the result is about 230000 rows, more than the limit of 100000',
+    'H3_POLYGON_WKT_TO_CELLS: the result has about 230000 rows, more than the limit of 100000',
     'POLYGON_WKT_TO_CELLS',
     'POLYGON((179 0,-179 0,-179 1,179 1,179 0))',
     9,
@@ -604,7 +604,7 @@ test('CELLS_TO_MULTI_POLYGON errors', () => {
   }
   // An outline that is too long for a cell.
   assertFails(
-    /^H3_CELLS_TO_MULTI_POLYGON_WKT: the result is \d+ characters, more than a cell can hold \(32767\)$/,
+    /^H3_CELLS_TO_MULTI_POLYGON_WKT: the result has \d+ characters, more than the limit of 32767$/,
     'CELLS_TO_MULTI_POLYGON_WKT',
     call('GRID_DISK', CELL, 80),
   );

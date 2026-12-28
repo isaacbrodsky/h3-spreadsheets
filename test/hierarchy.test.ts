@@ -136,7 +136,7 @@ test('CELL_TO_CHILDREN errors', () => {
     16,
   );
   assertFails(
-    'H3_CELL_TO_CHILDREN: the result is 3956301258286 rows, more than the limit of 100000',
+    'H3_CELL_TO_CHILDREN: the result has 3956301258286 rows, more than the limit of 100000',
     'CELL_TO_CHILDREN',
     PENTAGON,
     15,
@@ -199,7 +199,7 @@ test('UNCOMPACT_CELLS errors', () => {
     8,
   );
   assertFails(
-    'H3_UNCOMPACT_CELLS: the result is 3956301258286 rows, more than the limit of 100000',
+    'H3_UNCOMPACT_CELLS: the result has 3956301258286 rows, more than the limit of 100000',
     'UNCOMPACT_CELLS',
     PENTAGON,
     15,

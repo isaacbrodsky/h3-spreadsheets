@@ -12,8 +12,8 @@ import type {
 } from './definition.ts';
 import { H3FunctionError } from './errors.ts';
 
-// The message H3 itself gives for a resolution that is out of range. Some
-// h3-js functions do not check the resolution, so it is checked here.
+// H3's own message for a resolution that is out of range. Some h3-js
+// functions do not check the resolution, so it is checked here.
 const RES_DOMAIN = 'Resolution argument was outside of acceptable range';
 
 const HEX = /^[0-9a-f]{1,16}$/;
@@ -25,7 +25,10 @@ const EXAMPLES: Record<IndexType, string> = {
   vertex: '22528340bfffffff',
 };
 
-/** A blank cell. Sheets passes '', and Excel may pass null. */
+/**
+ * Whether a value is a blank cell. Google Sheets passes '', and Excel may
+ * pass null.
+ */
 export function isBlank(value: CellValue): value is null | '' {
   return value === null || value === '';
 }
@@ -41,8 +44,8 @@ const KINDS: Record<IndexType, string> = {
 };
 
 /**
- * Index text as H3 writes it: in lower case, without leading zeros. Text
- * that is not hexadecimal is not an index, and gives an empty string.
+ * Converts index text to the form H3 writes: lower case, without leading
+ * zeros. Returns an empty string for text that is not hexadecimal.
  */
 export function canonical(text: string): string {
   const index = text
@@ -52,7 +55,7 @@ export function canonical(text: string): string {
   return HEX.test(index) ? index : '';
 }
 
-/** An index of one kind, in the form H3 writes it. */
+/** Checks an index of one kind and converts it to the form H3 writes. */
 function index(type: IndexType) {
   return (value: Value, param: Param, checks: IndexChecks): string => {
     if (typeof value !== 'string') {
@@ -71,7 +74,8 @@ function index(type: IndexType) {
 }
 
 /**
- * Checks and converts one argument value, by the type of its parameter.
+ * Checks and converts one argument value according to the type of its
+ * parameter.
  *
  * Spreadsheet numbers are double-precision, which cannot hold a 64-bit H3
  * index, so an index is always text. H3 does not check most indexes it is
@@ -130,10 +134,10 @@ const converters: {
   },
 };
 
-/** The parameter types a function definition can use for one value. */
+/** The parameter types for a single value. */
 export const VALUE_TYPES: readonly string[] = Object.keys(converters);
 
-/** A value that is not blank, as the type of a parameter calls for. */
+/** Checks a non-blank value and converts it to the type of its parameter. */
 export function convert<T extends ValueType>(
   param: Param,
   type: T,

@@ -243,7 +243,7 @@ test('an error in a range names the cell', () => {
 
 test('a range with more rows than the limit is an error', () => {
   fails(
-    'T_ADD: the result is 6 rows, more than the limit of 5',
+    'T_ADD: the result has 6 rows, more than the limit of 5',
     'ADD',
     [[1], [2], [3], [4], [5], [6]],
     1,
@@ -262,7 +262,7 @@ test('a result that is not a finite number is an error', () => {
 test('text longer than a cell can hold is an error', () => {
   assert.equal(call('REPEAT', 'ab', 5), 'ababababab');
   fails(
-    'T_REPEAT: the result is 12 characters, more than a cell can hold (10)',
+    'T_REPEAT: the result has 12 characters, more than the limit of 10',
     'REPEAT',
     'ab',
     6,
@@ -300,14 +300,14 @@ test('a column function does not take a range for a single value', () => {
 
 test('a size that is too large is refused before the work is done', () => {
   fails(
-    'T_COUNT_TO: the result is 2000000000 rows, more than the limit of 5',
+    'T_COUNT_TO: the result has 2000000000 rows, more than the limit of 5',
     'COUNT_TO',
     2e9,
   );
 });
 
 test('a result with too many rows is an error', () => {
-  fails('T_PAIRS: the result is 6 rows, more than the limit of 5', 'PAIRS', 6);
+  fails('T_PAIRS: the result has 6 rows, more than the limit of 5', 'PAIRS', 6);
 });
 
 test('a set of indexes is a range, read row by row, without blanks', () => {
@@ -392,10 +392,11 @@ test('a repeating parameter leaves out blanks and checks each value', () => {
 
 test('a result that is not of the shape the function declares', () => {
   // For each cell of a range, the result has to be one value.
-  fails('T_WRONG_SHAPE: row 1: the result is not one value', 'WRONG_SHAPE', [
-    [1],
-    [2],
-  ]);
+  fails(
+    'T_WRONG_SHAPE: row 1: internal error: the result is not a single value',
+    'WRONG_SHAPE',
+    [[1], [2]],
+  );
 });
 
 test('an index must be valid, and of the kind the parameter takes', () => {
@@ -440,9 +441,9 @@ test('an index must be valid, and of the kind the parameter takes', () => {
 test('a result estimated at well over the limit is refused first', () => {
   // The limit is 5 rows, and an estimate can be half as much again.
   assert.deepEqual(call('ABOUT', 2), [[0], [1]]);
-  fails('T_ABOUT: the result is 6 rows, more than the limit of 5', 'ABOUT', 6);
+  fails('T_ABOUT: the result has 6 rows, more than the limit of 5', 'ABOUT', 6);
   fails(
-    'T_ABOUT: the result is about 8.4 rows, more than the limit of 5',
+    'T_ABOUT: the result has about 8.4 rows, more than the limit of 5',
     'ABOUT',
     7,
   );
@@ -451,7 +452,7 @@ test('a result estimated at well over the limit is refused first', () => {
 test('a range of more rows than the limit is refused by its size', () => {
   const rows = Array.from({ length: 200000 }, () => [1]);
   fails(
-    'T_ADD: the result is 200000 rows, more than the limit of 5',
+    'T_ADD: the result has 200000 rows, more than the limit of 5',
     'ADD',
     rows,
     1,
