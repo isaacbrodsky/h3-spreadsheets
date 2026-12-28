@@ -1,0 +1,4 @@
+dist/
+lcov.info
+package-lock.json
+LICENSE

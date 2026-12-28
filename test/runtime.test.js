@@ -1,0 +1,253 @@
+// Copyright 2026 Isaac Brodsky
+// Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createRuntime } from '../core/runtime.js';
+
+// A small function table over a stand-in for h3-js, to test the runtime
+// apart from the real functions.
+const fakeH3 = {
+  fail() {
+    throw new Error('Cell argument was not valid (code: 5)');
+  },
+};
+const functions = [
+  {
+    name: 'ADD',
+    params: [
+      { name: 'a', type: 'number' },
+      { name: 'b', type: 'number' },
+      { name: 'c', type: 'number', optional: true },
+    ],
+    returns: { shape: 'value' },
+    impl: (h3, a, b, c = 0) => a + b + c,
+  },
+  {
+    name: 'REPEAT',
+    params: [
+      { name: 'text', type: 'text' },
+      { name: 'count', type: 'int' },
+    ],
+    returns: { shape: 'value' },
+    impl: (h3, text, count) => text.repeat(count),
+  },
+  {
+    name: 'COUNT_TO',
+    params: [{ name: 'n', type: 'int' }],
+    returns: { shape: 'column' },
+    size: (h3, n) => n,
+    impl: (h3, n) => Array.from({ length: n }, (_, i) => i + 1),
+  },
+  {
+    name: 'PAIRS',
+    params: [{ name: 'n', type: 'int' }],
+    returns: { shape: 'table' },
+    impl: (h3, n) => Array.from({ length: n }, (_, i) => [i, i * i]),
+  },
+  {
+    name: 'COUNT',
+    params: [{ name: 'cells', type: 'indexes' }],
+    returns: { shape: 'value' },
+    impl: (h3, cells) => cells.length,
+  },
+  {
+    name: 'SORT',
+    params: [
+      { name: 'cells', type: 'indexes' },
+      { name: 'limit', type: 'int', optional: true },
+    ],
+    returns: { shape: 'column' },
+    impl: (h3, cells, limit) => [...cells].sort().slice(0, limit),
+  },
+  {
+    name: 'FAIL',
+    params: [],
+    returns: { shape: 'value' },
+    impl: (h3) => h3.fail(),
+  },
+];
+const runtime = createRuntime(fakeH3, functions, {
+  prefix: 'T_',
+  limits: { maxRows: 5, maxTextLength: 10 },
+});
+const call = (name, ...args) => runtime.call(name, args);
+const fails = (message, name, ...args) =>
+  assert.throws(() => call(name, ...args), { message });
+
+test('single values', () => {
+  assert.equal(call('ADD', 1, 2), 3);
+  assert.equal(call('ADD', 1, 2, 3), 6);
+});
+
+test('a range of one cell is a single value', () => {
+  assert.equal(call('ADD', [[1]], 2), 3);
+});
+
+test('a blank required argument gives a blank result', () => {
+  assert.equal(call('ADD', '', 2), '');
+  assert.equal(call('ADD', 1, null), '');
+});
+
+test('a blank optional argument is left out', () => {
+  assert.equal(call('ADD', 1, 2, ''), 3);
+  assert.equal(call('ADD', 1, 2, null), 3);
+});
+
+test('an omitted required argument is an error', () => {
+  fails('T_ADD: b is required', 'ADD', 1);
+  fails('T_ADD: a is required', 'ADD');
+});
+
+test('too many arguments is an error', () => {
+  fails('T_ADD: takes at most 3 arguments, but was given 4', 'ADD', 1, 2, 3, 4);
+  fails('T_FAIL: takes at most 0 arguments, but was given 1', 'FAIL', 1);
+  fails(
+    'T_COUNT_TO: takes at most 1 argument, but was given 2',
+    'COUNT_TO',
+    1,
+    2,
+  );
+});
+
+test('an argument of the wrong type is an error', () => {
+  fails('T_ADD: a must be a number', 'ADD', '1', 2);
+  fails('T_ADD: b must be a number', 'ADD', 1, true);
+});
+
+test('ranges give one result for each cell', () => {
+  assert.deepEqual(call('ADD', [[1], [2], [3]], 10), [[11], [12], [13]]);
+  assert.deepEqual(call('ADD', [[1], [2]], [[10], [20]]), [[11], [22]]);
+  assert.deepEqual(
+    call(
+      'ADD',
+      [
+        [1, 2],
+        [3, 4],
+      ],
+      1,
+    ),
+    [
+      [2, 3],
+      [4, 5],
+    ],
+  );
+});
+
+test('a blank cell in a range gives a blank result for that cell', () => {
+  assert.deepEqual(call('ADD', [[1], [''], [3]], 1), [[2], [''], [4]]);
+});
+
+test('ranges of different sizes are an error', () => {
+  fails(
+    'T_ADD: ranges must be the same size',
+    'ADD',
+    [[1], [2]],
+    [[1], [2], [3]],
+  );
+  fails('T_ADD: ranges must be the same size', 'ADD', [[1], [2]], [[1, 2]]);
+});
+
+test('an error in a range names the cell', () => {
+  fails('T_ADD: row 2: a must be a number', 'ADD', [[1], ['x']], 1);
+  fails(
+    'T_ADD: row 1, column 2: a must be a number',
+    'ADD',
+    [
+      [1, 'x'],
+      [3, 4],
+    ],
+    1,
+  );
+});
+
+test('a range with more rows than the limit is an error', () => {
+  fails(
+    'T_ADD: the result is 6 rows, more than the limit of 5',
+    'ADD',
+    [[1], [2], [3], [4], [5], [6]],
+    1,
+  );
+});
+
+test('text longer than a cell can hold is an error', () => {
+  assert.equal(call('REPEAT', 'ab', 5), 'ababababab');
+  fails(
+    'T_REPEAT: the result is 12 characters, more than a cell can hold (10)',
+    'REPEAT',
+    'ab',
+    6,
+  );
+});
+
+test('a column fills the cells below', () => {
+  assert.deepEqual(call('COUNT_TO', 3), [[1], [2], [3]]);
+});
+
+test('a table fills the cells below and across', () => {
+  assert.deepEqual(call('PAIRS', 3), [
+    [0, 0],
+    [1, 1],
+    [2, 4],
+  ]);
+});
+
+test('an empty column or table is blank', () => {
+  assert.equal(call('COUNT_TO', 0), '');
+  assert.equal(call('PAIRS', 0), '');
+});
+
+test('a blank argument to a column function gives a blank result', () => {
+  assert.equal(call('COUNT_TO', ''), '');
+});
+
+test('a column function does not take a range for a single value', () => {
+  fails('T_COUNT_TO: n must be a single value, not a range', 'COUNT_TO', [
+    [1],
+    [2],
+  ]);
+  assert.deepEqual(call('COUNT_TO', [[2]]), [[1], [2]]);
+});
+
+test('a size that is too large is refused before the work is done', () => {
+  fails(
+    'T_COUNT_TO: the result is 1000000000000 rows, more than the limit of 5',
+    'COUNT_TO',
+    1e12,
+  );
+});
+
+test('a result with too many rows is an error', () => {
+  fails('T_PAIRS: the result is 6 rows, more than the limit of 5', 'PAIRS', 6);
+});
+
+test('a set of indexes is a range, read row by row, without blanks', () => {
+  assert.equal(
+    call('COUNT', [
+      ['8a', ''],
+      ['8b', '8c'],
+    ]),
+    3,
+  );
+  assert.deepEqual(call('SORT', [['8C'], [''], ['8a']]), [['8a'], ['8c']]);
+  assert.deepEqual(call('SORT', [['8c'], ['8a']], 1), [['8a']]);
+});
+
+test('a set of indexes can be one index, or empty', () => {
+  assert.equal(call('COUNT', '8a'), 1);
+  assert.equal(call('COUNT', ''), 0);
+  assert.equal(call('COUNT', [['']]), 0);
+});
+
+test('a set of indexes checks each index', () => {
+  fails('T_COUNT: cells is not an H3 index: "x"', 'COUNT', [['8a'], ['x']]);
+  fails('T_COUNT: cells is required', 'COUNT');
+});
+
+test('an error from H3 is reported without its code', () => {
+  fails('T_FAIL: Cell argument was not valid', 'FAIL');
+});
+
+test('an unknown function is an error', () => {
+  fails('T_NOPE: no such function', 'NOPE');
+});

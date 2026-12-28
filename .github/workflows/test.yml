@@ -1,0 +1,59 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Formatting check
+        run: npm run format:check
+
+      - name: Tests with coverage
+        run: |
+          set -o pipefail
+          npm run --silent coverage | tee test-output.txt
+
+      # Shows the coverage table on the run's summary page.
+      - name: Coverage summary
+        run: |
+          {
+            echo '```'
+            sed -n '/start of coverage report/,/end of coverage report/p' test-output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the coverage data
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage
+          path: lcov.info
+          if-no-files-found: error
+
+      - name: Upload to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          files: lcov.info
+          disable_search: true
+          fail_ci_if_error: true
+          token: ${{ secrets.CODECOV_TOKEN }}
