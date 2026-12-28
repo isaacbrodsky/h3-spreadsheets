@@ -18,13 +18,16 @@ export const PREFIX = 'H3_';
 
 // The types Sheets shows in a formula's help.
 const JSDOC_TYPES: Record<ParamType, string> = {
-  index: 'string',
+  cell: 'string',
+  edge: 'string',
+  vertex: 'string',
   res: 'number',
   int: 'number',
+  whole: 'number',
   number: 'number',
   text: 'string',
   any: '*',
-  indexes: 'string[]',
+  cells: 'string[]',
   ints: 'number[]',
 };
 

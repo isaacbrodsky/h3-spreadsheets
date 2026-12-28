@@ -7,11 +7,10 @@ import {
   type FunctionDef,
   type H3,
 } from '../core/definition.ts';
-import { sizeOr0 } from './size.ts';
 
 const CELL = param({
   name: 'cell',
-  type: 'index',
+  type: 'cell',
   description: 'An H3 cell, as text.',
 });
 
@@ -31,7 +30,7 @@ const FINER_RES = param({
 
 const CELLS = param({
   name: 'cells',
-  type: 'indexes',
+  type: 'cells',
   description: 'A range of cells.',
 });
 
@@ -77,7 +76,7 @@ export const hierarchy: FunctionDef[] = [
     group: 'hierarchy',
     description: 'The position of a cell among the descendants of an ancestor.',
     params: [
-      { name: 'child', type: 'index', description: 'An H3 cell, as text.' },
+      { name: 'child', type: 'cell', description: 'The child cell, as text.' },
       {
         name: 'parent_res',
         type: 'res',
@@ -92,8 +91,12 @@ export const hierarchy: FunctionDef[] = [
     group: 'hierarchy',
     description: 'The descendant of a cell at a position.',
     params: [
-      { name: 'pos', type: 'int', description: 'The position, from 0.' },
-      { name: 'parent', type: 'index', description: 'An H3 cell, as text.' },
+      { name: 'pos', type: 'whole', description: 'The position, from 0.' },
+      {
+        name: 'parent',
+        type: 'cell',
+        description: 'The parent cell, as text.',
+      },
       {
         name: 'child_res',
         type: 'res',
@@ -111,7 +114,7 @@ export const hierarchy: FunctionDef[] = [
     params: [CELL, FINER_RES],
     returns: { shape: 'column', description: 'Each descendant cell.' },
     size: (h3, cell, res) =>
-      sizeOr0(() => h3.cellToChildrenSize(cell, resOr(h3, cell, res, 1))),
+      h3.cellToChildrenSize(cell, resOr(h3, cell, res, 1)),
     impl: (h3, cell, res) => h3.cellToChildren(cell, resOr(h3, cell, res, 1)),
   }),
   define({
@@ -137,9 +140,14 @@ export const hierarchy: FunctionDef[] = [
       shape: 'column',
       description: 'Each cell at the resolution, in no order.',
     },
+    // A cell finer than the resolution is not counted. H3 reports it.
     size: (h3, cells, res) =>
-      sizeOr0(() =>
-        cells.reduce((n, cell) => n + h3.cellToChildrenSize(cell, res), 0),
+      cells.reduce(
+        (n, cell) =>
+          h3.getResolution(cell) > res
+            ? n
+            : n + h3.cellToChildrenSize(cell, res),
+        0,
       ),
     impl: (h3, cells, res) => h3.uncompactCells(cells, res),
   }),

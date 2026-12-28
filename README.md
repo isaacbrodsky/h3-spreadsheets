@@ -140,7 +140,7 @@ Each function is described in the [region reference](docs/api/regions.md), with 
 
 ## Measurement
 
-Each function is described in the [measurement reference](docs/api/measurement.md), with examples. A unit is `"km"`, `"m"` or `"rads"` for a length, and `"km2"`, `"m2"` or `"rads2"` for an area. Without one, the result is in kilometers.
+See the [measurement reference](docs/api/measurement.md) for details and examples. `unit` is `"km"`, `"m"` or `"rads"` for a length and `"km^2"`, `"m^2"` or `"rads^2"` for an area. The averages do not take radians. The default is kilometers, or square kilometers for an area.
 
 | Function                                                   | Returns                                              |
 | ---------------------------------------------------------- | ---------------------------------------------------- |
@@ -161,12 +161,13 @@ Each function is described in the [miscellaneous reference](docs/api/miscellaneo
 | `H3_GET_PENTAGONS(res)`    | Each of the 12 pentagons at a resolution, in the cells below |
 | `H3_DEGS_TO_RADS(degrees)` | An angle in radians                                          |
 | `H3_RADS_TO_DEGS(radians)` | An angle in degrees                                          |
-| `H3_VERSION()`             | The version of these functions                               |
+| `H3_VERSION()`             | The version of the H3 library                                |
 
 # Conventions
 
 - Latitude and longitude are in degrees, both as arguments and as results.
 - H3 indexes are hexadecimal text, such as `8928308280fffff`, both as arguments and as results. A spreadsheet number cannot hold a 64-bit index.
+- A function fails if an index is invalid or is the wrong kind, such as a directed edge where a cell is expected.
 - A function returns a blank if any of its required arguments is a blank cell.
 - A function that returns one value can be given ranges in place of single values. It then returns one result for each cell of the range, which is much faster than a formula in every row. Ranges given to one call must be the same size.
 - A function that returns several values, such as `H3_GRID_DISK`, fills the cells below it.
@@ -182,6 +183,8 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for how to build and test, and how the code
 # License
 
 Copyright (c) 2026 Isaac Brodsky
+
+h3-spreadsheets is licensed under the [Apache 2.0 License](LICENSE).
 
 The h3-js library is licensed under the [Apache 2.0 License](https://github.com/uber/h3-js/blob/master/LICENSE).
 

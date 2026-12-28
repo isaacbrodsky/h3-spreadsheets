@@ -12,5 +12,10 @@ export type { Limits, Options, Runtime } from './runtime.ts';
 
 /** A runtime for every function in the table, backed by h3-js. */
 export function create(options?: Options): Runtime {
-  return createRuntime(h3, functions, options);
+  const checks = {
+    cell: h3.isValidCell,
+    edge: h3.isValidDirectedEdge,
+    vertex: h3.isValidVertex,
+  };
+  return createRuntime(h3, functions, checks, options);
 }

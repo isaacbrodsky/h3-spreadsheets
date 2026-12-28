@@ -15,7 +15,7 @@ import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { bundle, header, readVersion, root } from '../build/bundle.ts';
+import { bundle, copyNotices, header, readVersion } from '../build/bundle.ts';
 import { functions } from '../functions/index.ts';
 import { associations } from './associations.ts';
 import { manifest } from './manifest.ts';
@@ -67,6 +67,7 @@ export async function buildExcel(
     path.join(outDir, 'manifest.xml'),
     manifest({ baseUrl: normalizeBaseUrl(baseUrl), version }),
   );
+  await copyNotices(outDir);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -76,7 +77,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   });
   const baseUrl =
     values['base-url'] || process.env['H3_EXCEL_BASE_URL'] || DEFAULT_BASE_URL;
-  const outDir = path.resolve(positionals[0] ?? path.join(root, 'dist/excel'));
+  const outDir = path.resolve(positionals[0] ?? 'dist/excel');
   await buildExcel(outDir, { baseUrl });
   console.log(
     `Built the Excel add-in in ${outDir}, to be served from ${baseUrl}`,

@@ -2,11 +2,12 @@
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 import { define, param, type FunctionDef } from '../core/definition.ts';
+import { canonical } from '../core/types.ts';
 import { lineGeoJson, lineWkt } from './geometry.ts';
 
 const EDGE = param({
   name: 'edge',
-  type: 'index',
+  type: 'edge',
   description: 'An H3 directed edge, as text.',
 });
 
@@ -18,10 +19,14 @@ export const directedEdges: FunctionDef[] = [
     group: GROUP,
     description: 'The directed edge from a cell to a neighbor.',
     params: [
-      { name: 'origin', type: 'index', description: 'The cell it is from.' },
+      {
+        name: 'origin',
+        type: 'cell',
+        description: 'The origin cell, as text.',
+      },
       {
         name: 'destination',
-        type: 'index',
+        type: 'cell',
         description: 'The neighboring cell it is to.',
       },
     ],
@@ -38,7 +43,7 @@ export const directedEdges: FunctionDef[] = [
     ],
     returns: { shape: 'value', description: 'TRUE or FALSE.' },
     impl: (h3, value) =>
-      typeof value === 'string' && h3.isValidDirectedEdge(value),
+      typeof value === 'string' && h3.isValidDirectedEdge(canonical(value)),
   }),
   define({
     name: 'GET_DIRECTED_EDGE_ORIGIN',
@@ -80,7 +85,11 @@ export const directedEdges: FunctionDef[] = [
     group: GROUP,
     description: 'The directed edges from a cell to each of its neighbors.',
     params: [
-      { name: 'origin', type: 'index', description: 'An H3 cell, as text.' },
+      {
+        name: 'origin',
+        type: 'cell',
+        description: 'The origin cell, as text.',
+      },
     ],
     returns: { shape: 'column', description: 'Each directed edge.' },
     impl: (h3, origin) => h3.originToDirectedEdges(origin),

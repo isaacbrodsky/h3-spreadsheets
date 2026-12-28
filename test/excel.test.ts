@@ -2,18 +2,16 @@
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 import vm from 'node:vm';
 import { buildExcel, normalizeBaseUrl } from '../excel/build.ts';
 import type { CellValue } from '../core/index.ts';
 import { metadata as metadataOf } from '../excel/metadata.ts';
 import { functions } from '../functions/index.ts';
+import { runBuild } from './cli.ts';
 
 // Tests the Excel add-in as it is built. Its script is loaded into a
 // JavaScript context that has only the language's own globals and a
@@ -25,7 +23,6 @@ import { functions } from '../functions/index.ts';
 // This checks the add-in against how its documentation says Excel
 // behaves. It is not a test in Excel.
 
-const run = promisify(execFile);
 const BASE_URL = 'https://example.com/h3';
 const CELL = '8928308280fffff';
 
@@ -91,6 +88,111 @@ function described(id: string) {
   assert.ok(fn, `${id} is not described`);
   return fn;
 }
+
+interface XmlElement {
+  name: string;
+  attributes: Record<string, string>;
+  children: XmlElement[];
+}
+
+/**
+ * Parses XML that is a declaration, elements, attributes and text, as the
+ * manifest is. Fails on anything else, and if it is not well-formed.
+ */
+function parseXml(xml: string): XmlElement {
+  const top: XmlElement = { name: '', attributes: {}, children: [] };
+  const open = [top];
+  const text = /^(?:[^<>&]|&(?:amp|lt|gt|quot|apos);)*$/;
+  const body = xml.replace(/^<\?xml( [\w:]+="[^"<]*")*\?>\s*/, '');
+  const parts = /<(\/?)([\w:.-]+)((?:\s+[\w:.-]+="[^"<]*")*)\s*(\/?)>|[^<]+/gy;
+  let end = 0;
+  for (const part of body.matchAll(parts)) {
+    const [all, closing, name, attributes = '', empty] = part;
+    const parent = open.at(-1);
+    assert.ok(parent, `${all} is after the last element`);
+    end += all.length;
+    if (name === undefined) {
+      assert.match(all, text);
+      assert.ok(parent !== top || all.trim() === '', 'text outside elements');
+    } else if (closing) {
+      assert.equal(name, parent.name, `${all} closes nothing`);
+      open.pop();
+    } else {
+      const element: XmlElement = { name, attributes: {}, children: [] };
+      for (const [, key = '', value = ''] of attributes.matchAll(
+        /([\w:.-]+)="([^"]*)"/g,
+      )) {
+        assert.ok(!(key in element.attributes), `${key} is given twice`);
+        assert.match(value, text);
+        element.attributes[key] = value;
+      }
+      parent.children.push(element);
+      if (!empty) {
+        open.push(element);
+      }
+    }
+  }
+  assert.equal(end, body.length, `not XML: ${body.slice(end, end + 40)}`);
+  assert.deepEqual(open, [top], 'an element is not closed');
+  const [root, ...others] = top.children;
+  assert.ok(root && others.length === 0, 'not one root element');
+  return root;
+}
+
+// The order the schema of the manifest requires of the elements used here,
+// from "How to find the proper order of manifest elements":
+// https://github.com/OfficeDev/office-js-docs-pr/blob/main/docs/develop/manifest-element-ordering.md
+const ELEMENT_ORDER: Record<string, readonly string[]> = {
+  OfficeApp: [
+    'Id',
+    'AlternateId',
+    'Version',
+    'ProviderName',
+    'DefaultLocale',
+    'DisplayName',
+    'Description',
+    'IconUrl',
+    'HighResolutionIconUrl',
+    'SupportUrl',
+    'AppDomains',
+    'Hosts',
+    'Requirements',
+    'DefaultSettings',
+    'Permissions',
+    'Dictionary',
+    'VersionOverrides',
+    'ExtendedOverrides',
+  ],
+  Requirements: ['Sets', 'Methods'],
+  VersionOverrides: [
+    'Description',
+    'Requirements',
+    'Hosts',
+    'Resources',
+    'WebApplicationInfo',
+    'EquivalentAddins',
+  ],
+  Host: ['Runtimes', 'AllFormFactors', 'DesktopFormFactor'],
+  ExtensionPoint: ['Script', 'Page', 'Metadata', 'Namespace'],
+  Resources: ['bt:Images', 'bt:Urls', 'bt:ShortStrings', 'bt:LongStrings'],
+};
+
+// From "Must contain" for a task pane add-in in
+// https://github.com/OfficeDev/office-js-docs-reference/blob/main/docs/manifest/officeapp.md
+// and the child elements of CustomFunctions in extensionpoint.md there.
+const REQUIRED_ELEMENTS: Record<string, readonly string[]> = {
+  OfficeApp: [
+    'Id',
+    'Version',
+    'ProviderName',
+    'DefaultLocale',
+    'DisplayName',
+    'Description',
+    'DefaultSettings',
+    'Permissions',
+  ],
+  ExtensionPoint: ['Script', 'Page', 'Metadata', 'Namespace'],
+};
 
 function read(file: string): Promise<string> {
   return readFile(path.join(outDir, file), 'utf8');
@@ -263,6 +365,35 @@ test('a blank cell gives a blank', () => {
   assert.deepEqual(excel('GRID_DISK', '', 1), [['']]);
 });
 
+// What Excel gives for a blank cell in a range is not documented. A null is
+// a blank, as '' is. A 0 is the number, which cannot be told from a 0 that
+// was entered.
+test('a blank cell in a range as null and as 0', () => {
+  assert.deepEqual(excel('CELL_TO_LAT', [[CELL], [null]]), [
+    [37.77670234943569],
+    [''],
+  ]);
+  assert.deepEqual(
+    excel('LATLNG_TO_CELL', [[37.7759], [null]], [[-122.418], [null]], 9),
+    [[CELL], ['']],
+  );
+  assert.deepEqual(excel('COMPACT_CELLS', [[CELL], [null], ['']]), [[CELL]]);
+  assert.deepEqual(
+    excel('LATLNG_TO_CELL', [[37.7759], [0]], [[-122.418], [0]], 9),
+    [[CELL], ['89754e64993ffff']],
+  );
+  assert.throws(
+    () => excel('CELL_TO_LAT', [[CELL], [0]]),
+    (error) =>
+      error instanceof CustomFunctionsError &&
+      error.message.startsWith('H3GEO.CELL_TO_LAT: row 2: '),
+  );
+  assert.throws(
+    () => excel('COMPACT_CELLS', [[CELL], [0]]),
+    CustomFunctionsError,
+  );
+});
+
 test('arguments that Excel adds after the parameters are left out', () => {
   const invocation = { address: 'Sheet1!A1' };
   const result = registeredAs('IS_PENTAGON')([[CELL]], invocation);
@@ -277,7 +408,7 @@ test('an error is a #VALUE! error with a message', () => {
       assert.equal(error.code, '#VALUE!');
       assert.equal(
         error.message,
-        'H3GEO.CELL_TO_LAT: cell must be an H3 index as text, such as "8928308280fffff"',
+        'H3GEO.CELL_TO_LAT: cell must be an H3 cell as text, such as "8928308280fffff"',
       );
       return true;
     },
@@ -304,23 +435,70 @@ test('the manifest points to the files at the base URL', () => {
   assert.match(manifest, /<Version>\d+\.\d+\.\d+\.0<\/Version>/);
 });
 
-test('the manifest is well-formed', () => {
-  const open: (string | undefined)[] = [];
-  const tags = manifest
-    .replace(/<\?xml[^>]*\?>/, '')
-    .matchAll(/<(\/?)([\w:]+)((?:\s+[\w:]+="[^"<]*")*)\s*(\/?)>/g);
-  let rest = manifest.replace(/<\?xml[^>]*\?>/, '');
-  for (const [tag, closing, name, , selfClosing] of tags) {
-    rest = rest.replace(tag, '');
-    if (closing) {
-      assert.equal(open.pop(), name, `</${name}> closes nothing`);
-    } else if (!selfClosing) {
-      open.push(name);
+test('the manifest is XML with its elements in the order of the schema', () => {
+  const root = parseXml(manifest);
+  assert.equal(root.name, 'OfficeApp');
+  assert.equal(
+    root.attributes['xmlns'],
+    'http://schemas.microsoft.com/office/appforoffice/1.1',
+  );
+  assert.equal(root.attributes['xsi:type'], 'TaskPaneApp');
+  // Each prefix is declared.
+  for (const prefix of manifest.matchAll(/[<\s]\/?(\w+):\w+[\s=>]/g)) {
+    assert.ok(
+      prefix[1] === 'xmlns' || `xmlns:${prefix[1]}` in root.attributes,
+      prefix[0],
+    );
+  }
+
+  const elements = (parent: XmlElement): XmlElement[] => [
+    parent,
+    ...parent.children.flatMap(elements),
+  ];
+  const checked = new Set<string>();
+  for (const element of elements(root)) {
+    const order = ELEMENT_ORDER[element.name];
+    if (order) {
+      const places = element.children.map((child) => order.indexOf(child.name));
+      assert.ok(!places.includes(-1), `${element.name} has an unknown element`);
+      assert.deepEqual(
+        places,
+        [...new Set(places)].sort((a, b) => a - b),
+        `the elements of ${element.name} are out of order`,
+      );
+      for (const name of REQUIRED_ELEMENTS[element.name] ?? []) {
+        assert.ok(
+          element.children.some((child) => child.name === name),
+          `${element.name} has no ${name}`,
+        );
+      }
+      checked.add(element.name);
     }
   }
-  assert.deepEqual(open, []);
-  // Nothing is left but text, and none of it is a stray tag.
-  assert.doesNotMatch(rest, /[<>]/);
+  assert.deepEqual([...checked].sort(), Object.keys(ELEMENT_ORDER).sort());
+});
+
+test('XML that is not well-formed is not parsed', () => {
+  assert.deepEqual(parseXml('<a b="1 &amp; 2"><c />text</a>'), {
+    name: 'a',
+    attributes: { b: '1 &amp; 2' },
+    children: [{ name: 'c', attributes: {}, children: [] }],
+  });
+  for (const xml of [
+    '<a><b></a></b>',
+    '<a>',
+    '<a></a></a>',
+    '<a></a><b></b>',
+    '<a b=1></a>',
+    '<a b="1" b="2"></a>',
+    '<a b="<"></a>',
+    '<a>a & b</a>',
+    '<a>></a>',
+    'text',
+    '',
+  ]) {
+    assert.throws(() => parseXml(xml), xml);
+  }
 });
 
 test('every resource the manifest names is defined', () => {
@@ -333,8 +511,14 @@ test('every resource the manifest names is defined', () => {
 
 test('the page loads the Excel runtime and the script', async () => {
   const page = await read('functions.html');
-  assert.match(page, /custom-functions-runtime\.js/);
-  assert.match(page, /src="functions\.js"/);
+  // The runtime is first, from the address in Microsoft's template.
+  assert.deepEqual(
+    [...page.matchAll(/<script\s+src="([^"]*)"/g)].map((match) => match[1]),
+    [
+      'https://appsforoffice.microsoft.com/lib/1.1/hosted/custom-functions-runtime.js',
+      'functions.js',
+    ],
+  );
   // Someone who opens the page is told what it is for.
   assert.match(page, /<p>This page exists just for Excel to load/);
 });
@@ -359,49 +543,56 @@ test('the base URL', () => {
 test('the script carries the notices of what it includes', () => {
   const header = script.slice(0, script.indexOf('*/'));
   assert.match(header, /^ \* Copyright 2026 Isaac Brodsky$/m);
-  assert.match(header, /Includes h3-js \d+\.\d+\.\d+, copyright Uber/);
+  assert.match(header, /^ \* Includes h3-js \d+\.\d+\.\d+:$/m);
+  assert.match(header, /^ \* Copyright 2017-2021 Uber Technologies, Inc\.$/m);
+  assert.match(
+    header,
+    /^ \* Copyright \(c\) 2010-2014 Emscripten authors, see AUTHORS file\.$/m,
+  );
   assert.match(
     header,
     /DGGRID Copyright \(c\) 2015 Southern Oregon University/,
   );
 });
 
+test('the add-in has the licence and the notices', async () => {
+  for (const file of ['LICENSE', 'NOTICE']) {
+    assert.equal(
+      await read(file),
+      await readFile(new URL(`../${file}`, import.meta.url), 'utf8'),
+    );
+  }
+});
+
 test('the build runs from the command line', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'h3-excel-cli-'));
-  const build = fileURLToPath(new URL('../excel/build.ts', import.meta.url));
+  const out = path.join(dir, 'out');
+  const built = (file: string): Promise<string> =>
+    readFile(path.join(out, file), 'utf8');
   try {
     // The base URL as an option.
-    const { stdout } = await run(process.execPath, [
-      build,
-      '--base-url',
-      BASE_URL,
+    const stdout = await runBuild(
+      'excel/build.ts',
+      ['--base-url', BASE_URL, out],
       dir,
-    ]);
+    );
     assert.match(stdout, /Built the Excel add-in in .+, to be served from /);
-    assert.equal(
-      await readFile(path.join(dir, 'manifest.xml'), 'utf8'),
-      manifest,
-    );
-    assert.equal(
-      await readFile(path.join(dir, 'functions.js'), 'utf8'),
-      script,
-    );
-    // Without a directory, it builds into dist/excel.
-    const built = await run(process.execPath, [build]);
-    assert.match(built.stdout, /dist[\\/]excel, to be served from /);
+    assert.equal(await built('manifest.xml'), manifest);
+    assert.equal(await built('functions.js'), script);
     // The base URL from the environment.
-    await run(process.execPath, [build, dir], {
-      env: { ...process.env, H3_EXCEL_BASE_URL: 'https://example.org/' },
+    await runBuild('excel/build.ts', [out], dir, {
+      H3_EXCEL_BASE_URL: 'https://example.org/',
     });
     assert.match(
-      await readFile(path.join(dir, 'manifest.xml'), 'utf8'),
+      await built('manifest.xml'),
       /DefaultValue="https:\/\/example\.org\/functions\.json"/,
     );
-    // Without one, it is the address for trying the add-in.
-    const { H3_EXCEL_BASE_URL: _, ...env } = process.env;
-    await run(process.execPath, [build, dir], { env });
+    // Without one, it is the address for trying the add-in. Without a
+    // directory, it builds into dist/excel.
+    const local = await runBuild('excel/build.ts', [], dir);
+    assert.match(local, /dist[\\/]excel, to be served from /);
     assert.match(
-      await readFile(path.join(dir, 'manifest.xml'), 'utf8'),
+      await readFile(path.join(dir, 'dist/excel/manifest.xml'), 'utf8'),
       /DefaultValue="https:\/\/localhost:3000\/functions\.json"/,
     );
   } finally {

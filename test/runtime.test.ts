@@ -8,6 +8,7 @@ import {
   returns,
   type ArgsOf,
   type Argument,
+  type Converted,
   type FunctionDef,
   type Param,
   type ParamType,
@@ -97,19 +98,29 @@ const functions = [
   fn('PAIRS', [param('n', 'int')], 'table', (_h3, n) =>
     Array.from({ length: n }, (_, i) => [i, i * i]),
   ),
-  fn(
-    'COUNT',
-    [param('cells', 'indexes')],
-    'value',
-    (_h3, cells) => cells.length,
-  ),
+  fn('OVER', [param('n', 'number')], 'value', (_h3, n) => 1 / n),
+  fn('OVER_EACH', [param('n', 'number')], 'column', (_h3, n) => [1, 1 / n]),
+  fn('OVER_PAIRS', [param('n', 'number')], 'table', (_h3, n) => [[1, 0 / n]]),
+  fn('COUNT', [param('cells', 'cells')], 'value', (_h3, cells) => cells.length),
   fn(
     'SORT',
-    [param('cells', 'indexes'), param('limit', 'int', { optional: true })],
+    [param('cells', 'cells'), param('limit', 'int', { optional: true })],
     'column',
     (_h3, cells, limit) => [...cells].sort().slice(0, limit),
   ),
   fn('FAIL_WITH_VALUE', [], 'value', (h3) => h3.failWithValue()),
+  fn(
+    'KINDS',
+    [param('cell', 'cell'), param('edge', 'edge'), param('vertex', 'vertex')],
+    'value',
+    (_h3, cell, edge, vertex) => `${cell} ${edge} ${vertex}`,
+  ),
+  {
+    ...fn('ABOUT', [param('n', 'int')], 'column', (_h3, n) =>
+      Array.from({ length: n }, (_, i) => i),
+    ),
+    estimate: (_h3: typeof fakeH3, n: Converted) => Number(n) * 1.2,
+  },
   fn(
     'SUM',
     [param('numbers', 'ints', { optional: true })],
@@ -129,7 +140,13 @@ const functions = [
   fn('FAIL', [], 'value', (h3) => h3.fail()),
   wrongShape,
 ];
-const runtime = createRuntime(fakeH3, functions, {
+// Stands in for the checks of h3-js: an index is valid by its first digit.
+const checks = {
+  cell: (text: string) => text.startsWith('8'),
+  edge: (text: string) => text.startsWith('1'),
+  vertex: (text: string) => text.startsWith('2'),
+};
+const runtime = createRuntime(fakeH3, functions, checks, {
   prefix: 'T_',
   limits: { maxRows: 5, maxTextLength: 10 },
 });
@@ -226,11 +243,20 @@ test('an error in a range names the cell', () => {
 
 test('a range with more rows than the limit is an error', () => {
   fails(
-    'T_ADD: the result is 6 rows, more than the limit of 5',
+    'T_ADD: the result has 6 rows, more than the limit of 5',
     'ADD',
     [[1], [2], [3], [4], [5], [6]],
     1,
   );
+});
+
+test('a function fails if its result is not a finite number', () => {
+  assert.equal(call('OVER', 4), 0.25);
+  assert.deepEqual(call('OVER_EACH', 4), [[1], [0.25]]);
+  assert.deepEqual(call('OVER_PAIRS', 4), [[1, 0]]);
+  for (const name of ['OVER', 'OVER_EACH', 'OVER_PAIRS']) {
+    fails(`T_${name}: the result is not a number`, name, 0);
+  }
 });
 
 test('text longer than a cell can hold is an error', () => {
@@ -274,14 +300,14 @@ test('a column function does not take a range for a single value', () => {
 
 test('a size that is too large is refused before the work is done', () => {
   fails(
-    'T_COUNT_TO: the result is 1000000000000 rows, more than the limit of 5',
+    'T_COUNT_TO: the result has 2000000000 rows, more than the limit of 5',
     'COUNT_TO',
-    1e12,
+    2e9,
   );
 });
 
 test('a result with too many rows is an error', () => {
-  fails('T_PAIRS: the result is 6 rows, more than the limit of 5', 'PAIRS', 6);
+  fails('T_PAIRS: the result has 6 rows, more than the limit of 5', 'PAIRS', 6);
 });
 
 test('a set of indexes is a range, read row by row, without blanks', () => {
@@ -307,7 +333,8 @@ test('a required set with nothing in it gives a blank', () => {
 });
 
 test('a set of indexes checks each index', () => {
-  fails('T_COUNT: cells is not an H3 index: "x"', 'COUNT', [['8a'], ['x']]);
+  fails('T_COUNT: cells is not a valid H3 cell: "x"', 'COUNT', [['8a'], ['x']]);
+  fails('T_COUNT: cells is not a valid H3 cell: "1a"', 'COUNT', [['1a']]);
   fails('T_COUNT: cells is required', 'COUNT');
 });
 
@@ -371,12 +398,72 @@ test('a result that is not of the shape the function declares', () => {
   ]);
 });
 
+test('an index must be valid, and of the kind the parameter takes', () => {
+  assert.equal(call('KINDS', ' 08A ', '1B', '2c'), '8a 1b 2c');
+  fails(
+    'T_KINDS: cell is not a valid H3 cell: "1b"',
+    'KINDS',
+    '1b',
+    '1b',
+    '2c',
+  );
+  fails(
+    'T_KINDS: edge is not a valid H3 directed edge: "8a"',
+    'KINDS',
+    '8a',
+    '8a',
+    '2c',
+  );
+  fails(
+    'T_KINDS: vertex is not a valid H3 vertex: "8a"',
+    'KINDS',
+    '8a',
+    '1b',
+    '8a',
+  );
+  fails(
+    'T_KINDS: edge must be an H3 directed edge as text, such as "115283473fffffff"',
+    'KINDS',
+    '8a',
+    1,
+    '2c',
+  );
+  fails(
+    'T_KINDS: vertex must be an H3 vertex as text, such as "22528340bfffffff"',
+    'KINDS',
+    '8a',
+    '1b',
+    2,
+  );
+});
+
+test('a result estimated at well over the limit is refused first', () => {
+  // The limit is 5 rows, and an estimate is refused above 7.5.
+  assert.deepEqual(call('ABOUT', 2), [[0], [1]]);
+  fails('T_ABOUT: the result has 6 rows, more than the limit of 5', 'ABOUT', 6);
+  fails(
+    'T_ABOUT: the result has about 8.4 rows, more than the limit of 5',
+    'ABOUT',
+    7,
+  );
+});
+
+test('a range of more rows than the limit is refused by its size', () => {
+  const rows = Array.from({ length: 200000 }, () => [1]);
+  fails(
+    'T_ADD: the result has 200000 rows, more than the limit of 5',
+    'ADD',
+    rows,
+    1,
+  );
+});
+
 test('what a function throws is reported, whatever it is', () => {
   fails('T_FAIL_WITH_TEXT: not an Error', 'FAIL_WITH_TEXT');
 });
 
 test('without options, messages have the prefix of Google Sheets', () => {
-  assert.throws(() => createRuntime(fakeH3, functions).call('NOPE'), {
+  assert.throws(() => createRuntime(fakeH3, functions, checks).call('NOPE'), {
     message: 'H3_NOPE: no such function',
   });
 });

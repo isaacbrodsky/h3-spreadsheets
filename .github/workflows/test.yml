@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -16,15 +19,15 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Formatting check
         run: npm run format:check
@@ -32,7 +35,6 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
-      # Fails if anything in the checked code is of type any.
       - name: Type coverage
         run: npm run type-coverage
 
@@ -41,7 +43,6 @@ jobs:
           set -o pipefail
           npm run --silent coverage | tee test-output.txt
 
-      # Shows the coverage table on the run's summary page.
       - name: Coverage summary
         run: |
           {
@@ -51,19 +52,11 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the coverage data
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: lcov.info
           if-no-files-found: error
-
-      - name: Upload to Codecov
-        uses: codecov/codecov-action@v7
-        with:
-          files: lcov.info
-          disable_search: true
-          fail_ci_if_error: true
-          token: ${{ secrets.CODECOV_TOKEN }}
 
       # The address the Excel add-in is served from goes into its manifest.
       # It comes from the repository variable EXCEL_BASE_URL, and without
@@ -74,15 +67,23 @@ jobs:
         run: npm run build
 
       - name: Upload the Google Sheets script
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: h3-sheets
           path: dist/sheets/
           if-no-files-found: error
 
       - name: Upload the Excel add-in
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: h3-excel
           path: dist/excel/
           if-no-files-found: error
+
+      - name: Upload to Codecov
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          files: lcov.info
+          disable_search: true
+          fail_ci_if_error: false
+          token: ${{ secrets.CODECOV_TOKEN }}

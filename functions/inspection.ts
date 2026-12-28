@@ -2,9 +2,10 @@
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 import { define, param, type FunctionDef } from '../core/definition.ts';
+import { canonical } from '../core/types.ts';
 const CELL = param({
   name: 'cell',
-  type: 'index',
+  type: 'cell',
   description: 'An H3 cell, as text.',
 });
 
@@ -21,14 +22,7 @@ export const inspection: FunctionDef[] = [
     description: 'The resolution of a cell.',
     params: [CELL],
     returns: { shape: 'value', description: 'The resolution, 0 to 15.' },
-    impl: (h3, cell) => {
-      // h3-js gives -1 for anything that is not a valid cell.
-      const res = h3.getResolution(cell);
-      if (res < 0) {
-        throw new Error('Cell argument was not valid');
-      }
-      return res;
-    },
+    impl: (h3, cell) => h3.getResolution(cell),
   }),
   define({
     name: 'GET_BASE_CELL_NUMBER',
@@ -79,7 +73,8 @@ export const inspection: FunctionDef[] = [
     description: 'Whether a value is a valid H3 cell.',
     params: [VALUE],
     returns: { shape: 'value', description: 'TRUE or FALSE.' },
-    impl: (h3, value) => typeof value === 'string' && h3.isValidCell(value),
+    impl: (h3, value) =>
+      typeof value === 'string' && h3.isValidCell(canonical(value)),
   }),
   define({
     name: 'IS_VALID_INDEX',
@@ -87,7 +82,8 @@ export const inspection: FunctionDef[] = [
     description: 'Whether a value is a valid cell, directed edge or vertex.',
     params: [VALUE],
     returns: { shape: 'value', description: 'TRUE or FALSE.' },
-    impl: (h3, value) => typeof value === 'string' && h3.isValidIndex(value),
+    impl: (h3, value) =>
+      typeof value === 'string' && h3.isValidIndex(canonical(value)),
   }),
   define({
     name: 'IS_RES_CLASS_III',

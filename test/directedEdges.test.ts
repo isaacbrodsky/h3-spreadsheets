@@ -8,7 +8,7 @@ import { CELL, assertFails, call, column, geometry, rows } from './helpers.ts';
 const NEIGHBOR = '8928308280bffff';
 const EDGE = '16928308280fffff';
 const PENTAGON = '8009fffffffffff';
-const NOT_AN_EDGE = 'Directed edge argument was not valid';
+const NOT_AN_EDGE = `edge is not a valid H3 directed edge: "${CELL}"`;
 
 test('CELLS_TO_DIRECTED_EDGE', () => {
   assert.equal(call('CELLS_TO_DIRECTED_EDGE', CELL, NEIGHBOR), EDGE);
@@ -30,6 +30,7 @@ test('CELLS_TO_DIRECTED_EDGE', () => {
 
 test('IS_VALID_DIRECTED_EDGE', () => {
   assert.equal(call('IS_VALID_DIRECTED_EDGE', EDGE), true);
+  assert.equal(call('IS_VALID_DIRECTED_EDGE', ` ${EDGE.toUpperCase()} `), true);
   assert.equal(call('IS_VALID_DIRECTED_EDGE', CELL), false);
   assert.equal(call('IS_VALID_DIRECTED_EDGE', 'not an edge'), false);
   assert.equal(call('IS_VALID_DIRECTED_EDGE', 5), false);

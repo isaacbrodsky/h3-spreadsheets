@@ -72,6 +72,11 @@ test('DEGS_TO_RADS and RADS_TO_DEGS', () => {
   assert.equal(call('DEGS_TO_RADS', 180), Math.PI);
   assert.equal(call('RADS_TO_DEGS', Math.PI), 180);
   assert.equal(call('DEGS_TO_RADS', ''), '');
+  assertFails(
+    'H3_RADS_TO_DEGS: the result is not a number',
+    'RADS_TO_DEGS',
+    1e308,
+  );
   assert.equal(call('RADS_TO_DEGS', ''), '');
   assert.deepEqual(call('RADS_TO_DEGS', column(0, Math.PI)), column(0, 180));
   assertFails('H3_DEGS_TO_RADS: degrees must be a number', 'DEGS_TO_RADS', 'x');

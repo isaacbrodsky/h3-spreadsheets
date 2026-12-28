@@ -2,7 +2,7 @@
 
 A directed edge is an index for the step from one cell to a neighboring cell. These functions follow the [H3 directed edge functions](https://h3geo.org/docs/api/uniedge).
 
-A directed edge is text, as a cell is. The functions that take one fail with "Directed edge argument was not valid" when they are given another kind of index.
+Like a cell, a directed edge is text.
 
 `H3_ARE_NEIGHBOR_CELLS` is with the [traversal functions](traversal.md#h3_are_neighbor_cells), and `H3_EDGE_LENGTH` is with the [measurement functions](measurement.md#h3_edge_length).
 
@@ -34,7 +34,7 @@ H3_IS_VALID_DIRECTED_EDGE(value)
 Whether a value is a valid directed edge.
 
 - `value`: any value.
-- Returns `TRUE` or `FALSE`. A value that is not text is not a valid directed edge.
+- Returns `TRUE` or `FALSE`. Anything other than text is `FALSE`. A blank gives a blank.
 - H3 function: [isValidDirectedEdge](https://h3geo.org/docs/api/uniedge#isvaliddirectededge)
 
 ```formula
@@ -125,7 +125,6 @@ The directed edges from a cell to each of its neighbors, in the cells below the 
 
 - `origin`: a cell. It must be a single cell, not a range.
 - Returns a row for each directed edge: six for a hexagon, and five for a pentagon.
-- `origin` is not checked to be valid. One that is not gives meaningless results.
 - H3 function: [originToDirectedEdges](https://h3geo.org/docs/api/uniedge#origintodirectededges)
 
 ```formula
@@ -147,7 +146,7 @@ H3_DIRECTED_EDGE_TO_BOUNDARY(edge)
 The points of the line between the two cells of a directed edge, in a row for each point: its latitude, and its longitude in the cell to the right.
 
 - `edge`: a directed edge. It must be a single value, not a range.
-- Returns two rows. An edge of a pentagon can have a third, where it crosses an edge of the icosahedron.
+- Returns two rows, or three for an edge that crosses an edge of the icosahedron.
 - H3 function: [directedEdgeToBoundary](https://h3geo.org/docs/api/uniedge#directededgetoboundary)
 
 ```formula

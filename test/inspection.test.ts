@@ -20,7 +20,7 @@ test('GET_RESOLUTION', () => {
     column(9, 0),
   );
   assertFails(
-    'H3_GET_RESOLUTION: Cell argument was not valid',
+    'H3_GET_RESOLUTION: cell is not a valid H3 cell: "16928308280fffff"',
     'GET_RESOLUTION',
     EDGE,
   );
@@ -138,7 +138,16 @@ test('CONSTRUCT_CELL errors', () => {
 
 test('IS_VALID_CELL', () => {
   assert.equal(call('IS_VALID_CELL', CELL), true);
-  assert.equal(call('IS_VALID_CELL', '8928308280FFFFF'), true);
+  // Upper case, spaces and leading zeros are accepted, as in other functions.
+  for (const text of [
+    '8928308280FFFFF',
+    ' 8928308280fffff ',
+    '08928308280fffff',
+  ]) {
+    assert.equal(call('IS_VALID_CELL', text), true);
+    assert.equal(call('IS_VALID_INDEX', text), true);
+  }
+  assert.equal(call('IS_VALID_CELL', '8928308280fffffzz'), false);
   assert.equal(call('IS_VALID_CELL', EDGE), false);
   assert.equal(call('IS_VALID_CELL', NOT_A_CELL), false);
   assert.equal(call('IS_VALID_CELL', 'not a cell'), false);
@@ -179,7 +188,7 @@ test('GET_ICOSAHEDRON_FACES', () => {
   );
   assert.equal(call('GET_ICOSAHEDRON_FACES', ''), '');
   assertFails(
-    'H3_GET_ICOSAHEDRON_FACES: Cell argument was not valid',
+    'H3_GET_ICOSAHEDRON_FACES: cell is not a valid H3 cell: "80fffffffffffff"',
     'GET_ICOSAHEDRON_FACES',
     NOT_A_CELL,
   );

@@ -20,7 +20,7 @@ npm run type-coverage
 - `npm run typecheck` checks the code twice. The second check, with `tsconfig.shipped.json`, is of the code that goes into the scripts, against the library of ES2019 alone. The build converts newer syntax for the hosts of the scripts, but it cannot convert a call to a newer method, such as `Array.prototype.at`, so this check fails on one.
 - `npm run type-coverage` fails if anything in the checked code is of type `any`, or is a type assertion. Coverage is 100%.
 
-A function is written with `define`, in [core/definition.ts](core/definition.ts). It gives the implementation its arguments as the parameters call for: text for an `index`, a number or `undefined` for an optional `res`, and so on. The result must be what the shape of the result calls for.
+Define a function with `define`, from [core/definition.ts](core/definition.ts). It types the implementation's arguments from the parameters (text for a `cell`, a number or `undefined` for an optional `res`, and so on) and its result from the shape of the result.
 
 The code has only syntax that can be removed to leave plain JavaScript (same as Node's requirements for typed code): no enums, namespaces or parameter properties. Imports name the `.ts` file.
 
@@ -28,7 +28,9 @@ The Google Sheets script is `Code.js`, which is h3-js and the core library in on
 
 Each run of the test workflow has the built packages as artifacts, `h3-sheets` and `h3-excel`. Publishing a release attaches them to the release: the Google Sheets script as a zip file and as `Code.js` alone, and the Excel add-in as a zip file. The release's tag must be `v` followed by the version in `package.json`.
 
-`npm run coverage` runs the tests with a coverage report, and writes the coverage data to `lcov.info`. The test workflow shows the report on the summary page of each run and uploads `lcov.info` as the `coverage` artifact. It also uploads to [Codecov](https://codecov.io/), with the repository's `CODECOV_TOKEN` secret.
+If the repository is public, the release workflow also attests where the files were built. Check a file with `gh attestation verify`.
+
+`npm run coverage` runs the tests with a coverage report, fails if coverage is below 100%, and writes the coverage data to `lcov.info`. The test workflow shows the report on the summary page of each run and uploads `lcov.info` as the `coverage` artifact. It also uploads to [Codecov](https://codecov.io/), with the repository's `CODECOV_TOKEN` secret.
 
 The source is in these directories:
 
@@ -51,6 +53,8 @@ The source is in these directories:
 - `functions.js` is h3-js and the core library in one bundle, followed by the function that Excel calls for each formula.
 - `functions.json` describes each function to Excel: its name, its parameters and its help text.
 - `functions.html` is a page that loads `functions.js`, for where Excel runs functions in a web page.
+
+`functions.html` loads Microsoft's custom functions runtime, `custom-functions-runtime.js`, from Microsoft's CDN. Do not copy that file into the repository.
 
 Excel loads the last three from a web server over HTTPS, at the address in the manifest. The build writes that address into the manifest:
 
@@ -78,7 +82,7 @@ The Excel add-in in the site is served by the site, so the build needs the addre
 npm run build:site -- --base-url https://example.com/h3/
 ```
 
-The `pages` workflow builds the site and publishes it with [GitHub Pages](https://docs.github.com/pages) on each push to `main`. It takes the address from GitHub Pages. For the workflow to work, turn on GitHub Pages for the repository with GitHub Actions as its source, under Settings > Pages.
+The `pages` workflow builds the site and publishes it with [GitHub Pages](https://docs.github.com/pages) when a version tag such as `v1.2.3` is pushed, or when it is run manually. It takes the address from GitHub Pages.
 
 The code that builds the site is in [site](site). It renders the Markdown with [marked](https://marked.js.org/). A link to a file that is a page goes to that page, and a link to any other file of the repository goes to the file on GitHub.
 

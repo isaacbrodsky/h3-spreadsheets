@@ -13,7 +13,8 @@ import {
   multiPolygonWkt,
   type Polygon,
 } from './geometry.ts';
-import { polygonFromGeoJson, polygonFromWkt } from './polygon.ts';
+import { polygonsFromGeoJson, polygonsFromWkt } from './polygon.ts';
+import { boundsOf, split } from './split.ts';
 
 const RES = param({
   name: 'res',
@@ -31,23 +32,40 @@ const CONTAINMENT = param({
 
 const CELLS = param({
   name: 'cells',
-  type: 'indexes',
+  type: 'cells',
   description: 'A range of cells, all at one resolution.',
 });
 
-// The h3-js flag for each containment.
-const FLAGS: Record<string, string> = {
-  center: 'containmentCenter',
-  full: 'containmentFull',
-  overlapping: 'containmentOverlapping',
-  overlapping_bbox: 'containmentOverlappingBbox',
-};
+// The h3-js flag for each containment mode, by the names that this and
+// other H3 bindings use for it.
+const FLAGS: Record<string, string> = {};
+for (const [flag, ...names] of [
+  ['containmentCenter', 'center'],
+  ['containmentFull', 'full'],
+  ['containmentOverlapping', 'overlapping', 'overlap'],
+  [
+    'containmentOverlappingBbox',
+    'overlapping_bbox',
+    'overlap_bbox',
+    'bbox_overlap',
+  ],
+] as const) {
+  for (const name of names) {
+    FLAGS[name] = flag;
+    // The names in the H3 library and in h3-js.
+    FLAGS[`containment_${names[0]}`] = flag;
+    FLAGS[flag.toLowerCase()] = flag;
+  }
+}
 
-// A polygon is refused when its bounding box holds more cells than this,
-// which is ten times the most rows a result can have. H3 sets aside memory
-// for every cell of the bounding box, so a polygon that is far too large
-// would otherwise run out of memory, not fail with a message.
+// H3 allocates memory for every cell of the bounding box of a polygon. A
+// polygon whose bounding box holds more cells than this is given to H3 in
+// parts, one for each square of a grid.
 const MAX_CELLS_IN_BOUNDS = 1000000;
+// The approximate number of cells in the bounding box of a part.
+const CELLS_IN_PART = 250000;
+// The maximum number of squares on a side of the grid.
+const MAX_SPLIT = 64;
 
 const EARTH_RADIUS_KM = 6371.007180918475;
 const radians = (degrees: number): number => (degrees * Math.PI) / 180;
@@ -55,43 +73,106 @@ const radians = (degrees: number): number => (degrees * Math.PI) / 180;
 /** About how many cells at a resolution the bounding box of a ring holds. */
 function cellsInBounds(h3: H3, rings: Polygon, res: number): number {
   // The first ring is the outline.
-  const outline = rings.slice(0, 1).flat();
-  const lats = outline.map((point) => point[0]);
-  const lngs = outline.map((point) => point[1]);
-  const south = Math.max(Math.min(...lats), -90);
-  const north = Math.min(Math.max(...lats), 90);
+  const [south, west, north, east] = boundsOf(rings.slice(0, 1).flat());
   // Like H3, take a polygon wider than 180 degrees to cross the
   // antimeridian, and so to be the narrower way around.
-  let width = Math.max(...lngs) - Math.min(...lngs);
-  if (width > 180) {
-    width = 360 - width;
-  }
+  const width = east - west > 180 ? 360 - (east - west) : east - west;
   const area =
     EARTH_RADIUS_KM ** 2 *
     radians(width) *
-    (Math.sin(radians(north)) - Math.sin(radians(south)));
+    (Math.sin(radians(Math.min(north, 90))) -
+      Math.sin(radians(Math.max(south, -90))));
   return area / h3.getHexagonAreaAvg(res, 'km2');
 }
 
-/** Refuses a polygon that is far too large for the resolution. */
-function checkSize(h3: H3, rings: Polygon, res: number): void {
+/**
+ * Returns the area of a ring on the unit sphere. Each edge goes the shorter
+ * way around.
+ */
+function ringArea(ring: Polygon[number]): number {
+  let sum = 0;
+  // Each edge, starting with the one from the last point to the first.
+  [...ring.slice(-1), ...ring].reduce(([lat, lng], next) => {
+    let across = radians(next[1] - lng);
+    if (across > Math.PI) {
+      across -= 2 * Math.PI;
+    } else if (across < -Math.PI) {
+      across += 2 * Math.PI;
+    }
+    sum += across * (2 + Math.sin(radians(lat)) + Math.sin(radians(next[0])));
+    return next;
+  });
+  return Math.abs(sum) / 2;
+}
+
+/** Estimates the cells at a resolution in a polygon. */
+function cellsInPolygon(h3: H3, rings: Polygon, res: number): number {
+  // The first ring is the outline, and the others are holes in it.
+  const area = rings
+    .map(ringArea)
+    .reduce((outline, hole) => Math.max(outline - hole, 0));
+  return (area * EARTH_RADIUS_KM ** 2) / h3.getHexagonAreaAvg(res, 'km2');
+}
+
+/** Estimates the cells at a resolution in several polygons. */
+const cellsInPolygons = (h3: H3, polygons: Polygon[], res: number): number =>
+  polygons.reduce((sum, rings) => sum + cellsInPolygon(h3, rings, res), 0);
+
+/**
+ * Splits a polygon into parts that are small enough for H3. If `whole` is
+ * true, a polygon that needs splitting is refused: use it for a containment
+ * mode that needs the whole cell in the polygon, which a cell across two
+ * parts would fail.
+ */
+function partsOf(
+  h3: H3,
+  rings: Polygon,
+  res: number,
+  whole: boolean,
+): Polygon[] {
   const estimate = cellsInBounds(h3, rings, res);
-  if (estimate > MAX_CELLS_IN_BOUNDS) {
+  if (estimate <= MAX_CELLS_IN_BOUNDS) {
+    return [rings];
+  }
+  const count = Math.ceil(Math.sqrt(estimate / CELLS_IN_PART));
+  const [, west, , east] = boundsOf(rings.slice(0, 1).flat());
+  if (whole || count > MAX_SPLIT || east - west > 180) {
     const about = Number(estimate.toPrecision(2));
     throw new Error(
       `the polygon is too large for resolution ${res}: its bounding box holds about ${about} cells`,
     );
   }
+  return split(rings, count);
 }
 
-function polygonToCells(h3: H3, rings: Polygon, res: number): string[] {
-  checkSize(h3, rings, res);
-  return h3.polygonToCells(rings, res);
+/** Returns the cells of several polygons, each cell once. */
+function cellsOf(
+  h3: H3,
+  polygons: Polygon[],
+  res: number,
+  whole: boolean,
+  fill: (rings: Polygon) => string[],
+): string[] {
+  const cells = new Set<string>();
+  for (const rings of polygons) {
+    for (const part of partsOf(h3, rings, res, whole)) {
+      for (const cell of fill(part)) {
+        cells.add(cell);
+      }
+    }
+  }
+  return [...cells];
+}
+
+function polygonToCells(h3: H3, polygons: Polygon[], res: number): string[] {
+  return cellsOf(h3, polygons, res, false, (rings) =>
+    h3.polygonToCells(rings, res),
+  );
 }
 
 function polygonToCellsExperimental(
   h3: H3,
-  rings: Polygon,
+  polygons: Polygon[],
   res: number,
   containment: string | undefined,
 ): string[] {
@@ -103,39 +184,53 @@ function polygonToCellsExperimental(
       'containment must be "center", "full", "overlapping" or "overlapping_bbox"',
     );
   }
-  checkSize(h3, rings, res);
-  return h3.polygonToCellsExperimental(rings, res, flag);
+  return cellsOf(h3, polygons, res, flag === 'containmentFull', (rings) =>
+    h3.polygonToCellsExperimental(rings, res, flag),
+  );
 }
 
-/** The rings of a polygon that is given as WKT. */
-function fromWkt(wkt: string): Polygon {
-  const rings = polygonFromWkt(wkt);
-  if (!rings) {
-    throw new Error('wkt must be a WKT POLYGON');
+/** Reads polygons from WKT, or throws. */
+function fromWkt(wkt: string): Polygon[] {
+  const polygons = polygonsFromWkt(wkt);
+  if (!polygons) {
+    throw new Error('wkt must be a WKT POLYGON or MULTIPOLYGON');
   }
-  return rings;
+  return polygons;
 }
 
-/** The rings of a polygon that is given as GeoJSON. */
-function fromGeoJson(geojson: string): Polygon {
-  const rings = polygonFromGeoJson(geojson);
-  if (!rings) {
-    throw new Error('geojson must be a GeoJSON Polygon');
+/** Reads polygons from GeoJSON, or throws. */
+function fromGeoJson(geojson: string): Polygon[] {
+  const polygons = polygonsFromGeoJson(geojson);
+  if (!polygons) {
+    throw new Error('geojson must be a GeoJSON Polygon or MultiPolygon');
   }
-  return rings;
+  return polygons;
 }
 
-const WKT = param({ name: 'wkt', type: 'text', description: 'A WKT POLYGON.' });
+const WKT = param({
+  name: 'wkt',
+  type: 'text',
+  description: 'A WKT POLYGON or MULTIPOLYGON.',
+});
 const GEOJSON = param({
   name: 'geojson',
   type: 'text',
-  description: 'A GeoJSON Polygon.',
+  description: 'A GeoJSON Polygon or MultiPolygon.',
 });
 const CELLS_IN_POLYGON = returns('column', 'Each cell, in no order.');
 
 /** The polygons of a set of cells, as rings of [latitude, longitude]. */
-const multiPolygon = (h3: H3, cells: string[]): Polygon[] =>
-  h3.cellsToMultiPolygon(cells);
+function multiPolygon(h3: H3, cells: string[]): Polygon[] {
+  // h3-js 4.5.0 can hang if a cell is repeated.
+  const seen = new Set<string>();
+  for (const cell of cells) {
+    if (seen.has(cell)) {
+      throw new Error(`cells contains "${cell}" more than once`);
+    }
+    seen.add(cell);
+  }
+  return h3.cellsToMultiPolygon(cells);
+}
 
 export const regions: FunctionDef[] = [
   define({
@@ -144,6 +239,7 @@ export const regions: FunctionDef[] = [
     description: 'The cells whose centers are in a polygon that is WKT.',
     params: [WKT, RES],
     returns: CELLS_IN_POLYGON,
+    estimate: (h3, wkt, res) => cellsInPolygons(h3, fromWkt(wkt), res),
     impl: (h3, wkt, res) => polygonToCells(h3, fromWkt(wkt), res),
   }),
   define({
@@ -152,6 +248,8 @@ export const regions: FunctionDef[] = [
     description: 'The cells whose centers are in a polygon that is GeoJSON.',
     params: [GEOJSON, RES],
     returns: CELLS_IN_POLYGON,
+    estimate: (h3, geojson, res) =>
+      cellsInPolygons(h3, fromGeoJson(geojson), res),
     impl: (h3, geojson, res) => polygonToCells(h3, fromGeoJson(geojson), res),
   }),
   define({
@@ -160,6 +258,7 @@ export const regions: FunctionDef[] = [
     description: 'The cells in a polygon that is WKT, with a choice of which.',
     params: [WKT, RES, CONTAINMENT],
     returns: CELLS_IN_POLYGON,
+    estimate: (h3, wkt, res) => cellsInPolygons(h3, fromWkt(wkt), res),
     impl: (h3, wkt, res, containment) =>
       polygonToCellsExperimental(h3, fromWkt(wkt), res, containment),
   }),
@@ -170,6 +269,8 @@ export const regions: FunctionDef[] = [
       'The cells in a polygon that is GeoJSON, with a choice of which.',
     params: [GEOJSON, RES, CONTAINMENT],
     returns: CELLS_IN_POLYGON,
+    estimate: (h3, geojson, res) =>
+      cellsInPolygons(h3, fromGeoJson(geojson), res),
     impl: (h3, geojson, res, containment) =>
       polygonToCellsExperimental(h3, fromGeoJson(geojson), res, containment),
   }),
