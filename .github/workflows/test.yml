@@ -65,12 +65,7 @@ jobs:
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
 
-      # The address the Excel add-in is served from goes into its manifest.
-      # It comes from the repository variable EXCEL_BASE_URL, and without
-      # one it is https://localhost:3000/.
       - name: Build
-        env:
-          H3_EXCEL_BASE_URL: ${{ vars.EXCEL_BASE_URL }}
         run: npm run build
 
       - name: Upload the Google Sheets script
@@ -78,11 +73,4 @@ jobs:
         with:
           name: h3-sheets
           path: dist/sheets/
-          if-no-files-found: error
-
-      - name: Upload the Excel add-in
-        uses: actions/upload-artifact@v6
-        with:
-          name: h3-excel
-          path: dist/excel/
           if-no-files-found: error
