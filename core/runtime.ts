@@ -51,6 +51,7 @@ export const DEFAULT_LIMITS: Limits = {
   maxTextLength: 32767,
 };
 
+// An estimate can be wrong, so only one this far over the limit is refused.
 const ESTIMATE_MARGIN = 1.5;
 
 // Returned when a required argument is blank: the spreadsheet equivalent of
@@ -174,7 +175,6 @@ export function createRuntime<H>(
     }
   }
 
-  /** An estimate can be off, so a result near the limit is computed. */
   function checkEstimate(count: number): void {
     if (count > limits.maxRows * ESTIMATE_MARGIN) {
       const about = Number(count.toPrecision(2));

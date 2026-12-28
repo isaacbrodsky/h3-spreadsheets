@@ -50,7 +50,7 @@ H3_POLYGON_GEOJSON_TO_CELLS(geojson, res)
 
 The cells whose centers are in a GeoJSON polygon, one per row. This is the GeoJSON version of [H3_POLYGON_WKT_TO_CELLS](#h3_polygon_wkt_to_cells).
 
-- `geojson`: a GeoJSON `Polygon` or `MultiPolygon`, such as `{"type":"Polygon","coordinates":[[[-122.5,37.7],[-122.3,37.7],[-122.3,37.8],[-122.5,37.8],[-122.5,37.7]]]}`. A `Feature` with one of those as its geometry can be given too. It must be a single value, not a range.
+- `geojson`: a GeoJSON `Polygon` or `MultiPolygon`, such as `{"type":"Polygon","coordinates":[[[-122.5,37.7],[-122.3,37.7],[-122.3,37.8],[-122.5,37.8],[-122.5,37.7]]]}`. A `Feature` with one of those as its geometry is also accepted. It must be a single value, not a range.
 - `res`: the resolution of the cells, 0 to 15.
 - Returns a row for each cell, in no particular order.
 - Fails if the text is not a GeoJSON `Polygon` or `MultiPolygon`, or if the polygon has more than 100,000 cells at the resolution.

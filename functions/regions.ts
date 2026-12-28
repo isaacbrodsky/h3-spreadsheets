@@ -85,10 +85,13 @@ function cellsInBounds(h3: H3, rings: Polygon, res: number): number {
   return area / h3.getHexagonAreaAvg(res, 'km2');
 }
 
-/** The area of a ring on the unit sphere, by the shorter way between points. */
+/**
+ * Returns the area of a ring on the unit sphere. Each edge goes the shorter
+ * way around.
+ */
 function ringArea(ring: Polygon[number]): number {
   let sum = 0;
-  // From the last point around to it again.
+  // Each edge, starting with the one from the last point to the first.
   [...ring.slice(-1), ...ring].reduce(([lat, lng], next) => {
     let across = radians(next[1] - lng);
     if (across > Math.PI) {
@@ -116,8 +119,10 @@ const cellsInPolygons = (h3: H3, polygons: Polygon[], res: number): number =>
   polygons.reduce((sum, rings) => sum + cellsInPolygon(h3, rings, res), 0);
 
 /**
- * Splits a polygon into parts that are small enough for H3. `whole` is for
- * a containment mode that a cell across two parts would meet in neither.
+ * Splits a polygon into parts that are small enough for H3. If `whole` is
+ * true, a polygon that needs splitting is refused: use it for a containment
+ * mode that needs the whole cell in the polygon, which a cell across two
+ * parts would fail.
  */
 function partsOf(
   h3: H3,
@@ -218,11 +223,11 @@ const CELLS_IN_POLYGON = returns(
 );
 
 function multiPolygon(h3: H3, cells: string[]): Polygon[] {
-  // h3-js 4.5.0 can hang on a cell that is given twice.
+  // h3-js 4.5.0 can hang if a cell is repeated.
   const seen = new Set<string>();
   for (const cell of cells) {
     if (seen.has(cell)) {
-      throw new Error(`cells has "${cell}" more than once`);
+      throw new Error(`cells contains "${cell}" more than once`);
     }
     seen.add(cell);
   }

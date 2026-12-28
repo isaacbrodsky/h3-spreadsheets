@@ -147,7 +147,7 @@ export const hierarchy: FunctionDef[] = [
       shape: 'column',
       description: 'Each cell at the resolution, in no particular order.',
     },
-    // A cell finer than the resolution is left for H3 to report.
+    // A cell finer than the resolution is not counted. H3 reports it.
     size: (h3, cells, res) =>
       cells.reduce(
         (n, cell) =>

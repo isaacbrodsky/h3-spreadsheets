@@ -7,8 +7,8 @@ import { functions } from '../core/index.ts';
 import type { Argument, IndexType, ParamType } from '../core/definition.ts';
 import { CELL, assertFails, call, column } from './helpers.ts';
 
-// H3 does not check most of the indexes it is given, so every function
-// must refuse an index that is not valid, or is of another kind.
+// H3 does not check most indexes, so every function must refuse an index
+// that is not valid or is the wrong kind.
 
 const EDGE = '16928308280fffff';
 const VERTEX = '229283082803ffff';
@@ -34,14 +34,14 @@ const KINDS: Record<IndexType, string> = {
   vertex: 'vertex',
 };
 
-/** Indexes that are not of a kind. */
+/** Text that is not a valid index of each kind. */
 const NOT: Record<IndexType, string[]> = {
   cell: [
     // A cell without its last digit, without its first, and with a wrong one.
     '8928308280ffff',
     '928308280fffff',
     '8928308280ffffe',
-    // A word that is hexadecimal.
+    // Hexadecimal text that is not an index.
     'c',
     '0',
     EDGE,
@@ -78,7 +78,7 @@ for (const def of functions) {
   });
 }
 
-test('a call that fails leaves the next call right', () => {
+test('a call that fails does not break the next call', () => {
   // h3-js 4.5.0 overwrites its own memory when it is given these.
   for (const index of ['c', 'a', '1', EDGE]) {
     assert.throws(() => call('UNCOMPACT_CELLS', column(CELL, index), 10));

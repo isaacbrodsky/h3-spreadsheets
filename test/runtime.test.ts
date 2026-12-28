@@ -250,7 +250,7 @@ test('a range with more rows than the limit is an error', () => {
   );
 });
 
-test('a result that is not a finite number is an error', () => {
+test('a function fails if its result is not a finite number', () => {
   assert.equal(call('OVER', 4), 0.25);
   assert.deepEqual(call('OVER_EACH', 4), [[1], [0.25]]);
   assert.deepEqual(call('OVER_PAIRS', 4), [[1, 0]]);
@@ -439,7 +439,7 @@ test('an index must be valid, and of the kind the parameter takes', () => {
 });
 
 test('a result estimated at well over the limit is refused first', () => {
-  // The limit is 5 rows, and an estimate can be half as much again.
+  // The limit is 5 rows, and an estimate is refused above 7.5.
   assert.deepEqual(call('ABOUT', 2), [[0], [1]]);
   fails('T_ABOUT: the result has 6 rows, more than the limit of 5', 'ABOUT', 6);
   fails(

@@ -78,9 +78,9 @@ function index(type: IndexType) {
  * parameter.
  *
  * Spreadsheet numbers are double-precision, which cannot hold a 64-bit H3
- * index, so an index is always text. H3 does not check most indexes it is
- * given, and can return a wrong answer for one that is not valid, so each
- * is checked here.
+ * index, so an index is always text. H3 does not check most indexes, and
+ * can return a wrong answer for an invalid one, so each index is checked
+ * here.
  */
 const converters: {
   [T in ValueType]: (
