@@ -2,14 +2,19 @@
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import vm from 'node:vm';
 import { functions } from '../functions/index.js';
 import { buildSheets } from '../sheets/build.js';
 import { wrapper } from '../sheets/wrappers.js';
+
+const run = promisify(execFile);
 
 // Tests the Sheets script as it is built: the file is loaded into a
 // JavaScript context that has only the language's own globals, and its
@@ -151,4 +156,18 @@ test('the script carries the notices of what it includes', () => {
     header,
     /DGGRID Copyright \(c\) 2015 Southern Oregon University/,
   );
+});
+
+test('the build runs from the command line', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'h3-sheets-cli-'));
+  try {
+    const script = fileURLToPath(
+      new URL('../sheets/build.js', import.meta.url),
+    );
+    const { stdout } = await run(process.execPath, [script, dir]);
+    assert.match(stdout, /Built the Google Sheets script in /);
+    assert.equal(await readFile(path.join(dir, 'Code.js'), 'utf8'), code);
+  } finally {
+    await rm(dir, { recursive: true });
+  }
 });
