@@ -215,8 +215,17 @@ const GEOJSON = param({
 const CELLS_IN_POLYGON = returns('column', 'Each cell, in no order.');
 
 /** The polygons of a set of cells, as rings of [latitude, longitude]. */
-const multiPolygon = (h3: H3, cells: string[]): Polygon[] =>
-  h3.cellsToMultiPolygon(cells);
+function multiPolygon(h3: H3, cells: string[]): Polygon[] {
+  // h3-js 4.5.0 can hang on a cell that is given twice.
+  const seen = new Set<string>();
+  for (const cell of cells) {
+    if (seen.has(cell)) {
+      throw new Error(`cells has "${cell}" more than once`);
+    }
+    seen.add(cell);
+  }
+  return h3.cellsToMultiPolygon(cells);
+}
 
 export const regions: FunctionDef[] = [
   define({

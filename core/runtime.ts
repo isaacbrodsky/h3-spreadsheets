@@ -155,7 +155,10 @@ export function createRuntime<H>(
     }
   }
 
-  function checkText(value: Value): Value {
+  function checkValue(value: Value): Value {
+    if (typeof value === 'number' && !Number.isFinite(value)) {
+      throw new H3FunctionError('the result is not a number');
+    }
     if (typeof value === 'string' && value.length > limits.maxTextLength) {
       throw new H3FunctionError(
         `the result is ${value.length} characters, more than a cell can hold (${limits.maxTextLength})`,
@@ -203,14 +206,16 @@ export function createRuntime<H>(
     }
     const result = def.impl(h3, ...converted);
     if (!Array.isArray(result)) {
-      return checkText(result);
+      return checkValue(result);
     }
     checkRows(result.length);
     if (result.length === 0) {
       return BLANK;
     }
     // A column is an array of values, and a table is an array of rows.
-    return result.map((row) => (Array.isArray(row) ? row : [row]));
+    return result.map((row) =>
+      Array.isArray(row) ? row.map(checkValue) : [checkValue(row)],
+    );
   }
 
   /**
