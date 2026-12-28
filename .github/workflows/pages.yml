@@ -3,9 +3,6 @@ name: pages
 # Builds the website and publishes it with GitHub Pages. The site has the
 # README and the function reference as pages, and the Google Sheets script
 # in sheets/.
-#
-# For this to work, GitHub Pages has to be turned on for the repository,
-# with GitHub Actions as its source: Settings > Pages > Source.
 
 on:
   push:
