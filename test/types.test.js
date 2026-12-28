@@ -3,9 +3,9 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { convert, isBlank } from '../core/types.js';
+import { convert, isBlank } from '../core/types.ts';
 
-const as = (type, value) => convert({ name: 'x', type }, value);
+const as = (type, value) => convert({ name: 'x', type }, type, value);
 const fails = (message, type, value) =>
   assert.throws(() => as(type, value), { message });
 

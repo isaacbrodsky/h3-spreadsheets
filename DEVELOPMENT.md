@@ -1,6 +1,6 @@
 # Development
 
-You need [Node.js](https://nodejs.org/) 22 or later.
+You need [Node.js](https://nodejs.org/) 22.18 or later, which runs TypeScript files as they are.
 
 ```bash
 npm ci
@@ -9,6 +9,22 @@ npm run build
 ```
 
 `npm run build` writes the Google Sheets script to `dist/sheets` and the Excel add-in to `dist/excel`.
+
+# Types
+
+The code is TypeScript. Node runs it as it is, and the build bundles it, so nothing is compiled to run the tests.
+
+```bash
+npm run typecheck
+npm run type-coverage
+```
+
+- `npm run typecheck` checks the code twice. The second check, with `tsconfig.shipped.json`, is of the code that goes into the scripts, against the library of ES2019 alone. The build converts newer syntax for the hosts of the scripts, but it cannot convert a call to a newer method, such as `Array.prototype.at`, so this check fails on one.
+- `npm run type-coverage` fails if anything in the checked code is of type `any`, or is a type assertion. Coverage is 100%.
+
+A function is written with `define`, in [core/definition.ts](core/definition.ts). It gives the implementation its arguments as the parameters call for: text for an `index`, a number or `undefined` for an optional `res`, and so on. The result must be what the shape of the result calls for. The calls of h3-js are checked against the types that h3-js has.
+
+The code has only syntax that can be removed to leave JavaScript, which is what Node requires: no enums, namespaces or parameter properties. Imports name the `.ts` file.
 
 The Google Sheets script is `Code.js`, which is h3-js and the core library in one bundle followed by a function for each formula, and the `appsscript.json` manifest. The tests load that built file into a JavaScript context without the globals of a browser or of Node, as Apps Script is.
 
@@ -64,4 +80,4 @@ In an example, a range is written as an array, with commas between the cells of 
 
 # Updating h3-js
 
-`H3_VERSION()` returns the version of the H3 library that h3-js is built from. h3-js does not export it, so it is a constant in [functions/miscellaneous.js](functions/miscellaneous.js), and its example in [docs/api/miscellaneous.md](docs/api/miscellaneous.md) shows it. Change both when the version of h3-js in `package.json` changes. The tests compare them with the `H3_VERSION` file of the h3-js package, and fail until they agree.
+`H3_VERSION()` returns the version of the H3 library that h3-js is built from. h3-js does not export it, so it is a constant in [functions/miscellaneous.ts](functions/miscellaneous.ts), and its example in [docs/api/miscellaneous.md](docs/api/miscellaneous.md) shows it. Change both when the version of h3-js in `package.json` changes. The tests compare them with the `H3_VERSION` file of the h3-js package, and fail until they agree.

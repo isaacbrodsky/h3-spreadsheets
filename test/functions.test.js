@@ -3,8 +3,9 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { functions } from '../core/index.js';
-import { SET_TYPES, VALUE_TYPES } from '../core/types.js';
+import { functions } from '../core/index.ts';
+import { SET_TYPES } from '../core/definition.ts';
+import { VALUE_TYPES } from '../core/types.ts';
 
 // Checks that every definition in the function table is complete, as the
 // builds for Sheets and Excel generate code and help text from it.

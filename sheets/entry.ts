@@ -4,10 +4,10 @@
 // The entry point of the bundle in the Sheets script. The build makes it
 // the global `H3Core`, which the generated formula functions call.
 
-import { create } from '../core/index.js';
+import { create, type Argument, type Result } from '../core/index.ts';
 
 const runtime = create({ prefix: 'H3_' });
 
-export function call(name, args) {
+export function call(name: string, args: readonly Argument[]): Result {
   return runtime.call(name, args);
 }

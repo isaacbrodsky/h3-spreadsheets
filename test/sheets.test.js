@@ -7,9 +7,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import vm from 'node:vm';
-import { functions } from '../functions/index.js';
-import { buildSheets } from '../sheets/build.js';
-import { wrapper } from '../sheets/wrappers.js';
+import { functions } from '../functions/index.ts';
+import { buildSheets } from '../sheets/build.ts';
+import { wrapper } from '../sheets/wrappers.ts';
 
 // Tests the Sheets script as it is built: the file is loaded into a
 // JavaScript context that has only the language's own globals, and its

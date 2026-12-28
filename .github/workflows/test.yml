@@ -31,6 +31,13 @@ jobs:
       - name: Formatting check
         run: npm run format:check
 
+      - name: Type check
+        run: npm run typecheck
+
+      # Fails if anything in the checked code is of type any.
+      - name: Type coverage
+        run: npm run type-coverage
+
       - name: Tests with coverage
         run: |
           set -o pipefail

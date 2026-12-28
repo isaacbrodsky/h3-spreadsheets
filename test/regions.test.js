@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { polygonFromGeoJson, polygonFromWkt } from '../functions/polygon.js';
+import { polygonFromGeoJson, polygonFromWkt } from '../functions/polygon.ts';
 import { CELL, assertFails, call, column } from './helpers.js';
 
 const RECTANGLE =

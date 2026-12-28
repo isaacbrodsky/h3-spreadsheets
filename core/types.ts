@@ -1,7 +1,14 @@
 // Copyright 2026 Isaac Brodsky
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-import { H3FunctionError } from './errors.js';
+import type {
+  CellValue,
+  Param,
+  ParamTypes,
+  Value,
+  ValueType,
+} from './definition.ts';
+import { H3FunctionError } from './errors.ts';
 
 // The message H3 itself gives for a resolution that is out of range. Some
 // h3-js functions do not check the resolution, so it is checked here.
@@ -10,11 +17,11 @@ const RES_DOMAIN = 'Resolution argument was outside of acceptable range';
 const HEX = /^[0-9a-f]{1,16}$/;
 
 /** A blank cell. Sheets passes '', and Excel may pass null. */
-export function isBlank(value) {
+export function isBlank(value: CellValue): value is null | '' {
   return value === null || value === '';
 }
 
-function isWholeNumber(value) {
+function isWholeNumber(value: Value): value is number {
   return typeof value === 'number' && Number.isInteger(value);
 }
 
@@ -24,7 +31,9 @@ function isWholeNumber(value) {
  * Spreadsheet numbers are double-precision, which cannot hold a 64-bit H3
  * index, so an index is always text.
  */
-const converters = {
+const converters: {
+  [T in ValueType]: (value: Value, param: Param) => ParamTypes[T];
+} = {
   index(value, param) {
     if (typeof value !== 'string') {
       throw new H3FunctionError(
@@ -71,14 +80,13 @@ const converters = {
 };
 
 /** The parameter types a function definition can use for one value. */
-export const VALUE_TYPES = Object.keys(converters);
+export const VALUE_TYPES: readonly string[] = Object.keys(converters);
 
-/**
- * The parameter types for a set of values, given as a range or as a single
- * value, with the type of each value in the set.
- */
-export const SET_TYPES = { indexes: 'index', ints: 'int' };
-
-export function convert(param, value) {
-  return converters[param.type](value, param);
+/** A value that is not blank, as the type of a parameter calls for. */
+export function convert<T extends ValueType>(
+  param: Param,
+  type: T,
+  value: Value,
+): ParamTypes[T] {
+  return converters[type](value, param);
 }

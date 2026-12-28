@@ -4,6 +4,8 @@
 // The source of the functions that Excel calls: one for each function in
 // the table, registered under its id in functions.json.
 
+import type { FunctionDef } from '../core/definition.ts';
+
 const START = `(function () {
   /**
    * Makes the function that Excel calls for a formula.
@@ -38,12 +40,12 @@ const START = `(function () {
 
 const END = '})();';
 
-function association(def) {
+function association(def: FunctionDef): string {
   const id = JSON.stringify(def.name);
   const repeating = def.params.some((param) => param.repeating);
   return `  CustomFunctions.associate(${id}, formula(${id}, ${def.params.length}, ${repeating}));`;
 }
 
-export function associations(functions) {
+export function associations(functions: readonly FunctionDef[]): string {
   return [START, ...functions.map(association), END].join('\n');
 }

@@ -1,22 +1,28 @@
 // Copyright 2026 Isaac Brodsky
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
+import { define, param, type FunctionDef } from '../core/definition.ts';
 // Units are named as h3-js names them: km, m and rads for lengths, and
 // km2, m2 and rads2 for areas. Upper case is accepted, and so is km^2 for
 // km2. A unit that is left out is kilometers.
 
-const LENGTH = ['km', 'm', 'rads'];
-const AREA = ['km2', 'm2', 'rads2'];
+type Units = readonly [string, ...string[]];
+
+const LENGTH: Units = ['km', 'm', 'rads'];
+const AREA: Units = ['km2', 'm2', 'rads2'];
+// An average is not given in radians.
+const AVERAGE_LENGTH: Units = ['km', 'm'];
+const AVERAGE_AREA: Units = ['km2', 'm2'];
 
 /** The list of units in a message: "km", "m" or "rads". */
-function listOf(units) {
+function listOf(units: Units): string {
   const quoted = units.map((unit) => `"${unit}"`);
   const last = quoted.pop();
   return `${quoted.join(', ')} or ${last}`;
 }
 
 /** The unit to give h3-js, from the unit argument and the units allowed. */
-function unitFrom(unit, allowed) {
+function unitFrom(unit: string | undefined, allowed: Units): string {
   if (unit === undefined) {
     return allowed[0];
   }
@@ -27,19 +33,23 @@ function unitFrom(unit, allowed) {
   return name;
 }
 
-function unitParam(allowed) {
-  return {
+function unitParam(allowed: Units) {
+  return param({
     name: 'unit',
     type: 'text',
     optional: true,
     description: `The unit: ${listOf(allowed)}. Without it, "${allowed[0]}".`,
-  };
+  });
 }
 
-const RES = { name: 'res', type: 'res', description: 'Resolution, 0 to 15.' };
+const RES = param({
+  name: 'res',
+  type: 'res',
+  description: 'Resolution, 0 to 15.',
+});
 
-export const measurement = [
-  {
+export const measurement: FunctionDef[] = [
+  define({
     name: 'CELL_AREA',
     group: 'measurement',
     description: 'The area of a cell.',
@@ -49,8 +59,8 @@ export const measurement = [
     ],
     returns: { shape: 'value', description: 'The area, in the unit.' },
     impl: (h3, cell, unit) => h3.cellArea(cell, unitFrom(unit, AREA)),
-  },
-  {
+  }),
+  define({
     name: 'EDGE_LENGTH',
     group: 'measurement',
     description: 'The length of a directed edge.',
@@ -64,8 +74,8 @@ export const measurement = [
     ],
     returns: { shape: 'value', description: 'The length, in the unit.' },
     impl: (h3, edge, unit) => h3.edgeLength(edge, unitFrom(unit, LENGTH)),
-  },
-  {
+  }),
+  define({
     name: 'GREAT_CIRCLE_DISTANCE',
     group: 'measurement',
     description:
@@ -84,23 +94,23 @@ export const measurement = [
         [lat2, lng2],
         unitFrom(unit, LENGTH),
       ),
-  },
-  {
+  }),
+  define({
     name: 'GET_HEXAGON_AREA_AVG',
     group: 'measurement',
     description: 'The average area of a hexagon at a resolution.',
-    params: [RES, unitParam(AREA.slice(0, 2))],
+    params: [RES, unitParam(AVERAGE_AREA)],
     returns: { shape: 'value', description: 'The area, in the unit.' },
     impl: (h3, res, unit) =>
-      h3.getHexagonAreaAvg(res, unitFrom(unit, AREA.slice(0, 2))),
-  },
-  {
+      h3.getHexagonAreaAvg(res, unitFrom(unit, AVERAGE_AREA)),
+  }),
+  define({
     name: 'GET_HEXAGON_EDGE_LENGTH_AVG',
     group: 'measurement',
     description: 'The average length of a hexagon edge at a resolution.',
-    params: [RES, unitParam(LENGTH.slice(0, 2))],
+    params: [RES, unitParam(AVERAGE_LENGTH)],
     returns: { shape: 'value', description: 'The length, in the unit.' },
     impl: (h3, res, unit) =>
-      h3.getHexagonEdgeLengthAvg(res, unitFrom(unit, LENGTH.slice(0, 2))),
-  },
+      h3.getHexagonEdgeLengthAvg(res, unitFrom(unit, AVERAGE_LENGTH)),
+  }),
 ];

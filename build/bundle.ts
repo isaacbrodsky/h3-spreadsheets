@@ -13,16 +13,25 @@ export const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 export const REPOSITORY = 'https://github.com/isaacbrodsky/h3-spreadsheets';
 
-/** A JSON file of the repository, by its path from the root. */
-export async function readJson(file) {
-  return JSON.parse(await readFile(path.join(root, file), 'utf8'));
+/** The version in a package.json, by the file's path from the root. */
+export async function readVersion(file: string): Promise<string> {
+  const pkg: unknown = JSON.parse(
+    await readFile(path.join(root, file), 'utf8'),
+  );
+  if (typeof pkg === 'object' && pkg !== null && 'version' in pkg) {
+    const { version } = pkg;
+    if (typeof version === 'string') {
+      return version;
+    }
+  }
+  throw new Error(`${file} has no version`);
 }
 
 /**
  * h3-js and the core library as one script that defines `H3Core`, from an
  * entry file that exports `call(name, args)`.
  */
-export async function bundle(entry) {
+export async function bundle(entry: string): Promise<string> {
   const result = await build({
     entryPoints: [entry],
     bundle: true,
@@ -39,21 +48,28 @@ export async function bundle(entry) {
     legalComments: 'none',
     write: false,
   });
-  return result.outputFiles[0].text.trim();
+  const output = result.outputFiles[0];
+  if (!output) {
+    throw new Error(`Nothing was built from ${entry}`);
+  }
+  return output.text.trim();
 }
 
 /** The comment at the top of a built script. */
-export async function header(title, notes) {
-  const pkg = await readJson('package.json');
-  const h3js = await readJson('node_modules/h3-js/package.json');
+export async function header(
+  title: string,
+  notes: readonly string[],
+): Promise<string> {
+  const version = await readVersion('package.json');
+  const h3js = await readVersion('node_modules/h3-js/package.json');
   return [
     '/**',
-    ` * h3-spreadsheets ${pkg.version}: ${title}`,
+    ` * h3-spreadsheets ${version}: ${title}`,
     ` * ${REPOSITORY}`,
     ' *',
     ...notes.map((note) => ` * ${note}`),
     ' *',
-    ` * Includes h3-js ${h3js.version}, copyright Uber Technologies, Inc.`,
+    ` * Includes h3-js ${h3js}, copyright Uber Technologies, Inc.`,
     ' * Licensed under the Apache License, Version 2.0:',
     ' * https://www.apache.org/licenses/LICENSE-2.0',
     ' *',

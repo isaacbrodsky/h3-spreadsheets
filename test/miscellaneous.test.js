@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { H3_VERSION } from '../functions/miscellaneous.js';
+import { H3_VERSION } from '../functions/miscellaneous.ts';
 import { assertFails, call, column } from './helpers.js';
 
 const RES_DOMAIN = 'Resolution argument was outside of acceptable range';

@@ -4,13 +4,14 @@
 // The description of the functions that Excel reads, functions.json.
 // https://learn.microsoft.com/office/dev/add-ins/excel/custom-functions-json
 
-import { REPOSITORY } from '../build/bundle.js';
+import { REPOSITORY } from '../build/bundle.ts';
+import type { FunctionDef, Param } from '../core/definition.ts';
 
 const SCHEMA =
   'https://developer.microsoft.com/json-schemas/office-js/custom-functions.schema.json';
 
 /** The section of the reference for a function. */
-function helpUrl(def) {
+function helpUrl(def: FunctionDef): string {
   return `${REPOSITORY}/blob/main/docs/api/${def.group}.md#h3_${def.name.toLowerCase()}`;
 }
 
@@ -20,7 +21,7 @@ function helpUrl(def) {
  * the core library can check them and say what is wrong with them. With a
  * type such as `string`, Excel would convert a number to text first.
  */
-function parameter(param) {
+function parameter(param: Param) {
   return {
     name: param.name,
     description: param.description,
@@ -32,7 +33,7 @@ function parameter(param) {
   };
 }
 
-export function metadata(functions) {
+export function metadata(functions: readonly FunctionDef[]) {
   return {
     $schema: SCHEMA,
     functions: functions.map((def) => ({

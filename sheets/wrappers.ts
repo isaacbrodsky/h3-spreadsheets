@@ -6,12 +6,18 @@
 // declared at the top level of the script, so each function in the table
 // gets a top-level function that calls into the bundle.
 
-import { SET_TYPES } from '../core/types.js';
+import {
+  SET_TYPES,
+  isSetType,
+  type FunctionDef,
+  type Param,
+  type ParamType,
+} from '../core/definition.ts';
 
 export const PREFIX = 'H3_';
 
 // The types Sheets shows in a formula's help.
-const JSDOC_TYPES = {
+const JSDOC_TYPES: Record<ParamType, string> = {
   index: 'string',
   res: 'number',
   int: 'number',
@@ -22,18 +28,19 @@ const JSDOC_TYPES = {
   ints: 'number[]',
 };
 
-function paramLine(param) {
+function paramLine(param: Param): string {
   const name = param.optional ? `[${param.name}]` : param.name;
   // A repeating parameter is any number of arguments, each a value or a
   // range, which is how the help of SUM shows its own.
-  const type = param.repeating
-    ? `...${JSDOC_TYPES[SET_TYPES[param.type]]}`
-    : JSDOC_TYPES[param.type];
+  const type =
+    param.repeating && isSetType(param.type)
+      ? `...${JSDOC_TYPES[SET_TYPES[param.type]]}`
+      : JSDOC_TYPES[param.type];
   return ` * @param {${type}} ${name} ${param.description}`;
 }
 
 /** The source of the top-level function for one definition. */
-export function wrapper(def) {
+export function wrapper(def: FunctionDef): string {
   const names = def.params.map((param) => param.name).join(', ');
   return [
     '/**',
@@ -51,6 +58,6 @@ export function wrapper(def) {
   ].join('\n');
 }
 
-export function wrappers(functions) {
+export function wrappers(functions: readonly FunctionDef[]): string {
   return functions.map(wrapper).join('\n\n');
 }

@@ -5,7 +5,7 @@
 // the namespace of its functions. It is an add-in of functions alone, with
 // no task pane or ribbon button.
 
-import { REPOSITORY } from '../build/bundle.js';
+import { REPOSITORY } from '../build/bundle.ts';
 
 /** Identifies the add-in to Office. It must not change. */
 const ID = '99371cdb-6f35-4059-8060-cbf5a89e30ee';
@@ -13,7 +13,7 @@ const ID = '99371cdb-6f35-4059-8060-cbf5a89e30ee';
 /** The functions are H3.LATLNG_TO_CELL and so on. */
 export const NAMESPACE = 'H3';
 
-function escape(text) {
+function escape(text: string): string {
   return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -25,8 +25,14 @@ function escape(text) {
  * `baseUrl` is the HTTPS address the files of the add-in are served
  * from, and `version` is the version of the package, such as 1.2.3.
  */
-export function manifest({ baseUrl, version }) {
-  const url = (file) => escape(new URL(file, baseUrl).href);
+export function manifest({
+  baseUrl,
+  version,
+}: {
+  baseUrl: string;
+  version: string;
+}): string {
+  const url = (file: string): string => escape(new URL(file, baseUrl).href);
   // Office versions have four parts.
   const officeVersion = `${version.split('-')[0]}.0`;
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

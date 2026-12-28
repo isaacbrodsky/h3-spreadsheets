@@ -7,8 +7,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import vm from 'node:vm';
-import { buildExcel, normalizeBaseUrl } from '../excel/build.js';
-import { functions } from '../functions/index.js';
+import { buildExcel, normalizeBaseUrl } from '../excel/build.ts';
+import { functions } from '../functions/index.ts';
 
 // Tests the Excel add-in as it is built. Its script is loaded into a
 // JavaScript context that has only the language's own globals and a

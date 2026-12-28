@@ -3,24 +3,24 @@
 
 // Builds the Google Sheets script: dist/sheets/Code.js and appsscript.json.
 //
-//   node sheets/build.js [output directory]
+//   node sheets/build.ts [output directory]
 
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bundle, header, root } from '../build/bundle.js';
-import { functions } from '../functions/index.js';
-import { wrappers } from './wrappers.js';
+import { bundle, header, root } from '../build/bundle.ts';
+import { functions } from '../functions/index.ts';
+import { wrappers } from './wrappers.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-export async function buildSheets(outDir) {
+export async function buildSheets(outDir: string): Promise<void> {
   const code = [
     await header('H3 functions for Google Sheets.', [
       'Generated file. To use it, paste it into a script file under',
       'Extensions > Apps Script in a spreadsheet.',
     ]),
-    await bundle(path.join(here, 'entry.js')),
+    await bundle(path.join(here, 'entry.ts')),
     wrappers(functions),
   ].join('\n\n');
 

@@ -2,7 +2,7 @@
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 import assert from 'node:assert/strict';
-import { create } from '../core/index.js';
+import { create } from '../core/index.ts';
 
 const runtime = create({ prefix: 'H3_' });
 

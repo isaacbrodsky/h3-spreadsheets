@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createRuntime } from '../core/runtime.js';
+import { createRuntime } from '../core/runtime.ts';
 
 // A small function table over a stand-in for h3-js, to test the runtime
 // apart from the real functions.

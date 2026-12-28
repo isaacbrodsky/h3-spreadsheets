@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { functions } from '../core/index.js';
+import { functions } from '../core/index.ts';
 import { evaluateFormula, showResult } from './formula.js';
 import { call } from './helpers.js';
 

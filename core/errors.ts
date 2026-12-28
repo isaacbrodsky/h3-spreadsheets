@@ -3,8 +3,5 @@
 
 /** An error to show to the person who wrote the formula. */
 export class H3FunctionError extends Error {
-  constructor(message) {
-    super(message);
-    this.name = 'H3FunctionError';
-  }
+  override name = 'H3FunctionError';
 }
