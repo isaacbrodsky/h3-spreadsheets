@@ -8,7 +8,7 @@
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bundle, header } from '../build/bundle.ts';
+import { bundle, copyNotices, header } from '../build/bundle.ts';
 import { functions } from '../functions/index.ts';
 import { wrappers } from './wrappers.ts';
 
@@ -30,6 +30,7 @@ export async function buildSheets(outDir: string): Promise<void> {
     path.join(here, 'appsscript.json'),
     path.join(outDir, 'appsscript.json'),
   );
+  await copyNotices(outDir);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

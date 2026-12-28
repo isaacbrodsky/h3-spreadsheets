@@ -247,6 +247,25 @@ test('the script has the copyright and license notices', async () => {
   );
 });
 
+test('the NOTICE file beside the script has the same notices', async () => {
+  const notice = await readFile(path.join(outDir, 'NOTICE'), 'utf8');
+  const lines = code.slice(0, code.indexOf('*/')).match(/Copyright.+/g);
+  assert.equal(lines?.length, 4);
+  for (const line of lines) {
+    assert.ok(notice.includes(`${line}\n`), line);
+  }
+  for (const file of ['LICENSE', 'NOTICE']) {
+    assert.equal(
+      await readFile(path.join(outDir, file), 'utf8'),
+      await readFile(new URL(`../${file}`, import.meta.url), 'utf8'),
+    );
+  }
+  assert.match(
+    await readFile(path.join(outDir, 'LICENSE'), 'utf8'),
+    /Apache License\n +Version 2\.0/,
+  );
+});
+
 test('the build runs from the command line', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'h3-sheets-cli-'));
   try {
