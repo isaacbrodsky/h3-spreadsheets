@@ -62,6 +62,8 @@ export function createRuntime(h3, functions, options = {}) {
     def.params.forEach((param, i) => {
       const value = values[i];
       if (param.type in SET_TYPES) {
+        // A set with nothing in it is a blank, as a blank cell is.
+        blank ||= !param.optional && value.length === 0;
         converted.push(value);
       } else if (value === undefined || isBlank(value)) {
         if (!param.optional) {

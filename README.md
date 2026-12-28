@@ -119,6 +119,19 @@ Each function is described in the [vertex reference](docs/api/vertexes.md), with
 | `H3_VERTEX_TO_LATLNG_GEOJSON(vertex)`                  | The position of a vertex as a GeoJSON `Point`                        |
 | `H3_IS_VALID_VERTEX(value)`                            | `TRUE` if the value is a valid vertex                                |
 
+## Regions
+
+Each function is described in the [region reference](docs/api/regions.md), with examples.
+
+| Function                                                                | Returns                                                                           |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `H3_POLYGON_WKT_TO_CELLS(wkt, res)`                                     | Each cell whose center is in a WKT `POLYGON`, in the cells below                  |
+| `H3_POLYGON_GEOJSON_TO_CELLS(geojson, res)`                             | Each cell whose center is in a GeoJSON `Polygon`, in the cells below              |
+| `H3_POLYGON_WKT_TO_CELLS_EXPERIMENTAL(wkt, res, [containment])`         | Each cell in a WKT `POLYGON`, as `containment` defines it, in the cells below     |
+| `H3_POLYGON_GEOJSON_TO_CELLS_EXPERIMENTAL(geojson, res, [containment])` | Each cell in a GeoJSON `Polygon`, as `containment` defines it, in the cells below |
+| `H3_CELLS_TO_MULTI_POLYGON_WKT(cells)`                                  | The outline of a range of cells as a WKT `MULTIPOLYGON`                           |
+| `H3_CELLS_TO_MULTI_POLYGON_GEOJSON(cells)`                              | The outline of a range of cells as a GeoJSON `MultiPolygon`                       |
+
 ## Measurement
 
 Each function is described in the [measurement reference](docs/api/measurement.md), with examples. A unit is `"km"`, `"m"` or `"rads"` for a length, and `"km2"`, `"m2"` or `"rads2"` for an area. Without one, the result is in kilometers.

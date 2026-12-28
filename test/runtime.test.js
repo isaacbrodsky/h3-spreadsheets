@@ -257,10 +257,14 @@ test('a set of indexes is a range, read row by row, without blanks', () => {
   assert.deepEqual(call('SORT', [['8c'], ['8a']], 1), [['8a']]);
 });
 
-test('a set of indexes can be one index, or empty', () => {
+test('a set of indexes can be one index', () => {
   assert.equal(call('COUNT', '8a'), 1);
-  assert.equal(call('COUNT', ''), 0);
-  assert.equal(call('COUNT', [['']]), 0);
+  assert.equal(call('COUNT', [['8a', '', '8b']]), 2);
+});
+
+test('a required set with nothing in it gives a blank', () => {
+  assert.equal(call('COUNT', ''), '');
+  assert.equal(call('COUNT', [['', '']]), '');
 });
 
 test('a set of indexes checks each index', () => {
