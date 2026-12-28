@@ -192,10 +192,19 @@ test('the script passes on every argument of a repeating parameter', () => {
   );
 });
 
-test('the script carries the notices of what it includes', () => {
+test('the script carries the notices of what it includes', async () => {
   const header = code.slice(0, code.indexOf('*/'));
   assert.match(header, /^ \* Copyright 2026 Isaac Brodsky$/m);
-  assert.match(header, /Includes h3-js \d+\.\d+\.\d+, copyright Uber/);
+  assert.match(header, /^ \* Includes h3-js \d+\.\d+\.\d+:$/m);
+  const notice = await readFile(
+    new URL('../node_modules/h3-js/NOTICE', import.meta.url),
+    'utf8',
+  );
+  assert.ok(header.includes(`\n * ${notice.split('\n')[0]}\n`));
+  assert.match(
+    header,
+    /^ \* Copyright \(c\) 2010-2014 Emscripten authors, see AUTHORS file\.$/m,
+  );
   assert.match(header, /Apache License, Version 2\.0/);
   assert.match(
     header,
