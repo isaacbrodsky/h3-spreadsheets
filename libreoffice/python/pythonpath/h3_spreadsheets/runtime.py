@@ -5,9 +5,9 @@
 
 It behaves like core/runtime.ts and core/types.ts, except where Calc differs:
 
-- Calc passes a reference to one blank cell as the number 0. For an H3 index,
-  which is never a number, 0 is treated as blank. For a number, 0 is 0.
-- Calc passes TRUE and FALSE as 1 and 0.
+- Calc passes a reference to one blank cell as the number 0. For an H3 index or
+  text, which is never a number, 0 is treated as blank. For a number, 0 is 0.
+- Calc passes TRUE and FALSE as 1 and 0, and takes them as results the same way.
 - Every result is a range. A single value is a range of one cell.
 """
 
@@ -19,10 +19,24 @@ MAX_ROWS = 100000
 MAX_TEXT_LENGTH = 32767
 MAX_INT = 2**31 - 1
 
+# Estimates are inexact. A result is refused if its estimate is more than the
+# limit times this.
+ESTIMATE_MARGIN = 1.5
+
 # Maps each set type to the type of its values.
 SET_TYPES = {"cells": "cell", "ints": "int"}
 
+# The types whose values are never numbers.
+TEXT_TYPES = ("cell", "edge", "vertex", "text")
+
 BLANK = ""
+
+_KINDS = {"cell": "cell", "edge": "directed edge", "vertex": "vertex"}
+_EXAMPLES = {
+    "cell": "8928308280fffff",
+    "edge": "115283473fffffff",
+    "vertex": "22528340bfffffff",
+}
 
 # Marks a required argument that is blank. The result is then blank.
 _MISSING = object()
@@ -34,12 +48,22 @@ class H3FunctionError(Exception):
     """An error in how a function is used."""
 
 
+def canonical(text):
+    """Converts an index to the form H3 writes.
+
+    That is lower case, without leading zeros. Text that is not hexadecimal
+    becomes an empty string, which is not a valid index.
+    """
+    index = text.strip().lower().lstrip("0")
+    return index if _HEX.fullmatch(index) else ""
+
+
 def _is_range(arg):
     return isinstance(arg, (tuple, list))
 
 
 def _is_blank(value, value_type):
-    return value is None or value == "" or (value_type == "cell" and value == 0)
+    return value is None or value == "" or (value_type in TEXT_TYPES and value == 0)
 
 
 def _unwrap(arg):
@@ -75,6 +99,31 @@ def _int(name, value):
     return number
 
 
+def _text(name, value):
+    if not isinstance(value, str):
+        raise H3FunctionError("%s must be text" % name)
+    return value
+
+
+def _index(kind, is_valid):
+    """Makes a converter for one kind of H3 index."""
+
+    def convert(name, value):
+        if not isinstance(value, str):
+            raise H3FunctionError(
+                '%s must be an H3 %s as text, such as "%s"'
+                % (name, _KINDS[kind], _EXAMPLES[kind])
+            )
+        text = canonical(value)
+        if not text or not is_valid(text):
+            raise H3FunctionError(
+                '%s is not a valid H3 %s: "%s"' % (name, _KINDS[kind], value)
+            )
+        return text
+
+    return convert
+
+
 def _message(error):
     # Some h3-py errors have no message. The name of their class describes them.
     return str(error) or type(error).__name__
@@ -89,6 +138,7 @@ def _check_rows(count):
 
 def _check_value(value):
     if isinstance(value, str):
+        # This is Excel's limit. Calc's is higher.
         if len(value) > MAX_TEXT_LENGTH:
             raise H3FunctionError(
                 "the result has %d characters, more than the limit of %d"
@@ -97,7 +147,7 @@ def _check_value(value):
         return value
     if not math.isfinite(value):
         raise H3FunctionError("the result is not a number")
-    # Calc's numbers are double-precision.
+    # Calc's numbers are double-precision, and TRUE is 1.
     return float(value)
 
 
@@ -108,15 +158,19 @@ class Runtime:
     kind of H3 index.
     """
 
-    def __init__(self, signatures, implementations, sizes, is_valid):
+    def __init__(self, signatures, implementations, sizes, estimates, is_valid):
         self._functions = {function["name"]: function for function in signatures}
         self._implementations = implementations
         self._sizes = sizes
+        self._estimates = estimates
         self._converters = {
-            "cell": lambda name, value: self._index(name, value, is_valid["cell"]),
+            **{kind: _index(kind, check) for kind, check in is_valid.items()},
             "number": _number,
             "res": _res,
             "int": _int,
+            "whole": _whole,
+            "text": _text,
+            "any": lambda name, value: value,
         }
 
     def call(self, name, args):
@@ -133,18 +187,6 @@ class Runtime:
             raise H3FunctionError(
                 "%s%s: %s" % (PREFIX, name, _message(error))
             ) from error
-
-    @staticmethod
-    def _index(name, value, is_valid):
-        if not isinstance(value, str):
-            raise H3FunctionError(
-                '%s must be an H3 cell as text, such as "8928308280fffff"' % name
-            )
-        # The form H3 writes: lower case, without leading zeros.
-        text = value.strip().lower().lstrip("0")
-        if not _HEX.fullmatch(text) or not is_valid(text):
-            raise H3FunctionError('%s is not a valid H3 cell: "%s"' % (name, value))
-        return text
 
     def _convert(self, param, value):
         """Converts the argument of a parameter that takes one value."""
@@ -177,6 +219,13 @@ class Runtime:
         name = function["name"]
         if name in self._sizes:
             _check_rows(self._sizes[name](*args))
+        if name in self._estimates:
+            estimate = self._estimates[name](*args)
+            if estimate > MAX_ROWS * ESTIMATE_MARGIN:
+                raise H3FunctionError(
+                    "the result has about %d rows, more than the limit of %d"
+                    % (float("%.2g" % estimate), MAX_ROWS)
+                )
         return self._implementations[name](*args)
 
     def _run_for_each_cell(self, function, args):

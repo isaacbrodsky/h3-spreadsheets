@@ -80,7 +80,7 @@ The tests load the built `functions.js` with a stand-in for the `CustomFunctions
 
 # LibreOffice extension
 
-The extension has five of the functions. They are implemented in Python with [h3-py](https://github.com/uber/h3-py), because Calc cannot load JavaScript. Their names, parameters and help text are generated from the function table.
+The functions are implemented in Python with [h3-py](https://github.com/uber/h3-py). Their names, parameters and help text are generated from the function table.
 
 To build it you need Linux with the LibreOffice SDK (`libreoffice-dev` on Debian and Ubuntu), [uv](https://docs.astral.sh/uv/) and `zip`:
 
@@ -118,15 +118,19 @@ When Calc saves a spreadsheet, it replaces the name of each function with a long
 
 The longer name is made of the module and service names in [libreoffice/generate.ts](libreoffice/generate.ts) and the function's name in the function table. If any of these change, the formulas in spreadsheets that are already saved stop working.
 
-To add a function, add its name to `SUPPORTED` in [libreoffice/generate.ts](libreoffice/generate.ts) and its implementation to [functions.py](libreoffice/python/pythonpath/h3_spreadsheets/functions.py). A parameter type that no other supported function has also needs a converter in [runtime.py](libreoffice/python/pythonpath/h3_spreadsheets/runtime.py).
+When you add a function to the function table, add its implementation to [functions.py](libreoffice/python/pythonpath/h3_spreadsheets/functions.py). When you change what a function returns in TypeScript, make the same change in Python.
 
-After a build, run the Python tests with the Python that LibreOffice uses:
+The Python tests check that the Python functions return the same results as the TypeScript functions. To run them, first build the extension. Then run the Node tests to record their calls and results, and run the Python tests with the Python that LibreOffice uses:
 
 ```bash
+rm -rf dist/libreoffice/calls && mkdir dist/libreoffice/calls
+H3_RECORD_CALLS="$PWD/dist/libreoffice/calls" npm test
 python3 -m unittest discover libreoffice/test
 ```
 
-They test the Python code alone, then install the extension in LibreOffice and run the examples in `docs/api` in Calc.
+- `test_runtime.py` tests the behavior that is specific to Calc.
+- `test_conformance.py` runs the recorded calls in Python, and compares the results with the recorded results.
+- `test_calc.py` installs the extension in LibreOffice and runs the examples in `docs/api` in Calc.
 
 To update h3-py, change its version in [pyproject.toml](libreoffice/pyproject.toml) and run `uv lock --project libreoffice`. h3-py and h3-js must use the same version of H3. `test_runtime.py` checks this.
 
@@ -136,6 +140,7 @@ To release, publish a GitHub release whose tag is `v` followed by the version in
 
 - the Google Sheets script, as a zip file and as `Code.js` alone
 - the Excel add-in, as a zip file
+- the LibreOffice extension, as an `.oxt` file
 
 The test workflow also uploads the built packages on each run, as the artifacts `h3-sheets` and `h3-excel`.
 

@@ -42,7 +42,7 @@ class RuntimeTest(unittest.TestCase):
     def test_every_function_is_implemented(self):
         names = {signature["name"] for signature in SIGNATURES}
         self.assertEqual(names, set(functions.IMPLEMENTATIONS))
-        self.assertLessEqual(set(functions.SIZES), names)
+        self.assertLessEqual(set(functions.SIZES) | set(functions.ESTIMATES), names)
 
     def test_h3_version(self):
         h3js = (ROOT / "node_modules/h3-js/H3_VERSION").read_text("utf-8").strip()
@@ -109,6 +109,16 @@ class RuntimeTest(unittest.TestCase):
             "GRID_DISK",
             5.0,
             1.0,
+        )
+        self.assert_fails(
+            'edge is not a valid H3 directed edge: "%s"' % CELL,
+            "DIRECTED_EDGE_TO_CELLS",
+            CELL,
+        )
+        self.assert_fails(
+            'cells contains "%s" more than once' % CELL,
+            "CELLS_TO_MULTI_POLYGON_WKT",
+            ((CELL,), (CELL,)),
         )
         self.assert_fails(
             "origin must be a single value, not a range",

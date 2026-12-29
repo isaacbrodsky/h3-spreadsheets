@@ -41,6 +41,16 @@ jobs:
           H3_EXCEL_BASE_URL: ${{ vars.EXCEL_BASE_URL || format('https://{0}.github.io/{1}/excel/', github.repository_owner, github.event.repository.name) }}
         run: npm run build
 
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+
+      - name: Install the LibreOffice SDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libreoffice-dev
+
+      - name: Build the LibreOffice extension
+        run: npm run build:libreoffice
+
       - name: Package
         working-directory: dist
         run: |
@@ -48,6 +58,7 @@ jobs:
           (cd sheets && zip -r "../release/h3-sheets-$TAG.zip" .)
           cp sheets/Code.js "release/h3-sheets-$TAG-Code.js"
           (cd excel && zip -r "../release/h3-excel-$TAG.zip" .)
+          cp libreoffice/h3.oxt "release/h3-libreoffice-$TAG.oxt"
 
       - name: Upload the packages
         uses: actions/upload-artifact@v7

@@ -112,6 +112,12 @@ jobs:
       - name: Build
         run: npm run build:libreoffice
 
+      # The Python tests compare their results with those of these calls.
+      - name: Record the calls that the tests make
+        run: |
+          mkdir dist/libreoffice/calls
+          H3_RECORD_CALLS="$PWD/dist/libreoffice/calls" npm test
+
       # The system Python is the one that LibreOffice uses.
       - name: Run the tests in LibreOffice
         run: /usr/bin/python3 -m unittest discover --verbose libreoffice/test
