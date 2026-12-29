@@ -23,3 +23,10 @@ updates:
       actions:
         patterns:
           - '*'
+
+  - package-ecosystem: uv
+    directory: /libreoffice
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
