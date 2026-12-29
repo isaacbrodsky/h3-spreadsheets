@@ -37,7 +37,7 @@ The same functions are available as an extension for LibreOffice Calc, with the 
 1. Download the `.oxt` file from the [latest release](https://github.com/isaacbrodsky/h3-spreadsheets/releases/latest), or build it as described in [DEVELOPMENT.md](DEVELOPMENT.md#libreoffice-extension).
 2. In LibreOffice, open Tools > Extensions, add the file, and restart LibreOffice.
 
-It works on Windows, Linux and Macs with Apple silicon, if LibreOffice uses Python 3.10 or later. On anything else, installing it fails with a message.
+Supported on Windows, Linux and Macs with Apple silicon.
 
 On a Mac, LibreOffice 25.2.4 does not install the extension, and shows `Connector : couldn't connect to pipe`. LibreOffice 26.8.4 installs it.
 
