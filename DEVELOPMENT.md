@@ -71,7 +71,7 @@ npm run build:excel -- --base-url https://example.com/h3/
 
 The default is `https://localhost:3000/`. You can also set the address with the `H3_EXCEL_BASE_URL` environment variable.
 
-The test and release workflows read the address from the repository variable `EXCEL_BASE_URL`. Set it to the URL where you host the add-in. Otherwise the released manifest points at localhost.
+The release workflow uses the address of the add-in on the GitHub Pages site, which the `pages` workflow deploys for the same tag. To host the add-in elsewhere, set the repository variable `EXCEL_BASE_URL`. The test workflow also reads that variable, and defaults to localhost.
 
 To try the add-in, serve `dist/excel` at that address and [sideload](https://learn.microsoft.com/office/dev/add-ins/testing/test-debug-office-add-ins#sideload-an-office-add-in-for-testing) `manifest.xml`.
 

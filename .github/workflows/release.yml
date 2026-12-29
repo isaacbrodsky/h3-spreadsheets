@@ -35,10 +35,10 @@ jobs:
         run: npm test
 
       # The base URL in the manifest comes from the repository variable
-      # EXCEL_BASE_URL. The default is https://localhost:3000/.
+      # EXCEL_BASE_URL. The default is the add-in on the GitHub Pages site.
       - name: Build
         env:
-          H3_EXCEL_BASE_URL: ${{ vars.EXCEL_BASE_URL }}
+          H3_EXCEL_BASE_URL: ${{ vars.EXCEL_BASE_URL || format('https://{0}.github.io/{1}/excel/', github.repository_owner, github.event.repository.name) }}
         run: npm run build
 
       - name: Package
