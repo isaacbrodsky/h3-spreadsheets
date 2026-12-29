@@ -37,7 +37,7 @@ The same functions are available as an extension for LibreOffice Calc, with the 
 1. Download the `.oxt` file from the [latest release](https://github.com/isaacbrodsky/h3-spreadsheets/releases/latest), or build it as described in [DEVELOPMENT.md](DEVELOPMENT.md#libreoffice-extension).
 2. In LibreOffice, open Tools > Extensions, add the file, and restart LibreOffice.
 
-It works on Windows, Linux and Macs with Apple silicon, if LibreOffice uses Python 3.10 or later. On anything else, installing it fails with a message.
+Supported on Windows, Linux and Macs with Apple silicon.
 
 See the [LibreOffice reference](docs/api/libreoffice.md) for the ways that Calc differs from the other spreadsheets.
 
