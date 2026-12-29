@@ -141,7 +141,9 @@ To release, publish a GitHub release whose tag is `v` followed by the version in
 - the Excel add-in, as a zip file
 - the LibreOffice extension, as an `.oxt` file
 
-The test workflow also uploads the built packages on each run, as the artifacts `h3-sheets` and `h3-excel`.
+The test workflow also uploads the built packages on each run, as the artifacts `h3-sheets`, `h3-excel` and `h3-libreoffice`.
+
+The `libreoffice` workflow builds the LibreOffice extension and tests it in LibreOffice on Linux (x86-64 and ARM), Windows and macOS. The test and release workflows both run it, and a release is only built if its tests pass.
 
 If the repository is public, the release workflow also attests where the files were built. Check a file with `gh attestation verify`.
 

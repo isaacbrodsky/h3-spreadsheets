@@ -87,6 +87,9 @@ test('the home page is the README, with the downloads', async () => {
   assert.ok(
     html.includes('For Excel: sideload <a href="excel/manifest.xml" download>'),
   );
+  assert.ok(
+    html.includes('For LibreOffice: install the .oxt file from the <a'),
+  );
   assert.ok(html.includes('<h1 id="h3-spreadsheets">h3-spreadsheets</h1>'));
   assert.ok(html.includes('<h2 id="google-sheets">Google Sheets</h2>'));
   assert.ok(html.includes('<h3 id="indexing">Indexing</h3>'));

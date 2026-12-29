@@ -11,8 +11,13 @@ env:
   TAG: ${{ github.event.release.tag_name }}
 
 jobs:
+  libreoffice:
+    name: LibreOffice
+    uses: ./.github/workflows/libreoffice.yml
+
   build:
     name: Build the packages
+    needs: libreoffice
     runs-on: ubuntu-latest
 
     steps:
@@ -41,15 +46,11 @@ jobs:
           H3_EXCEL_BASE_URL: ${{ vars.EXCEL_BASE_URL }}
         run: npm run build
 
-      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
-
-      - name: Install the LibreOffice SDK
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends libreoffice-dev
-
-      - name: Build the LibreOffice extension
-        run: npm run build:libreoffice
+      - name: Download the LibreOffice extension
+        uses: actions/download-artifact@v8
+        with:
+          name: h3-libreoffice
+          path: dist/libreoffice
 
       - name: Package
         working-directory: dist

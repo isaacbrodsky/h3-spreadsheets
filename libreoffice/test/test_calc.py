@@ -5,6 +5,9 @@
 
 The formulas include every example in docs/api. This needs a Python with the `uno` module.
 
+Set LIBREOFFICE_PROGRAM to the directory of the soffice and unopkg commands if
+they are not on the PATH.
+
 LibreOffice does not let root install an extension for one user, so as root
 this installs it for all users, and then removes it.
 """
@@ -14,6 +17,7 @@ import math
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -34,6 +38,14 @@ NAMES = [
 ]
 CELL = "8928308280fffff"
 SHARED = ["--shared"] if hasattr(os, "geteuid") and os.geteuid() == 0 else []
+
+
+def command(name):
+    """The path of one of LibreOffice's commands."""
+    if sys.platform == "win32" and name == "unopkg":
+        # The .exe does not write to the console.
+        name = "unopkg.com"
+    return os.path.join(os.environ.get("LIBREOFFICE_PROGRAM", ""), name)
 
 
 def to_calc(formula):
@@ -70,27 +82,35 @@ def examples():
 class CalcTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        temp = tempfile.TemporaryDirectory()
+        temp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         cls.addClassCleanup(temp.cleanup)
         cls.dir = Path(temp.name)
         profile = "-env:UserInstallation=" + (cls.dir / "profile").as_uri()
 
         def unopkg(*args):
             subprocess.run(
-                ["unopkg", *args, *SHARED, profile], check=True, timeout=60
+                [command("unopkg"), *args, *SHARED, profile],
+                check=True,
+                timeout=300,
             )
 
         # Registered first, so that a failed install is also cleaned up.
         cls.addClassCleanup(
             subprocess.run,
-            ["unopkg", "remove", *SHARED, IDENTIFIER, profile],
-            timeout=60,
+            [command("unopkg"), "remove", *SHARED, IDENTIFIER, profile],
+            timeout=300,
         )
         unopkg("add", str(BUILT / "h3.oxt"))
 
         pipe = "pipe,name=h3test%d;urp" % os.getpid()
         office = subprocess.Popen(
-            ["soffice", "--headless", "--norestore", profile, "--accept=%s;" % pipe]
+            [
+                command("soffice"),
+                "--headless",
+                "--norestore",
+                profile,
+                "--accept=%s;" % pipe,
+            ]
         )
         cls.addClassCleanup(office.wait, 30)
         cls.addClassCleanup(office.terminate)
@@ -98,7 +118,7 @@ class CalcTest(unittest.TestCase):
         resolver = local.ServiceManager.createInstanceWithContext(
             "com.sun.star.bridge.UnoUrlResolver", local
         )
-        deadline = time.monotonic() + 45
+        deadline = time.monotonic() + 120
         while True:
             try:
                 context = resolver.resolve(

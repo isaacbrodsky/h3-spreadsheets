@@ -1,0 +1,129 @@
+name: libreoffice
+
+# Builds the LibreOffice extension and tests it on each platform. The test and
+# release workflows call this, so that a release has a tested extension.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          enable-cache: false
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Install the LibreOffice SDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libreoffice-dev
+
+      - name: Build
+        run: npm run build:libreoffice
+
+      # The Python tests compare their results with those of these calls.
+      - name: Record the calls that the tests make
+        run: |
+          mkdir dist/libreoffice/calls
+          H3_RECORD_CALLS="$PWD/dist/libreoffice/calls" npm test
+
+      - name: Upload the LibreOffice extension
+        uses: actions/upload-artifact@v7
+        with:
+          name: h3-libreoffice
+          path: dist/libreoffice/h3.oxt
+          if-no-files-found: error
+
+      - name: Upload the recorded calls
+        uses: actions/upload-artifact@v7
+        with:
+          name: h3-libreoffice-calls
+          path: dist/libreoffice/calls/
+          if-no-files-found: error
+
+  test:
+    name: Test on ${{ matrix.os }}
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # `python` is the Python that LibreOffice runs, and `program` is the
+        # directory of its commands.
+        include:
+          - os: ubuntu-latest
+            install: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libreoffice-calc python3-uno
+            python: /usr/bin/python3
+            program: /usr/bin
+          - os: ubuntu-24.04-arm
+            install: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libreoffice-calc python3-uno
+            python: /usr/bin/python3
+            program: /usr/bin
+          - os: macos-latest
+            install: brew install --cask libreoffice
+            python: /Applications/LibreOffice.app/Contents/Resources/python
+            program: /Applications/LibreOffice.app/Contents/MacOS
+          - os: windows-latest
+            install: choco install libreoffice-fresh --yes --no-progress
+            python: C:/Program Files/LibreOffice/program/python.exe
+            program: C:/Program Files/LibreOffice/program
+    defaults:
+      run:
+        shell: bash
+    env:
+      LIBREOFFICE_PYTHON: ${{ matrix.python }}
+      LIBREOFFICE_PROGRAM: ${{ matrix.program }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # The tests compare the version of H3 with that of h3-js.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Install LibreOffice
+        run: ${{ matrix.install }}
+
+      - name: Download the LibreOffice extension
+        uses: actions/download-artifact@v8
+        with:
+          name: h3-libreoffice
+          path: dist/libreoffice
+
+      - name: Download the recorded calls
+        uses: actions/download-artifact@v8
+        with:
+          name: h3-libreoffice-calls
+          path: dist/libreoffice/calls
+
+      - name: Unpack the extension
+        run: '"$LIBREOFFICE_PYTHON" -m zipfile -e dist/libreoffice/h3.oxt dist/libreoffice/h3'
+
+      - name: Run the tests in LibreOffice
+        run: |
+          "$LIBREOFFICE_PYTHON" --version
+          "$LIBREOFFICE_PYTHON" -m unittest discover --verbose libreoffice/test

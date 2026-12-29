@@ -3,6 +3,7 @@
 
 // The HTML shared by every page of the website.
 
+import { REPOSITORY } from '../build/bundle.ts';
 import { SITE_NAME } from './render.ts';
 
 /** A navigation link. */
@@ -72,6 +73,7 @@ export function downloads(updated: string): string {
   <ul>
     <li>For Google Sheets: add <a href="sheets/Code.js" download>Code.js</a> to a script file under Extensions &gt; Apps Script in your spreadsheet.</li>
     <li>For Excel: sideload <a href="excel/manifest.xml" download>manifest.xml</a>.</li>
+    <li>For LibreOffice: install the .oxt file from the <a href="${REPOSITORY}/releases/latest">latest release</a>.</li>
   </ul>
   <p>Updated ${updated}</p>
 </div>
