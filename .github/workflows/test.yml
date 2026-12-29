@@ -90,3 +90,5 @@ jobs:
   libreoffice:
     name: LibreOffice
     uses: ./.github/workflows/libreoffice.yml
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}

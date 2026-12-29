@@ -4,5 +4,27 @@ version = "0"
 requires-python = ">=3.10"
 dependencies = ["h3==4.5.1"]
 
+[dependency-groups]
+dev = ["coverage==7.18.1; python_version >= '3.11'"]
+
 [tool.uv]
 package = false
+
+[tool.coverage.run]
+branch = true
+parallel = true
+relative_files = true
+data_file = "dist/libreoffice/.coverage"
+# addin.py is not in here. It runs inside LibreOffice.
+source = ["dist/libreoffice/h3/pythonpath"]
+
+# Reports the files in the repository instead of the copies in the build.
+[tool.coverage.paths]
+source = [
+  "libreoffice/python/pythonpath",
+  "dist/libreoffice/h3/pythonpath",
+]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true

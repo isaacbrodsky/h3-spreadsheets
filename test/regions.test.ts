@@ -195,6 +195,8 @@ test('text that is not a GeoJSON polygon', () => {
     '[]',
     '{"type":"Point","coordinates":[1,2]}',
     '{"type":"MultiPolygon","coordinates":[[[0,0],[1,0],[1,1]]]}',
+    '{"type":"MultiPolygon","coordinates":[[]]}',
+    '{"type":"MultiPolygon","coordinates":[5]}',
     '{"type":"MultiPolygon"}',
     '{"type":"Feature","geometry":null}',
     '{"type":"Feature","geometry":{"type":"Point","coordinates":[1,2]}}',

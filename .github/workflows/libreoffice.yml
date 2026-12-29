@@ -5,6 +5,9 @@ name: libreoffice
 
 on:
   workflow_call:
+    secrets:
+      CODECOV_TOKEN:
+        required: false
 
 permissions:
   contents: read
@@ -44,6 +47,35 @@ jobs:
           name: h3-libreoffice
           path: dist/libreoffice/h3.oxt
           if-no-files-found: error
+
+      # A release does not need the coverage.
+      - name: Run the Python tests with coverage
+        if: github.event_name != 'release'
+        env:
+          PYTHONPATH: libreoffice/test
+          COVERAGE_RCFILE: libreoffice/pyproject.toml
+        run: |
+          mkdir dist/libreoffice/calls
+          H3_RECORD_CALLS="$PWD/dist/libreoffice/calls" npm test
+          coverage() { uv run --locked --project libreoffice coverage "$@"; }
+          coverage run -m unittest test_conformance test_polygon test_runtime test_target
+          coverage combine
+          coverage lcov --fail-under=0 -o python.info
+          {
+            echo '```'
+            coverage report --fail-under=0
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          coverage report
+
+      - name: Upload Python coverage to Codecov
+        if: github.event_name != 'release'
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          files: python.info
+          disable_search: true
+          fail_ci_if_error: false
+          token: ${{ secrets.CODECOV_TOKEN }}
 
   test:
     name: Test on ${{ matrix.os }}

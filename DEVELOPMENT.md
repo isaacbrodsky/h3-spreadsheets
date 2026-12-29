@@ -21,7 +21,7 @@ npm run format
 
 - `npm run typecheck` runs two checks: all the code, then only the code that goes into the scripts (with `tsconfig.shipped.json`), against the ES2019 library alone. The second check catches a call to a method newer than ES2019, such as `Array.prototype.at`, which the build cannot convert.
 - `npm run type-coverage` fails if anything in the checked code has type `any` or is a type assertion.
-- `npm run coverage` runs the tests, prints a coverage report, fails if coverage is below 100% and writes `lcov.info`.
+- `npm run coverage` runs the tests, prints a coverage report of the TypeScript, fails if coverage is below 100% and writes `lcov.info`.
 - `npm run format` formats the code with [Prettier](https://prettier.io/).
 
 The test workflow runs these checks. It adds the coverage report to the summary of each run, uploads `lcov.info` as the `coverage` artifact and sends it to [Codecov](https://codecov.io/), which needs the repository's `CODECOV_TOKEN` secret.
@@ -129,7 +129,20 @@ python3 -m unittest discover libreoffice/test
 
 - `test_runtime.py` tests what the Python code does differently for Calc.
 - `test_conformance.py` runs the recorded calls in Python, and compares the results with those of h3-js.
+- `test_polygon.py` tests reading polygons, with the same cases as `test/regions.test.ts`.
+- `test_target.py` tests how the extension chooses its h3-py build.
 - `test_calc.py` installs the extension in LibreOffice and runs the examples in `docs/api` in Calc.
+
+To measure the coverage of the Python code, with the calls recorded:
+
+```bash
+export PYTHONPATH=libreoffice/test COVERAGE_RCFILE=libreoffice/pyproject.toml
+uv run --project libreoffice coverage run -m unittest test_conformance test_polygon test_runtime test_target
+uv run --project libreoffice coverage combine
+uv run --project libreoffice coverage report
+```
+
+The report fails if coverage is below 100%. It does not include `addin.py`, which runs inside LibreOffice and is tested by `test_calc.py`. The `libreoffice` workflow runs this and sends the coverage to Codecov.
 
 To update h3-py, change its version in [pyproject.toml](libreoffice/pyproject.toml) and run `uv lock --project libreoffice`. It must have the same version of H3 as h3-js, which `test_runtime.py` checks.
 
