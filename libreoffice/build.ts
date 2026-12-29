@@ -6,7 +6,7 @@
 //
 //   node libreoffice/build.ts [--target cp312-linux-x86_64 ...] [output directory]
 //
-// This needs the LibreOffice SDK, Python 3 with pip, and zip. h3-py is
+// This needs the LibreOffice SDK, uv and zip. h3-py is
 // compiled for each version of Python and each platform, so the extension has
 // a copy for each target. The default is every target. Set LIBREOFFICE_DIR if
 // LibreOffice is not in /usr/lib/libreoffice.
@@ -22,13 +22,13 @@ import { generate } from './generate.ts';
 const run = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-/** The platforms, each with the name that pip uses for it. */
+/** The platforms, each with the name that uv uses for it. */
 const PLATFORMS: Record<string, string> = {
-  'linux-x86_64': 'manylinux_2_17_x86_64',
-  'linux-aarch64': 'manylinux_2_17_aarch64',
-  'macos-arm64': 'macosx_11_0_arm64',
-  'windows-x86_64': 'win_amd64',
-  'windows-arm64': 'win_arm64',
+  'linux-x86_64': 'x86_64-manylinux_2_17',
+  'linux-aarch64': 'aarch64-manylinux_2_17',
+  'macos-arm64': 'aarch64-apple-darwin',
+  'windows-x86_64': 'x86_64-pc-windows-msvc',
+  'windows-arm64': 'aarch64-pc-windows-msvc',
 };
 
 const PYTHONS = ['310', '311', '312', '313', '314', '315'];
@@ -38,22 +38,28 @@ const TARGETS = PYTHONS.flatMap((python) =>
   Object.keys(PLATFORMS).map((platform) => `cp${python}-${platform}`),
 ).filter((target) => target !== 'cp310-windows-arm64');
 
-/** Installs h3-py for one target. pip checks the hash of what it downloads. */
-async function installH3(target: string, dir: string): Promise<void> {
-  const [, python, platform = ''] = /^cp(\d+)-(.*)$/.exec(target) ?? [];
-  const pipPlatform = PLATFORMS[platform];
-  if (!TARGETS.includes(target) || !python || !pipPlatform) {
+/** Installs h3-py for one target. uv checks the hash of what it downloads. */
+async function installH3(
+  target: string,
+  dir: string,
+  requirements: string,
+): Promise<void> {
+  const [, python = '', platform = ''] = /^cp(\d+)-(.*)$/.exec(target) ?? [];
+  const uvPlatform = PLATFORMS[platform];
+  if (!TARGETS.includes(target) || !uvPlatform) {
     throw new Error(
       `Unknown target: ${target}. The targets are ${TARGETS.join(', ')}`,
     );
   }
-  await run('python3', [
-    ...['-m', 'pip', 'install', '--quiet', '--disable-pip-version-check'],
-    ...['--no-deps', '--no-compile', '--only-binary=:all:', '--require-hashes'],
-    ...['--implementation', 'cp', '--python-version', python],
-    ...['--platform', pipPlatform, '--target', path.join(dir, target)],
-    ...['--requirement', path.join(here, 'requirements.txt')],
+  await run('uv', [
+    ...['pip', 'install', '--quiet', '--no-deps', '--require-hashes'],
+    ...['--only-binary', ':all:'],
+    ...['--python-version', python.replace('3', '3.')],
+    ...['--python-platform', uvPlatform, '--target', path.join(dir, target)],
+    ...['--requirements', requirements],
   ]);
+  // uv leaves its lock file behind.
+  await rm(path.join(dir, target, '.lock'), { force: true });
 }
 
 async function build(
@@ -85,12 +91,18 @@ async function build(
     path.join(dir, 'h3.rdb'),
   ]);
 
+  // The version of h3-py in uv.lock, with its hashes.
+  const requirements = path.join(outDir, 'requirements.txt');
+  await run('uv', [
+    ...['export', '--quiet', '--locked', '--project', here],
+    ...['--output-file', requirements],
+  ]);
   // A few at a time, to go easy on the package index.
   const queue = [...targets];
   await Promise.all(
     Array.from({ length: 4 }, async () => {
       for (let next = queue.shift(); next; next = queue.shift()) {
-        await installH3(next, path.join(dir, 'lib'));
+        await installH3(next, path.join(dir, 'lib'), requirements);
       }
     }),
   );

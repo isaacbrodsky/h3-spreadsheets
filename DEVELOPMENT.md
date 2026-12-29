@@ -82,7 +82,7 @@ The tests load the built `functions.js` with a stand-in for the `CustomFunctions
 
 The extension is a prototype with five functions. Calc cannot load JavaScript, so the functions are written again in Python, with [h3-py](https://github.com/uber/h3-py). The names, parameters and help text still come from the function table.
 
-To build it you need Linux with the LibreOffice SDK (`libreoffice-dev` on Debian and Ubuntu), Python 3 with pip, and `zip`:
+To build it you need Linux with the LibreOffice SDK (`libreoffice-dev` on Debian and Ubuntu), [uv](https://docs.astral.sh/uv/) and `zip`:
 
 ```bash
 npm run build:libreoffice
@@ -116,7 +116,7 @@ python3 -m unittest discover libreoffice/test
 
 They test the Python code alone, then install the extension in LibreOffice and run the examples in `docs/api` in Calc.
 
-To update h3-py, change its version and hashes in [requirements.txt](libreoffice/requirements.txt). Use a version with the same version of H3 as h3-js.
+To update h3-py, change its version in [pyproject.toml](libreoffice/pyproject.toml) and run `uv lock --project libreoffice`. Use a version with the same version of H3 as h3-js.
 
 # Releases
 
