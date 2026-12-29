@@ -68,6 +68,22 @@ def calc_args(name, args):
     return given
 
 
+def sort_polygons(text):
+    """Puts the polygons of a multipolygon in one order.
+
+    H3 sorts them by area, and the order of polygons with the same area depends
+    on the platform.
+    """
+    for start, separator, end in (
+        ("MULTIPOLYGON(((", ")),((", ")))"),
+        ('{"type":"MultiPolygon","coordinates":[[[[', "]]],[[[", "]]]]}"),
+    ):
+        if text.startswith(start) and text.endswith(end):
+            polygons = text[len(start) : -len(end)].split(separator)
+            return start + separator.join(sorted(polygons)) + end
+    return text
+
+
 def rows_of(result):
     return result if isinstance(result, list) else [[result]]
 
@@ -81,7 +97,8 @@ def same(actual, expected):
     if isinstance(expected, str):
         if not isinstance(actual, str):
             return False
-        a, e = NUMBER.split(actual), NUMBER.split(expected)
+        a = NUMBER.split(sort_polygons(actual))
+        e = NUMBER.split(sort_polygons(expected))
         return len(a) == len(e) and all(
             math.isclose(float(x), float(y), rel_tol=1e-12) if i % 2 else x == y
             for i, (x, y) in enumerate(zip(a, e))
