@@ -39,8 +39,6 @@ The same functions are available as an extension for LibreOffice Calc, with the 
 
 Supported on Windows, Linux and Macs with Apple silicon.
 
-On a Mac, LibreOffice 25.2.4 does not install the extension, and shows `Connector : couldn't connect to pipe`. LibreOffice 26.8.4 installs it.
-
 See the [LibreOffice reference](docs/api/libreoffice.md) for the ways that Calc differs from the other spreadsheets.
 
 # Functions
