@@ -119,9 +119,9 @@ When Calc saves a spreadsheet, it replaces the name of each function with a long
 
 The longer name is made of the module and service names in [libreoffice/generate.ts](libreoffice/generate.ts) and the function's name in the function table. If any of these change, the formulas in spreadsheets that are already saved stop working.
 
-When you add a function to the function table, add its implementation to [functions.py](libreoffice/python/pythonpath/h3_spreadsheets/functions.py). When you change what a function returns in TypeScript, make the same change in Python. `test_conformance.py` checks that the Python functions return the same results as the TypeScript functions, for each call that the Node tests make.
+When you add a function to the function table, add its implementation to [functions.py](libreoffice/python/pythonpath/h3_spreadsheets/functions.py). When you change what a function returns in TypeScript, make the same change in Python.
 
-To run the Python tests, build the extension, run the Node tests to record their calls and results, then use the Python that LibreOffice uses:
+The Python tests check that the Python functions return the same results as the TypeScript functions. To run them, first build the extension. Then run the Node tests to record their calls and results, and run the Python tests with the Python that LibreOffice uses:
 
 ```bash
 rm -rf dist/libreoffice/calls && mkdir dist/libreoffice/calls
