@@ -39,7 +39,6 @@ The names are the same as in Google Sheets, but Calc differs in some ways:
 - A formula that returns several values shows only the first. To see them all, select enough cells and enter it as an array formula, with Ctrl+Shift+Enter.
 - Every error is `#VALUE!`, with no message.
 - A reference to one blank cell counts as 0 where a number is expected, so `H3_LATLNG_TO_CELL` of two blank cells is the cell at 0, 0. A blank in a range, or in place of an H3 index, gives a blank.
-- Formulas in a file saved by Calc do not work in Excel or Google Sheets, even in an `.xlsx` file.
 
 # Functions
 
