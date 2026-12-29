@@ -235,6 +235,8 @@ class CalcTest(unittest.TestCase):
         # blank number as 0.
         self.assertEqual(self.value("=H3_GRID_DISK(D1;1)"), "")
         self.assertEqual(self.value("=H3_LATLNG_TO_CELL(D1;D1;9)"), "89754e64993ffff")
+        # In a range, even of one cell, it is still blank.
+        self.assertEqual(self.value("=H3_LATLNG_TO_CELL(D1:D1;D1:D1;9)"), "")
 
         # Text that is blank is omitted.
         self.assertEqual(
