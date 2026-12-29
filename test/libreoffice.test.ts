@@ -70,5 +70,7 @@ test('the Python runtime gets the signatures', () => {
 test('the description has the version', () => {
   const files = generate('1.2.3');
   assert.ok(files['description.xml']?.includes('<version value="1.2.3"/>'));
+  assert.ok(files['description.xml']?.includes('xlink:href="description.txt"'));
+  assert.ok(files['description.txt']?.includes('H3_LATLNG_TO_CELL'));
   assert.ok(files['META-INF/manifest.xml']?.includes('addin.py'));
 });

@@ -39,6 +39,8 @@ The same functions are available as an extension for LibreOffice Calc, with the 
 
 It works on Windows, Linux and Macs with Apple silicon, if LibreOffice uses Python 3.10 or later. On anything else, installing it fails with a message.
 
+On a Mac, LibreOffice 25.2.4 does not install the extension, and shows `Connector : couldn't connect to pipe`. LibreOffice 26.8.4 installs it.
+
 Calc differs from the other spreadsheets in some ways:
 
 - A formula that returns several values shows only the first. To see them all, select enough cells and enter it as an array formula, with Ctrl+Shift+Enter.

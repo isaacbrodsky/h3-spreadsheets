@@ -109,6 +109,7 @@ The files in the extension are:
 
 - `h3.rdb`, compiled from `h3.idl`, declares a method for each function.
 - `CalcAddIns.xcu` has the names and help text that Calc shows.
+- `description.xml` has the name and version of the extension, and `description.txt` is the text that LibreOffice shows for it.
 - `functions.json` describes the parameters to the Python code.
 - `addin.py` is the component that Calc loads. `pythonpath` has the function implementations and the code that checks and converts arguments.
 - `lib` has the h3-py builds, in a directory for each target.

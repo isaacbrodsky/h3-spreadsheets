@@ -129,10 +129,23 @@ class CalcTest(unittest.TestCase):
                 if time.monotonic() > deadline:
                     raise
                 time.sleep(0.2)
+        cls.context = context
         cls.desktop = context.ServiceManager.createInstanceWithContext(
             "com.sun.star.frame.Desktop", context
         )
         cls.addClassCleanup(cls.desktop.terminate)
+
+    def test_description(self):
+        manager = self.context.getValueByName(
+            "/singletons/com.sun.star.deployment.ExtensionManager"
+        )
+        installed = manager.getExtensionsWithSameIdentifier(IDENTIFIER, "h3.oxt", None)
+        (extension,) = filter(None, installed)
+        self.assertEqual(extension.getDisplayName(), "H3 functions for Calc")
+        self.assertEqual(
+            extension.getDescription().strip(),
+            (BUILT / "h3/description.txt").read_text("utf-8").strip(),
+        )
 
     def open(self, url="private:factory/scalc"):
         hidden = PropertyValue()
