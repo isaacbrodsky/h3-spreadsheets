@@ -13,7 +13,8 @@ import { call } from './helpers.ts';
 // Checks the function reference in docs/api against the function table,
 // and runs its examples.
 //
-// - Each function has a section headed by its name.
+// - Each function has a section headed by its name. A section whose heading
+//   does not start with H3_ is not about a function.
 // - The first code block of the section is its signature.
 // - A block marked `formula` holds examples. A line that starts with `=` is
 //   a formula, and the lines after it are its expected result: a line for
@@ -125,7 +126,11 @@ for (const file of readdirSync(docsDir).filter((name) =>
   for (const section of parsePage(
     readFileSync(path.join(docsDir, file), 'utf8'),
   )) {
-    documented.set(section.name, { ...section, group });
+    // Other sections, such as those of a page with no functions, are not
+    // checked.
+    if (section.name.startsWith(PREFIX)) {
+      documented.set(section.name, { ...section, group });
+    }
   }
 }
 
