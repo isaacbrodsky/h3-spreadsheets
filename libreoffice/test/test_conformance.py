@@ -22,7 +22,7 @@ NUMBER = re.compile(r"(-?\d+\.\d+)")
 
 
 def flat(args):
-    """Every value in the arguments."""
+    """Yields every value in the arguments."""
     for arg in args:
         if isinstance(arg, list):
             yield from flat(arg)
@@ -31,7 +31,7 @@ def flat(args):
 
 
 def to_calc(arg):
-    """Converts an argument to what Calc passes."""
+    """Converts an argument to the value that Calc passes."""
     if arg == {"omitted": True}:
         return None
     if isinstance(arg, list):
@@ -40,7 +40,7 @@ def to_calc(arg):
 
 
 def calc_args(name, args):
-    """The arguments as Calc passes them, or None if it cannot pass them."""
+    """Converts the arguments to those that Calc passes, or None if it cannot."""
     params = PARAMS.get(name)
     if params is None:
         return None

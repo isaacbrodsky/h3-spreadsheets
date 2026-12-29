@@ -47,7 +47,7 @@ function idlParam(param: Param): string {
   return `[in] ${type} ${camelCase(param.name)}`;
 }
 
-/** The UNO interface of the add-in. Every result is a range. */
+/** Generates the UNO interface of the add-in. Every result is a range. */
 export function idl(defs: readonly FunctionDef[]): string {
   const modules = MODULE.split('.');
   return [
@@ -91,7 +91,7 @@ function functionNode(def: FunctionDef): string {
   ].join('\n');
 }
 
-/** The names and help text that Calc shows. */
+/** Generates the names and help text that Calc shows. */
 export function calcAddIns(defs: readonly FunctionDef[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <oor:component-data xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" oor:name="CalcAddIns" oor:package="org.openoffice.Office">
@@ -106,7 +106,7 @@ ${defs.map(functionNode).join('\n')}
 `;
 }
 
-/** What the Python runtime needs to know about the functions. */
+/** Describes the functions and their parameters to the Python runtime. */
 export function signatures(defs: readonly FunctionDef[]) {
   return {
     service: SERVICE,
@@ -145,7 +145,7 @@ function description(version: string): string {
 `;
 }
 
-/** The generated files, by their path in the extension. */
+/** Generates the files. Each key is a path in the extension. */
 export function generate(version: string): Record<string, string> {
   return {
     'h3.idl': idl(functions),

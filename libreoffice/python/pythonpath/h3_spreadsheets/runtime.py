@@ -19,16 +19,24 @@ MAX_ROWS = 100000
 MAX_TEXT_LENGTH = 32767
 MAX_INT = 2**31 - 1
 
-# An estimate can be wrong, so only one this far over the limit is refused.
+# Estimates are inexact. A result is refused if its estimate is more than the
+# limit times this.
 ESTIMATE_MARGIN = 1.5
 
-# The set types, each with the type of its values.
+# Maps each set type to the type of its values.
 SET_TYPES = {"cells": "cell", "ints": "int"}
 
 # The types whose values are never numbers.
 TEXT_TYPES = ("cell", "edge", "vertex", "text")
 
 BLANK = ""
+
+_KINDS = {"cell": "cell", "edge": "directed edge", "vertex": "vertex"}
+_EXAMPLES = {
+    "cell": "8928308280fffff",
+    "edge": "115283473fffffff",
+    "vertex": "22528340bfffffff",
+}
 
 # Marks a required argument that is blank. The result is then blank.
 _MISSING = object()
@@ -59,7 +67,7 @@ def _is_blank(value, value_type):
 
 
 def _unwrap(arg):
-    """A range of one cell is treated as that cell's value."""
+    """Returns the value of a range of one cell, or any other argument as it is."""
     if _is_range(arg) and len(arg) == 1 and len(arg[0]) == 1:
         return arg[0][0]
     return arg
@@ -97,22 +105,27 @@ def _text(name, value):
     return value
 
 
-def _index(is_valid):
+def _index(kind, is_valid):
     """Makes a converter for one kind of H3 index."""
 
     def convert(name, value):
         if not isinstance(value, str):
-            raise H3FunctionError("%s must be an H3 index as text" % name)
+            raise H3FunctionError(
+                '%s must be an H3 %s as text, such as "%s"'
+                % (name, _KINDS[kind], _EXAMPLES[kind])
+            )
         text = canonical(value)
         if not text or not is_valid(text):
-            raise H3FunctionError('%s is not a valid H3 index: "%s"' % (name, value))
+            raise H3FunctionError(
+                '%s is not a valid H3 %s: "%s"' % (name, _KINDS[kind], value)
+            )
         return text
 
     return convert
 
 
 def _message(error):
-    # Some h3-py errors have no message, only a class that says what is wrong.
+    # Some h3-py errors have no message. The name of their class describes them.
     return str(error) or type(error).__name__
 
 
@@ -125,7 +138,7 @@ def _check_rows(count):
 
 def _check_value(value):
     if isinstance(value, str):
-        # Calc's own limit is higher, but Excel's is this.
+        # This is Excel's limit. Calc's is higher.
         if len(value) > MAX_TEXT_LENGTH:
             raise H3FunctionError(
                 "the result has %d characters, more than the limit of %d"
@@ -151,7 +164,7 @@ class Runtime:
         self._sizes = sizes
         self._estimates = estimates
         self._converters = {
-            **{kind: _index(check) for kind, check in is_valid.items()},
+            **{kind: _index(kind, check) for kind, check in is_valid.items()},
             "number": _number,
             "res": _res,
             "int": _int,

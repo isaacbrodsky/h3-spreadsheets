@@ -9,8 +9,7 @@ import h3
 
 from .split import bounds_of, split
 
-# The h3-py name of each containment mode, by the names that this and other H3
-# bindings use for it.
+# Maps the names of each containment mode in H3 bindings to its name in h3-py.
 _CONTAINMENT = {
     "center": "center",
     "containment_center": "center",
@@ -42,7 +41,7 @@ _EARTH_RADIUS_KM = 6371.007180918475
 
 
 def _cells_in_area(area, res):
-    """The cells at a resolution in an area on the unit sphere."""
+    """Estimates the cells at a resolution in an area on the unit sphere."""
     return area * _EARTH_RADIUS_KM**2 / h3.average_hexagon_area(res, "km^2")
 
 
@@ -59,7 +58,7 @@ def _cells_in_bounds(rings, res):
 
 
 def _ring_area(ring):
-    """The area of a ring on the unit sphere.
+    """Computes the area of a ring on the unit sphere.
 
     Each edge goes the shorter way around.
     """
@@ -109,14 +108,14 @@ def _parts_of(rings, res, whole):
 
 
 def polygons_to_cells(polygons, res, containment=None):
-    """The cells of several polygons, each cell once."""
+    """Finds the cells of several polygons, without duplicates."""
     name = "center" if containment is None else containment.strip().lower()
     mode = _CONTAINMENT.get(name)
     if mode is None:
         raise ValueError(
             'containment must be "center", "full", "overlapping" or "overlapping_bbox"'
         )
-    # A dict keeps the order, and each cell once.
+    # A dict keeps the order and removes duplicates.
     cells = {}
     for rings in polygons:
         for part in _parts_of(rings, res, mode == "full"):
@@ -132,9 +131,12 @@ def polygons_to_cells(polygons, res, containment=None):
 
 
 def cells_to_polygons(cells):
-    """The outline of a set of cells, as polygons."""
+    """Outlines a set of cells as polygons."""
     # H3 can hang if a cell is repeated.
-    if len(set(cells)) < len(cells):
-        raise ValueError("cells contains a cell more than once")
+    seen = set()
+    for cell in cells:
+        if cell in seen:
+            raise ValueError('cells contains "%s" more than once' % cell)
+        seen.add(cell)
     shape = h3.cells_to_h3shape(cells, tight=False)
     return [[polygon.outer, *polygon.holes] for polygon in shape]
