@@ -80,7 +80,7 @@ The tests load the built `functions.js` with a stand-in for the `CustomFunctions
 
 # LibreOffice extension
 
-The functions are implemented in Python with [h3-py](https://github.com/uber/h3-py), because Calc cannot load JavaScript. Their names, parameters and help text are generated from the function table.
+The functions are implemented in Python with [h3-py](https://github.com/uber/h3-py). Their names, parameters and help text are generated from the function table.
 
 To build it you need Linux with the LibreOffice SDK (`libreoffice-dev` on Debian and Ubuntu), [uv](https://docs.astral.sh/uv/) and `zip`:
 
@@ -119,9 +119,9 @@ When Calc saves a spreadsheet, it replaces the name of each function with a long
 
 The longer name is made of the module and service names in [libreoffice/generate.ts](libreoffice/generate.ts) and the function's name in the function table. If any of these change, the formulas in spreadsheets that are already saved stop working.
 
-When you add a function to the function table, add its implementation to [functions.py](libreoffice/python/pythonpath/h3_spreadsheets/functions.py). When you change `core` or an implementation, make the same change in Python. The tests compare the two.
+When you add a function to the function table, add its implementation to [functions.py](libreoffice/python/pythonpath/h3_spreadsheets/functions.py). When you change what a function returns in TypeScript, make the same change in Python. `test_conformance.py` checks that the Python functions return the same results as the TypeScript functions, for each call that the Node tests make.
 
-After a build, record the calls that the other tests make, then run the Python tests with the Python that LibreOffice uses:
+To run the Python tests, build the extension, run the Node tests to record their calls and results, then use the Python that LibreOffice uses:
 
 ```bash
 rm -rf dist/libreoffice/calls && mkdir dist/libreoffice/calls
@@ -130,7 +130,7 @@ python3 -m unittest discover libreoffice/test
 ```
 
 - `test_runtime.py` tests the behavior that is specific to Calc.
-- `test_conformance.py` runs the recorded calls in Python, and compares the results with those of h3-js.
+- `test_conformance.py` runs the recorded calls in Python, and compares the results with the recorded results.
 - `test_polygon.py` tests reading polygons, with the same cases as `test/regions.test.ts`.
 - `test_target.py` tests how the extension chooses its h3-py build.
 - `test_calc.py` installs the extension in LibreOffice and runs the examples in `docs/api` in Calc.
