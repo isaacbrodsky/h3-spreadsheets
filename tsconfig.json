@@ -17,5 +17,14 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["core", "functions", "sheets", "excel", "build", "site", "test"]
+  "include": [
+    "core",
+    "functions",
+    "sheets",
+    "excel",
+    "libreoffice",
+    "build",
+    "site",
+    "test"
+  ]
 }

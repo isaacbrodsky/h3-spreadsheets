@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![H3 Version](https://img.shields.io/badge/h3-v4.5.0-blue.svg)](https://github.com/uber/h3/releases/tag/v4.5.0)
 
-[h3-spreadsheets](https://github.com/isaacbrodsky/h3-spreadsheets) provides the [H3](https://github.com/uber/h3) geospatial indexing functions as spreadsheet formulas, for Google Sheets and Excel. It is built on [h3-js](https://github.com/uber/h3-js).
+[h3-spreadsheets](https://github.com/isaacbrodsky/h3-spreadsheets) provides the [H3](https://github.com/uber/h3) geospatial indexing functions as spreadsheet formulas, for Google Sheets and Excel. The Google Sheets and Excel versions use [h3-js](https://github.com/uber/h3-js), and the LibreOffice version uses [h3-py](https://github.com/uber/h3-py).
 
 Enter a formula in a cell:
 
@@ -29,6 +29,12 @@ The functions now work in that spreadsheet and in any copy of it. To update, pas
 The same functions are available as an add-in for Excel on the web and Excel for Microsoft 365. The only difference is the name: Excel uses `H3GEO.` where Google Sheets uses `H3_`, so `H3_LATLNG_TO_CELL` is `=H3GEO.LATLNG_TO_CELL(37.7759, -122.418, 9)` in Excel. The function reference covers both.
 
 To try it, serve the add-in's files over HTTPS and sideload `manifest.xml`. See [DEVELOPMENT.md](DEVELOPMENT.md#excel-add-in).
+
+# LibreOffice
+
+An extension for LibreOffice Calc has five of the functions: `H3_LATLNG_TO_CELL`, `H3_CELL_TO_LATLNG`, `H3_CONSTRUCT_CELL`, `H3_COMPACT_CELLS` and `H3_GRID_DISK`. See [DEVELOPMENT.md](DEVELOPMENT.md#libreoffice-extension) to build it.
+
+The names are the same as in Google Sheets. See the [LibreOffice reference](docs/api/libreoffice.md) for the ways that Calc differs from the other spreadsheets.
 
 # Functions
 

@@ -28,16 +28,17 @@ The test workflow runs these checks. It adds the coverage report to the summary 
 
 # Code
 
-| Directory              | Contents                                                                                                                                                                                         |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [functions](functions) | The function definitions (name, parameters, help text and implementation), one file for each section of the H3 API, and the geometry code they share. Both spreadsheets are generated from them. |
-| [core](core)           | Checks and converts arguments, applies a function to ranges, and reports errors.                                                                                                                 |
-| [sheets](sheets)       | Generates the Google Sheets script from the definitions.                                                                                                                                         |
-| [excel](excel)         | Generates the Excel add-in from the definitions.                                                                                                                                                 |
-| [build](build)         | Code shared by the two builds.                                                                                                                                                                   |
-| [site](site)           | Builds the website.                                                                                                                                                                              |
-| [docs/api](docs/api)   | The function reference.                                                                                                                                                                          |
-| [test](test)           | The tests.                                                                                                                                                                                       |
+| Directory                  | Contents                                                                                                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [functions](functions)     | The function definitions (name, parameters, help text and implementation), one file for each section of the H3 API, and the geometry code they share. The Google Sheets and Excel packages are generated from them. |
+| [core](core)               | Checks and converts arguments, applies a function to ranges, and reports errors.                                                                                                                                    |
+| [sheets](sheets)           | Generates the Google Sheets script from the definitions.                                                                                                                                                            |
+| [excel](excel)             | Generates the Excel add-in from the definitions.                                                                                                                                                                    |
+| [libreoffice](libreoffice) | Implements the functions in Python for the LibreOffice extension, and generates their names and help text from the definitions.                                                                                     |
+| [build](build)             | Code shared by the builds.                                                                                                                                                                                          |
+| [site](site)               | Builds the website.                                                                                                                                                                                                 |
+| [docs/api](docs/api)       | The function reference.                                                                                                                                                                                             |
+| [test](test)               | The tests.                                                                                                                                                                                                          |
 
 Define a function with `define`, from [core/definition.ts](core/definition.ts). It types the implementation's arguments from the parameters (text for a `cell`, a number or `undefined` for an optional `res`, and so on) and its result from the shape of the result.
 
@@ -77,6 +78,58 @@ To try the add-in, serve `dist/excel` at that address and [sideload](https://lea
 
 The tests load the built `functions.js` with a stand-in for the `CustomFunctions` object that Excel provides, and call the functions the way Excel's documentation describes. They do not run Excel.
 
+# LibreOffice extension
+
+The extension has five of the functions. They are implemented in Python with [h3-py](https://github.com/uber/h3-py), because Calc cannot load JavaScript. Their names, parameters and help text are generated from the function table.
+
+To build it you need Linux with the LibreOffice SDK (`libreoffice-dev` on Debian and Ubuntu), [uv](https://docs.astral.sh/uv/) and `zip`:
+
+```bash
+npm run build:libreoffice
+```
+
+This writes `dist/libreoffice/h3.oxt`. Install it with Tools > Extensions in LibreOffice, then restart LibreOffice.
+
+h3-py is a compiled library, and each build of it works with one version of Python on one platform. `h3.oxt` contains the builds for these, and loads the one that matches the Python that LibreOffice runs:
+
+- Python 3.10 to 3.15
+- Linux and Windows on x86-64 and ARM, and macOS on Apple silicon
+
+There is no h3-py build for macOS on Intel, or for Python 3.10 on Windows on ARM.
+
+To build for a specific target:
+
+```bash
+npm run build:libreoffice -- --target cp312-linux-x86_64
+```
+
+That extension only installs in a LibreOffice that runs Python 3.12 on x86-64 Linux. Elsewhere, installing it fails with a message that names the target LibreOffice needs. Repeat `--target` to include several.
+
+The files in the extension are:
+
+- `h3.rdb`, compiled from `h3.idl`, declares a method for each function.
+- `CalcAddIns.xcu` defines the names and help text that Calc shows.
+- `functions.json` describes the parameters to the Python code.
+- `addin.py` is the component that Calc loads.
+- `pythonpath` contains the function implementations and the code that checks and converts arguments.
+- `lib` contains the h3-py builds, in a directory for each target.
+
+When Calc saves a spreadsheet, it replaces the name of each function with a longer one from `h3.idl`. For example, `H3_GRID_DISK` is saved as `COM.ISAACBRODSKY.H3SPREADSHEETS.FUNCTIONS.GRIDDISK`. When it opens the file, it looks for a function with that longer name.
+
+The longer name is made of the module and service names in [libreoffice/generate.ts](libreoffice/generate.ts) and the function's name in the function table. If any of these change, the formulas in spreadsheets that are already saved stop working.
+
+To add a function, add its name to `SUPPORTED` in [libreoffice/generate.ts](libreoffice/generate.ts) and its implementation to [functions.py](libreoffice/python/pythonpath/h3_spreadsheets/functions.py). A parameter type that no other supported function has also needs a converter in [runtime.py](libreoffice/python/pythonpath/h3_spreadsheets/runtime.py).
+
+After a build, run the Python tests with the Python that LibreOffice uses:
+
+```bash
+python3 -m unittest discover libreoffice/test
+```
+
+They test the Python code alone, then install the extension in LibreOffice and run the examples in `docs/api` in Calc.
+
+To update h3-py, change its version in [pyproject.toml](libreoffice/pyproject.toml) and run `uv lock --project libreoffice`. h3-py and h3-js must use the same version of H3. `test_runtime.py` checks this.
+
 # Releases
 
 To release, publish a GitHub release whose tag is `v` followed by the version in `package.json`, such as `v0.1.0`. The release workflow builds the packages and attaches them to the release:
@@ -113,5 +166,7 @@ When you change the version of h3-js in `package.json`, update the H3 version in
 - the constant in [functions/miscellaneous.ts](functions/miscellaneous.ts) that `H3_VERSION()` returns
 - the `H3_VERSION` example in [docs/api/miscellaneous.md](docs/api/miscellaneous.md)
 - the H3 version badge in the README
+
+Then update h3-py to a release that uses the same version of H3, as described in [LibreOffice extension](#libreoffice-extension).
 
 The version is a constant here because h3-js does not export it. Note: the three above are checked in tests.

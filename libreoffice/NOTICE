@@ -1,0 +1,10 @@
+h3-spreadsheets
+Copyright 2026 Isaac Brodsky
+
+This extension includes h3-py (https://github.com/uber/h3-py), which includes
+the H3 library (https://github.com/uber/h3). Both are licensed under the
+Apache License, Version 2.0, in the LICENSE file:
+
+Copyright 2017-2021 Uber Technologies, Inc.
+
+DGGRID Copyright (c) 2015 Southern Oregon University
