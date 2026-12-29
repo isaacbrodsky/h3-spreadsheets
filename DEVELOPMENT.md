@@ -80,7 +80,7 @@ The tests load the built `functions.js` with a stand-in for the `CustomFunctions
 
 # LibreOffice extension
 
-The extension is a prototype with five functions. Calc cannot load JavaScript, so the functions are written again in Python, with [h3-py](https://github.com/uber/h3-py). The names, parameters and help text still come from the function table.
+The extension has five of the functions. They are implemented in Python with [h3-py](https://github.com/uber/h3-py), because Calc cannot load JavaScript. Their names, parameters and help text are generated from the function table.
 
 To build it you need Linux with the LibreOffice SDK (`libreoffice-dev` on Debian and Ubuntu), [uv](https://docs.astral.sh/uv/) and `zip`:
 
@@ -101,12 +101,12 @@ The files in the extension are:
 - `h3.rdb`, compiled from `h3.idl`, declares a method for each function.
 - `CalcAddIns.xcu` has the names and help text that Calc shows.
 - `functions.json` describes the parameters to the Python code.
-- `addin.py` is the component that Calc loads. `pythonpath` has the code it uses, including a port of the core library.
+- `addin.py` is the component that Calc loads. `pythonpath` has the function implementations and the code that checks and converts arguments.
 - `lib` has h3-py for each target.
 
 Calc saves a formula under the names of the extension's service and method, not the name you type. Changing those names breaks saved spreadsheets.
 
-To add a function, add its name to `PORTED` in [libreoffice/generate.ts](libreoffice/generate.ts) and its implementation to [functions.py](libreoffice/python/pythonpath/h3_spreadsheets/functions.py). A parameter type that no other ported function has also needs a converter in [runtime.py](libreoffice/python/pythonpath/h3_spreadsheets/runtime.py).
+To add a function, add its name to `SUPPORTED` in [libreoffice/generate.ts](libreoffice/generate.ts) and its implementation to [functions.py](libreoffice/python/pythonpath/h3_spreadsheets/functions.py). A parameter type that no other supported function has also needs a converter in [runtime.py](libreoffice/python/pythonpath/h3_spreadsheets/runtime.py).
 
 After a build, run the Python tests with the Python that LibreOffice uses:
 

@@ -9,16 +9,16 @@ import {
   camelCase,
   generate,
   idl,
-  ported,
+  supported,
   signatures,
 } from '../libreoffice/generate.ts';
 
 // These check the generated files. The tests in libreoffice/test run the
 // extension.
 
-test('the extension has the ported functions', () => {
+test('the extension has the supported functions', () => {
   assert.deepEqual(
-    ported.map((def) => def.name),
+    supported.map((def) => def.name),
     [
       'LATLNG_TO_CELL',
       'CELL_TO_LATLNG',
@@ -36,7 +36,7 @@ test('names are converted to camel case', () => {
 });
 
 test('the interface has a method for each function', () => {
-  const text = idl(ported);
+  const text = idl(supported);
   assert.match(
     text,
     /sequence< sequence< any > > gridDisk\(\[in\] any origin, \[in\] any k\);/,
@@ -66,7 +66,7 @@ test('Calc gets the names and help text, escaped', () => {
 });
 
 test('the Python runtime gets the signatures', () => {
-  const { functions } = signatures(ported);
+  const { functions } = signatures(supported);
   assert.deepEqual(
     functions.find((def) => def.name === 'CONSTRUCT_CELL'),
     {

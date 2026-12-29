@@ -32,7 +32,7 @@ To try it, serve the add-in's files over HTTPS and sideload `manifest.xml`. See 
 
 # LibreOffice
 
-There is a prototype of an extension for LibreOffice Calc. It has five of the functions: `H3_LATLNG_TO_CELL`, `H3_CELL_TO_LATLNG`, `H3_CONSTRUCT_CELL`, `H3_COMPACT_CELLS` and `H3_GRID_DISK`. It is not in the releases yet. See [DEVELOPMENT.md](DEVELOPMENT.md#libreoffice-extension) to build it.
+An extension for LibreOffice Calc has five of the functions: `H3_LATLNG_TO_CELL`, `H3_CELL_TO_LATLNG`, `H3_CONSTRUCT_CELL`, `H3_COMPACT_CELLS` and `H3_GRID_DISK`. See [DEVELOPMENT.md](DEVELOPMENT.md#libreoffice-extension) to build it.
 
 The names are the same as in Google Sheets, but Calc differs in some ways:
 

@@ -179,7 +179,7 @@ class CalcTest(unittest.TestCase):
                     for a, e in zip(actual_row, row):
                         self.assert_shows(a, e, formula)
         # The only example of COMPACT_CELLS calls a function that is not
-        # ported. It has its own test.
+        # supported. It has its own test.
         self.assertEqual(tested, set(NAMES) - {"H3_COMPACT_CELLS"})
 
     def test_compact_cells(self):
