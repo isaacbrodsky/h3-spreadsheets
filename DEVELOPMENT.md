@@ -133,7 +133,17 @@ python3 -m unittest discover libreoffice/test
 - `test_conformance.py` runs the recorded calls in Python, and compares the results with the recorded results.
 - `test_polygon.py` tests reading polygons, with the same cases as `test/regions.test.ts`.
 - `test_target.py` tests how the extension chooses its h3-py build.
+- `test_types.py` tests that the type annotations of the Python functions match the function table, and that the names of the parameters in the stubs match h3-py.
 - `test_calc.py` installs the extension in LibreOffice and runs the examples in `docs/api` in Calc.
+
+To check the types in the Python code:
+
+```bash
+uv run --project libreoffice ty check --project libreoffice
+uv run --project libreoffice ruff check libreoffice
+```
+
+[ty](https://docs.astral.sh/ty/) checks the types with all its rules, except one that needs Python 3.12. [Ruff](https://docs.astral.sh/ruff/) checks that every function has type annotations, without `Any`. The types of h3-py and of LibreOffice's Python modules are in `libreoffice/stubs`, which contains only the parts that the extension uses.
 
 To measure the coverage of the Python code, with the calls recorded:
 

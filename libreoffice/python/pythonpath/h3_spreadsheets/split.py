@@ -8,32 +8,39 @@ bounding box of a polygon, so a long thin polygon is given to it a part at a
 time.
 """
 
+from typing import Literal, TypeAlias
 
-def bounds_of(ring):
+from .definition import Point, Polygon, Ring
+
+# South, west, north, east.
+Bounds: TypeAlias = tuple[float, float, float, float]
+
+
+def bounds_of(ring: Ring) -> Bounds:
     """Returns the bounding box of a ring: south, west, north, east."""
     lats = [lat for lat, _ in ring]
     lngs = [lng for _, lng in ring]
     return min(lats), min(lngs), max(lats), max(lngs)
 
 
-def _clip(ring, axis, bound, sign):
+def _clip(ring: Ring, axis: Literal[0, 1], bound: float, sign: Literal[1, -1]) -> Ring:
     """Clips a ring to one side of a line of latitude or longitude.
 
     `axis` is 0 for latitude and 1 for longitude, and `sign` is 1 to keep what
     is above `bound` and -1 to keep what is below.
     """
 
-    def inside(point):
+    def inside(point: Point) -> bool:
         return sign * (point[axis] - bound) >= 0
 
-    def crossing(start, end):
+    def crossing(start: Point, end: Point) -> Point:
         """Finds the point where the line between two points crosses the bound."""
         part = (bound - start[axis]) / (end[axis] - start[axis])
         other = 1 - axis
         value = start[other] + part * (end[other] - start[other])
         return (bound, value) if axis == 0 else (value, bound)
 
-    kept = []
+    kept: Ring = []
     # Each edge, starting with the one from the last point to the first.
     for start, end in zip(ring[-1:] + ring[:-1], ring):
         if inside(end) != inside(start):
@@ -43,7 +50,7 @@ def _clip(ring, axis, bound, sign):
     return kept
 
 
-def _clip_to_box(ring, box):
+def _clip_to_box(ring: Ring, box: Bounds) -> Ring:
     """Clips a ring to a box. The result can be empty."""
     south, west, north, east = box
     for axis, bound, sign in (
@@ -56,7 +63,7 @@ def _clip_to_box(ring, box):
     return ring
 
 
-def split(rings, count):
+def split(rings: Polygon, count: int) -> list[Polygon]:
     """Splits a polygon along a grid of `count` by `count` squares.
 
     Returns one part for each square the polygon is in.
@@ -64,7 +71,7 @@ def split(rings, count):
     south, west, north, east = bounds_of(rings[0])
     height = (north - south) / count
     width = (east - west) / count
-    parts = []
+    parts: list[Polygon] = []
     for row in range(count):
         for column in range(count):
             box = (

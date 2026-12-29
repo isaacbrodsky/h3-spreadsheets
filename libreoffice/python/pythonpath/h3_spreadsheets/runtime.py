@@ -13,6 +13,28 @@ It behaves like core/runtime.ts and core/types.ts, except where Calc differs:
 
 import math
 import re
+from collections.abc import Callable, Mapping, Sequence
+from enum import Enum
+from typing import Literal, TypeAlias
+
+from .definition import (
+    Argument,
+    CellValue,
+    Implementation,
+    IndexType,
+    Result,
+    RowCount,
+    Rows,
+    SetParam,
+    SetType,
+    Signature,
+    Value,
+    ValueParam,
+    ValueType,
+)
+
+# Converts an argument that is not blank. The name is for error messages.
+_Converter: TypeAlias = Callable[[str, Value], Value]
 
 PREFIX = "H3_"
 MAX_ROWS = 100000
@@ -24,22 +46,30 @@ MAX_INT = 2**31 - 1
 ESTIMATE_MARGIN = 1.5
 
 # Maps each set type to the type of its values.
-SET_TYPES = {"cells": "cell", "ints": "int"}
+SET_TYPES: dict[SetType, ValueType] = {"cells": "cell", "ints": "int"}
 
 # The types whose values are never numbers.
-TEXT_TYPES = ("cell", "edge", "vertex", "text")
+TEXT_TYPES: tuple[ValueType, ...] = ("cell", "edge", "vertex", "text")
 
 BLANK = ""
 
-_KINDS = {"cell": "cell", "edge": "directed edge", "vertex": "vertex"}
-_EXAMPLES = {
+_KINDS: dict[IndexType, str] = {
+    "cell": "cell",
+    "edge": "directed edge",
+    "vertex": "vertex",
+}
+_EXAMPLES: dict[IndexType, str] = {
     "cell": "8928308280fffff",
     "edge": "115283473fffffff",
     "vertex": "22528340bfffffff",
 }
 
-# Marks a required argument that is blank. The result is then blank.
-_MISSING = object()
+
+class _Missing(Enum):
+    """Marks a required argument that is blank. The result is then blank."""
+
+    MISSING = "missing"
+
 
 _HEX = re.compile(r"[0-9a-f]{1,16}")
 
@@ -48,7 +78,7 @@ class H3FunctionError(Exception):
     """An error in how a function is used."""
 
 
-def canonical(text):
+def canonical(text: str) -> str:
     """Converts an index to the form H3 writes.
 
     That is lower case, without leading zeros. Text that is not hexadecimal
@@ -58,57 +88,60 @@ def canonical(text):
     return index if _HEX.fullmatch(index) else ""
 
 
-def _is_range(arg):
-    return isinstance(arg, (tuple, list))
+def _not_blank(value: CellValue, value_type: ValueType) -> Value | None:
+    """Returns a value, or None if it is blank."""
+    if value == "" or (value_type in TEXT_TYPES and value == 0):
+        return None
+    return value
 
 
-def _is_blank(value, value_type):
-    return value is None or value == "" or (value_type in TEXT_TYPES and value == 0)
-
-
-def _unwrap(arg):
+def _unwrap(arg: Argument) -> Argument:
     """Returns the value of a range of one cell, or any other argument as it is."""
-    if _is_range(arg) and len(arg) == 1 and len(arg[0]) == 1:
+    if isinstance(arg, tuple) and len(arg) == 1 and len(arg[0]) == 1:
         return arg[0][0]
     return arg
 
 
-def _number(name, value):
+def _number(name: str, value: Value) -> float:
     if not isinstance(value, (int, float)) or not math.isfinite(value):
         raise H3FunctionError("%s must be a number" % name)
     return value
 
 
-def _whole(name, value):
+def _whole(name: str, value: Value) -> int:
     if not isinstance(value, (int, float)) or not float(value).is_integer():
         raise H3FunctionError("%s must be a whole number" % name)
     return int(value)
 
 
-def _res(name, value):
+def _res(name: str, value: Value) -> int:
     res = _whole(name, value)
     if not 0 <= res <= 15:
         raise H3FunctionError("Resolution argument was outside of acceptable range")
     return res
 
 
-def _int(name, value):
+def _int(name: str, value: Value) -> int:
     number = _whole(name, value)
     if abs(number) > MAX_INT:
         raise H3FunctionError("%s is out of range: %d" % (name, number))
     return number
 
 
-def _text(name, value):
+def _text(name: str, value: Value) -> str:
     if not isinstance(value, str):
         raise H3FunctionError("%s must be text" % name)
     return value
 
 
-def _index(kind, is_valid):
+def _any(name: str, value: Value) -> Value:
+    return value
+
+
+def _index(kind: IndexType, is_valid: Callable[[str], bool]) -> _Converter:
     """Makes a converter for one kind of H3 index."""
 
-    def convert(name, value):
+    def convert(name: str, value: Value) -> str:
         if not isinstance(value, str):
             raise H3FunctionError(
                 '%s must be an H3 %s as text, such as "%s"'
@@ -124,19 +157,19 @@ def _index(kind, is_valid):
     return convert
 
 
-def _message(error):
+def _message(error: Exception) -> str:
     # Some h3-py errors have no message. The name of their class describes them.
     return str(error) or type(error).__name__
 
 
-def _check_rows(count):
+def _check_rows(count: float) -> None:
     if count > MAX_ROWS:
         raise H3FunctionError(
             "the result has %d rows, more than the limit of %d" % (count, MAX_ROWS)
         )
 
 
-def _check_value(value):
+def _check_value(value: object) -> Value:
     if isinstance(value, str):
         # This is Excel's limit. Calc's is higher.
         if len(value) > MAX_TEXT_LENGTH:
@@ -145,7 +178,7 @@ def _check_value(value):
                 % (len(value), MAX_TEXT_LENGTH)
             )
         return value
-    if not math.isfinite(value):
+    if not isinstance(value, (int, float)) or not math.isfinite(value):
         raise H3FunctionError("the result is not a number")
     # Calc's numbers are double-precision, and TRUE is 1.
     return float(value)
@@ -158,63 +191,72 @@ class Runtime:
     kind of H3 index.
     """
 
-    def __init__(self, signatures, implementations, sizes, estimates, is_valid):
+    def __init__(
+        self,
+        signatures: Sequence[Signature],
+        implementations: Mapping[str, Implementation],
+        sizes: Mapping[str, RowCount],
+        estimates: Mapping[str, RowCount],
+        is_valid: Mapping[IndexType, Callable[[str], bool]],
+    ) -> None:
         self._functions = {function["name"]: function for function in signatures}
         self._implementations = implementations
         self._sizes = sizes
         self._estimates = estimates
-        self._converters = {
-            **{kind: _index(kind, check) for kind, check in is_valid.items()},
+        self._converters: dict[ValueType, _Converter] = {
+            "cell": _index("cell", is_valid["cell"]),
+            "edge": _index("edge", is_valid["edge"]),
+            "vertex": _index("vertex", is_valid["vertex"]),
             "number": _number,
             "res": _res,
             "int": _int,
             "whole": _whole,
             "text": _text,
-            "any": lambda name, value: value,
+            "any": _any,
         }
 
-    def call(self, name, args):
+    def call(self, name: str, args: Sequence[Argument]) -> Rows:
         """Runs a function and returns a tuple of rows."""
         function = self._functions[name]
-        single = function["shape"] == "value" and not any(
-            param["type"] in SET_TYPES for param in function["params"]
-        )
+        params = function["params"]
+        values = [p for p in params if p["type"] != "cells" and p["type"] != "ints"]
         try:
-            if single:
-                return self._run_for_each_cell(function, args)
+            if function["shape"] == "value" and len(values) == len(params):
+                return self._run_for_each_cell(function, values, args)
             return self._run_with_sets(function, args)
         except Exception as error:
             raise H3FunctionError(
                 "%s%s: %s" % (PREFIX, name, _message(error))
             ) from error
 
-    def _convert(self, param, value):
+    def _convert(self, param: ValueParam, value: CellValue) -> object:
         """Converts the argument of a parameter that takes one value."""
-        if _is_blank(value, param["type"]):
+        given = _not_blank(value, param["type"])
+        if given is None:
             if param["optional"]:
                 return None
             if value is None:
                 raise H3FunctionError("%s is required" % param["name"])
-            return _MISSING
-        return self._converters[param["type"]](param["name"], value)
+            return _Missing.MISSING
+        return self._converters[param["type"]](param["name"], given)
 
-    def _convert_set(self, param, given):
+    def _convert_set(self, param: SetParam, args: Sequence[Argument]) -> object:
         """Collects and converts the arguments of a set parameter."""
         value_type = SET_TYPES[param["type"]]
         convert = self._converters[value_type]
         values = [
-            convert(param["name"], value)
-            for arg in given
-            for row in (arg if _is_range(arg) else ((arg,),))
+            convert(param["name"], given)
+            for arg in args
+            for row in (arg if isinstance(arg, tuple) else ((arg,),))
             for value in row
-            if not _is_blank(value, value_type)
+            if (given := _not_blank(value, value_type)) is not None
         ]
         # A required set with nothing in it counts as blank.
-        return values if values or param["optional"] else _MISSING
+        return values if values or param["optional"] else _Missing.MISSING
 
-    def _run_once(self, function, args):
+    def _run_once(self, function: Signature, args: Sequence[object]) -> Result:
         """Runs a function once. The result is blank if an argument is."""
-        if any(arg is _MISSING for arg in args):
+        if any(arg is _Missing.MISSING for arg in args):
             return BLANK
         name = function["name"]
         if name in self._sizes:
@@ -228,15 +270,19 @@ class Runtime:
                 )
         return self._implementations[name](*args)
 
-    def _run_for_each_cell(self, function, args):
+    def _run_for_each_cell(
+        self,
+        function: Signature,
+        params: Sequence[ValueParam],
+        args: Sequence[Argument],
+    ) -> Rows:
         """Runs a function that returns one value.
 
         Given ranges, it returns a range of the same size with one result for
         each cell.
         """
-        params = function["params"]
         values = [_unwrap(arg) for arg in args]
-        ranges = [value for value in values if _is_range(value)]
+        ranges = [value for value in values if isinstance(value, tuple)]
         rows = len(ranges[0]) if ranges else 1
         columns = len(ranges[0][0]) if ranges else 1
         _check_rows(rows)
@@ -244,10 +290,12 @@ class Runtime:
         if any(len(each) != rows or len(each[0]) != columns for each in ranges):
             raise H3FunctionError("ranges must be the same size")
 
-        def result(r, c):
+        def result(r: int, c: int) -> Value:
             try:
                 cells = [
-                    self._convert(param, value[r][c] if _is_range(value) else value)
+                    self._convert(
+                        param, value[r][c] if isinstance(value, tuple) else value
+                    )
                     for param, value in zip(params, values)
                 ]
                 return _check_value(self._run_once(function, cells))
@@ -261,14 +309,14 @@ class Runtime:
 
         return tuple(tuple(result(r, c) for c in range(columns)) for r in range(rows))
 
-    def _run_with_sets(self, function, args):
+    def _run_with_sets(self, function: Signature, args: Sequence[Argument]) -> Rows:
         """Runs a function that returns several rows, or that takes a set.
 
         Its other arguments must each be a single value.
         """
-        converted = []
+        converted: list[object] = []
         for i, param in enumerate(function["params"]):
-            if param["type"] in SET_TYPES:
+            if param["type"] == "cells" or param["type"] == "ints":
                 # A repeating parameter takes all the remaining arguments.
                 given = args[i:] if param["repeating"] else args[i : i + 1]
                 if not param["optional"] and given[0] is None:
@@ -276,18 +324,21 @@ class Runtime:
                 converted.append(self._convert_set(param, given))
             else:
                 value = _unwrap(args[i])
-                if _is_range(value):
+                if isinstance(value, tuple):
                     raise H3FunctionError(
                         "%s must be a single value, not a range" % param["name"]
                     )
                 converted.append(self._convert(param, value))
         result = self._run_once(function, converted)
-        if not isinstance(result, (list, tuple)):
+        if isinstance(result, (str, int, float)):
             return ((_check_value(result),),)
         _check_rows(len(result))
         # A column is a list of values, and a table is a list of rows.
         rows = tuple(
-            tuple(_check_value(value) for value in (row if _is_range(row) else (row,)))
+            tuple(
+                _check_value(value)
+                for value in ((row,) if isinstance(row, (str, int, float)) else row)
+            )
             for row in result
         )
         return rows or ((BLANK,),)

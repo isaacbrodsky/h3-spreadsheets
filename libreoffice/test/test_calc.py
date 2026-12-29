@@ -12,7 +12,6 @@ LibreOffice does not let root install an extension for one user, so as root
 this installs it for all users, and then removes it.
 """
 
-import json
 import math
 import os
 import re
@@ -22,25 +21,25 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from typing import ClassVar
 
 import uno
 from com.sun.star.beans import PropertyValue
 from com.sun.star.connection import NoConnectException
+from com.sun.star.frame import XDesktop
+from com.sun.star.sheet import XSpreadsheet, XSpreadsheetDocument
+from com.sun.star.uno import XComponentContext
+from test_runtime import SIGNATURES
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILT = ROOT / "dist/libreoffice"
 IDENTIFIER = "com.isaacbrodsky.h3spreadsheets"
-NAMES = [
-    "H3_" + function["name"]
-    for function in json.loads((BUILT / "h3/functions.json").read_text("utf-8"))[
-        "functions"
-    ]
-]
+NAMES = ["H3_" + signature["name"] for signature in SIGNATURES]
 CELL = "8928308280fffff"
 SHARED = ["--shared"] if hasattr(os, "geteuid") and os.geteuid() == 0 else []
 
 
-def command(name):
+def command(name: str) -> str:
     """Returns the path of one of LibreOffice's commands."""
     if sys.platform == "win32" and name == "unopkg":
         # The .exe does not write to the console.
@@ -48,9 +47,10 @@ def command(name):
     return os.path.join(os.environ.get("LIBREOFFICE_PROGRAM", ""), name)
 
 
-def to_calc(formula):
+def to_calc(formula: str) -> str:
     """Converts a formula in the documentation to the syntax of Calc's API."""
-    result, in_array = "", False
+    result: list[str] = []
+    in_array = False
     for part in re.split(r'("[^"]*"|[{}])', formula):
         if part in ("{", "}"):
             in_array = part == "{"
@@ -61,13 +61,13 @@ def to_calc(formula):
                 if in_array
                 else part.replace(",", ";")
             )
-        result += part
-    return result
+        result.append(part)
+    return "".join(result)
 
 
-def examples():
+def examples() -> list[tuple[str, list[str]]]:
     """Lists the examples of each function, as (formula, result lines)."""
-    found = []
+    found: list[tuple[str, list[str]]] = []
     for page in sorted((ROOT / "docs/api").glob("*.md")):
         for section in page.read_text("utf-8").split("\n## ")[1:]:
             for block in re.findall(r"```formula\n(.*?)```", section, re.S):
@@ -80,14 +80,20 @@ def examples():
 
 
 class CalcTest(unittest.TestCase):
+    dir: ClassVar[Path]
+    context: ClassVar[XComponentContext]
+    desktop: ClassVar[XDesktop]
+    document: XSpreadsheetDocument
+    sheet: XSpreadsheet
+
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(cls) -> None:
         temp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         cls.addClassCleanup(temp.cleanup)
         cls.dir = Path(temp.name)
         profile = "-env:UserInstallation=" + (cls.dir / "profile").as_uri()
 
-        def unopkg(*args):
+        def unopkg(*args: str) -> None:
             subprocess.run(
                 [command("unopkg"), *args, *SHARED, profile],
                 check=True,
@@ -121,9 +127,7 @@ class CalcTest(unittest.TestCase):
         deadline = time.monotonic() + 120
         while True:
             try:
-                context = resolver.resolve(
-                    "uno:%s;StarOffice.ComponentContext" % pipe
-                )
+                context = resolver.resolve("uno:%s;StarOffice.ComponentContext" % pipe)
                 break
             except NoConnectException:
                 if time.monotonic() > deadline:
@@ -135,7 +139,7 @@ class CalcTest(unittest.TestCase):
         )
         cls.addClassCleanup(cls.desktop.terminate)
 
-    def test_description(self):
+    def test_description(self) -> None:
         manager = self.context.getValueByName(
             "/singletons/com.sun.star.deployment.ExtensionManager"
         )
@@ -147,18 +151,20 @@ class CalcTest(unittest.TestCase):
             (BUILT / "h3/description.txt").read_text("utf-8").strip(),
         )
 
-    def open(self, url="private:factory/scalc"):
+    def open(self, url: str = "private:factory/scalc") -> XSpreadsheetDocument:
         hidden = PropertyValue()
         hidden.Name, hidden.Value = "Hidden", True
         document = self.desktop.loadComponentFromURL(url, "_blank", 0, (hidden,))
         self.addCleanup(document.close, True)
         return document
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.document = self.open()
         self.sheet = self.document.Sheets[0]
 
-    def array(self, formula, rows, columns):
+    def array(
+        self, formula: str, rows: int, columns: int
+    ) -> tuple[tuple[str | float | None, ...], ...]:
         """Returns the values of an array formula. A cell past its result is None."""
         area = self.sheet.getCellRangeByPosition(10, 0, 9 + columns, rows - 1)
         area.setArrayFormula(formula)
@@ -166,27 +172,31 @@ class CalcTest(unittest.TestCase):
         area.clearContents(16)
         return data
 
-    def value(self, formula):
+    def value(self, formula: str) -> str | float | None:
         cell = self.sheet["J1"]
         cell.Formula = formula
         self.assertEqual(cell.getError(), 0, formula)
         return cell.getDataArray()[0][0]
 
-    def error(self, formula):
+    def error(self, formula: str) -> str:
         cell = self.sheet["J1"]
         cell.Formula = formula
         return cell.String
 
-    def assert_shows(self, actual, expected, formula):
+    def assert_shows(
+        self, actual: str | float | None, expected: str, formula: str
+    ) -> None:
         """Checks a value. See `same` in test_conformance.py for the tolerance."""
         # Calc has no type for TRUE and FALSE. They are numbers.
         expected = {"TRUE": "1", "FALSE": "0"}.get(expected, expected)
         if isinstance(actual, float):
-            self.assertTrue(math.isclose(actual, float(expected), rel_tol=1e-8), formula)
+            self.assertTrue(
+                math.isclose(actual, float(expected), rel_tol=1e-8), formula
+            )
         else:
             self.assertEqual(actual, expected, formula)
 
-    def test_documented_examples(self):
+    def test_documented_examples(self) -> None:
         tested = set()
         for formula, expected in examples():
             with self.subTest(formula):
@@ -217,12 +227,12 @@ class CalcTest(unittest.TestCase):
                         self.assert_shows(a, e, formula)
         self.assertEqual(tested, set(NAMES))
 
-    def test_compact_cells(self):
+    def test_compact_cells(self) -> None:
         # A range of cells, with blanks after them.
         self.sheet["A1:A7"].setArrayFormula('=H3_CELL_TO_CHILDREN("%s")' % CELL)
         self.assertEqual(self.value("=H3_COMPACT_CELLS(A1:A9)"), CELL)
 
-    def test_references(self):
+    def test_references(self) -> None:
         self.sheet["A1:B3"].setDataArray(((37.7759, -122.418), ("", ""), (0.0, 0.0)))
         self.assertEqual(self.value("=H3_LATLNG_TO_CELL(A1;B1;9)"), CELL)
         self.assertEqual(
@@ -230,7 +240,7 @@ class CalcTest(unittest.TestCase):
             ((CELL,), ("",), ("89754e64993ffff",)),
         )
 
-    def test_blank_cells(self):
+    def test_blank_cells(self) -> None:
         # D1 is blank. For an index the result is blank, but Calc passes a
         # blank number as 0.
         self.assertEqual(self.value("=H3_GRID_DISK(D1;1)"), "")
@@ -244,20 +254,20 @@ class CalcTest(unittest.TestCase):
             self.value('=H3_CELL_AREA("%s")' % CELL),
         )
 
-    def test_conditions(self):
+    def test_conditions(self) -> None:
         self.assertEqual(
             self.value('=IF(H3_IS_VALID_CELL("%s");"yes";"no")' % CELL), "yes"
         )
         self.assertEqual(self.value('=IF(H3_IS_VALID_CELL("x");"yes";"no")'), "no")
 
-    def test_plain_formula_shows_the_first_value(self):
+    def test_plain_formula_shows_the_first_value(self) -> None:
         self.assertEqual(self.value('=H3_GRID_DISK("%s";1)' % CELL), CELL)
         self.assertEqual(self.value('=ROWS(H3_GRID_DISK("%s";2))' % CELL), 19.0)
 
-    def test_missing_argument(self):
+    def test_missing_argument(self) -> None:
         self.assertEqual(self.error('=H3_GRID_DISK("%s")' % CELL), "#VALUE!")
 
-    def test_saved_files(self):
+    def test_saved_files(self) -> None:
         self.sheet["A1"].Formula = "=H3_LATLNG_TO_CELL(37.7759;-122.418;9)"
         for extension, name in (
             ("ods", "calc8"),
