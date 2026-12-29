@@ -12,13 +12,15 @@ import sys
 import unittest
 from pathlib import Path
 
-BUILT = Path(__file__).resolve().parents[2] / "dist/libreoffice/h3"
+ROOT = Path(__file__).resolve().parents[2]
+BUILT = ROOT / "dist/libreoffice/h3"
 sys.path.insert(0, str(BUILT / "pythonpath"))
 
 from h3_spreadsheets.target import current_target  # noqa: E402
 
 sys.path.insert(0, str(BUILT / "lib" / current_target()))
 
+import h3  # noqa: E402
 from h3_spreadsheets import functions  # noqa: E402
 from h3_spreadsheets.runtime import H3FunctionError  # noqa: E402
 
@@ -41,6 +43,10 @@ class RuntimeTest(unittest.TestCase):
         names = {signature["name"] for signature in SIGNATURES}
         self.assertEqual(names, set(functions.IMPLEMENTATIONS))
         self.assertLessEqual(set(functions.SIZES), names)
+
+    def test_h3_version(self):
+        h3js = (ROOT / "node_modules/h3-js/H3_VERSION").read_text("utf-8").strip()
+        self.assertEqual(h3.versions()["c"], h3js, "h3-py and h3-js have different H3")
 
     def test_ranges(self):
         lats, lngs = ((37.7759,), (0.0,)), ((-122.418,), (0.0,))

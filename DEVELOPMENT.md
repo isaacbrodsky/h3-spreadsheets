@@ -127,7 +127,7 @@ python3 -m unittest discover libreoffice/test
 
 They test the Python code alone, then install the extension in LibreOffice and run the examples in `docs/api` in Calc.
 
-To update h3-py, change its version in [pyproject.toml](libreoffice/pyproject.toml) and run `uv lock --project libreoffice`. Use a version with the same version of H3 as h3-js.
+To update h3-py, change its version in [pyproject.toml](libreoffice/pyproject.toml) and run `uv lock --project libreoffice`. It must have the same version of H3 as h3-js, which `test_runtime.py` checks.
 
 # Releases
 
@@ -165,5 +165,7 @@ When you change the version of h3-js in `package.json`, update the H3 version in
 - the constant in [functions/miscellaneous.ts](functions/miscellaneous.ts) that `H3_VERSION()` returns
 - the `H3_VERSION` example in [docs/api/miscellaneous.md](docs/api/miscellaneous.md)
 - the H3 version badge in the README
+
+Also update h3-py to a version with the same version of H3. See [LibreOffice extension](#libreoffice-extension).
 
 The version is a constant here because h3-js does not export it. Note: the three above are checked in tests.
