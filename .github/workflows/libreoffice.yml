@@ -38,24 +38,11 @@ jobs:
       - name: Build
         run: npm run build:libreoffice
 
-      # The Python tests compare their results with those of these calls.
-      - name: Record the calls that the tests make
-        run: |
-          mkdir dist/libreoffice/calls
-          H3_RECORD_CALLS="$PWD/dist/libreoffice/calls" npm test
-
       - name: Upload the LibreOffice extension
         uses: actions/upload-artifact@v7
         with:
           name: h3-libreoffice
           path: dist/libreoffice/h3.oxt
-          if-no-files-found: error
-
-      - name: Upload the recorded calls
-        uses: actions/upload-artifact@v7
-        with:
-          name: h3-libreoffice-calls
-          path: dist/libreoffice/calls/
           if-no-files-found: error
 
   test:
@@ -101,7 +88,6 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # The tests compare the version of H3 with that of h3-js.
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
@@ -114,14 +100,14 @@ jobs:
           name: h3-libreoffice
           path: dist/libreoffice
 
-      - name: Download the recorded calls
-        uses: actions/download-artifact@v8
-        with:
-          name: h3-libreoffice-calls
-          path: dist/libreoffice/calls
-
       - name: Unpack the extension
         run: '"$LIBREOFFICE_PYTHON" -m zipfile -e dist/libreoffice/h3.oxt dist/libreoffice/h3'
+
+      # The Python tests compare their results with those of these calls.
+      - name: Record the calls that the tests make
+        run: |
+          mkdir dist/libreoffice/calls
+          H3_RECORD_CALLS="$PWD/dist/libreoffice/calls" npm test
 
       - name: Run the tests in LibreOffice
         run: |
