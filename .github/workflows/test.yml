@@ -86,3 +86,37 @@ jobs:
           disable_search: true
           fail_ci_if_error: false
           token: ${{ secrets.CODECOV_TOKEN }}
+
+  libreoffice:
+    name: LibreOffice
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Install LibreOffice
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libreoffice-calc libreoffice-dev python3-pip python3-uno
+
+      - name: Build
+        run: npm run build:libreoffice
+
+      # The system Python is the one that LibreOffice uses.
+      - name: Run the tests in LibreOffice
+        run: /usr/bin/python3 -m unittest discover --verbose libreoffice/test
+
+      - name: Upload the LibreOffice extension
+        uses: actions/upload-artifact@v7
+        with:
+          name: h3-libreoffice
+          path: dist/libreoffice/h3.oxt
+          if-no-files-found: error

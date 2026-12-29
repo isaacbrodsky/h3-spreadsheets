@@ -30,6 +30,17 @@ The same functions are available as an add-in for Excel on the web and Excel for
 
 To try it, serve the add-in's files over HTTPS and sideload `manifest.xml`. See [DEVELOPMENT.md](DEVELOPMENT.md#excel-add-in).
 
+# LibreOffice
+
+There is a prototype of an extension for LibreOffice Calc. It has five of the functions: `H3_LATLNG_TO_CELL`, `H3_CELL_TO_LATLNG`, `H3_CONSTRUCT_CELL`, `H3_COMPACT_CELLS` and `H3_GRID_DISK`. It is not in the releases yet. See [DEVELOPMENT.md](DEVELOPMENT.md#libreoffice-extension) to build it.
+
+The names are the same as in Google Sheets, but Calc differs in some ways:
+
+- A formula that returns several values shows only the first. To see them all, select enough cells and enter it as an array formula, with Ctrl+Shift+Enter.
+- Every error is `#VALUE!`, with no message.
+- A reference to one blank cell counts as 0 where a number is expected, so `H3_LATLNG_TO_CELL` of two blank cells is the cell at 0, 0. A blank in a range, or in place of an H3 index, gives a blank.
+- Formulas in a file saved by Calc do not work in Excel or Google Sheets, even in an `.xlsx` file.
+
 # Functions
 
 Function names follow the [H3 API](https://h3geo.org/docs/api/indexing), in upper case with underscores and an `H3_` prefix (`H3GEO.` in Excel).
