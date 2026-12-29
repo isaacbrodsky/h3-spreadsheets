@@ -34,11 +34,7 @@ To try it, serve the add-in's files over HTTPS and sideload `manifest.xml`. See 
 
 An extension for LibreOffice Calc has five of the functions: `H3_LATLNG_TO_CELL`, `H3_CELL_TO_LATLNG`, `H3_CONSTRUCT_CELL`, `H3_COMPACT_CELLS` and `H3_GRID_DISK`. See [DEVELOPMENT.md](DEVELOPMENT.md#libreoffice-extension) to build it.
 
-The names are the same as in Google Sheets, but Calc differs in some ways:
-
-- A formula that returns several values shows only the first. To see them all, select enough cells and enter it as an array formula, with Ctrl+Shift+Enter.
-- Every error is `#VALUE!`, with no message.
-- A reference to one blank cell counts as 0 where a number is expected, so `H3_LATLNG_TO_CELL` of two blank cells is the cell at 0, 0. A blank in a range, or in place of an H3 index, gives a blank.
+The names are the same as in Google Sheets. See the [LibreOffice reference](docs/api/libreoffice.md) for the ways that Calc differs from the other spreadsheets.
 
 # Functions
 
