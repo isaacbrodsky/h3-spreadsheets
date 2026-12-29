@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![H3 Version](https://img.shields.io/badge/h3-v4.5.0-blue.svg)](https://github.com/uber/h3/releases/tag/v4.5.0)
 
-[h3-spreadsheets](https://github.com/isaacbrodsky/h3-spreadsheets) provides the [H3](https://github.com/uber/h3) geospatial indexing functions as spreadsheet formulas, for Google Sheets, Excel and LibreOffice. It is built on [h3-js](https://github.com/uber/h3-js).
+[h3-spreadsheets](https://github.com/isaacbrodsky/h3-spreadsheets) provides the [H3](https://github.com/uber/h3) geospatial indexing functions as spreadsheet formulas, for Google Sheets, Excel and LibreOffice. The Google Sheets and Excel versions use [h3-js](https://github.com/uber/h3-js), and the LibreOffice version uses [h3-py](https://github.com/uber/h3-py).
 
 Enter a formula in a cell:
 

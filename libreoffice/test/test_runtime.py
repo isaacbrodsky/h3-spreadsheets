@@ -102,9 +102,24 @@ class RuntimeTest(unittest.TestCase):
     def test_indexes(self):
         self.assertEqual(call("GRID_DISK", " 08928308280FFFFF ", 0.0), ((CELL,),))
         self.assert_fails(
-            'origin is not a valid H3 index: "zz"', "GRID_DISK", "zz", 1.0
+            'origin is not a valid H3 cell: "zz"', "GRID_DISK", "zz", 1.0
         )
-        self.assert_fails("origin must be an H3 index as text", "GRID_DISK", 5.0, 1.0)
+        self.assert_fails(
+            'origin must be an H3 cell as text, such as "8928308280fffff"',
+            "GRID_DISK",
+            5.0,
+            1.0,
+        )
+        self.assert_fails(
+            'edge is not a valid H3 directed edge: "%s"' % CELL,
+            "DIRECTED_EDGE_TO_CELLS",
+            CELL,
+        )
+        self.assert_fails(
+            'cells contains "%s" more than once' % CELL,
+            "CELLS_TO_MULTI_POLYGON_WKT",
+            ((CELL,), (CELL,)),
+        )
         self.assert_fails(
             "origin must be a single value, not a range",
             "GRID_DISK",

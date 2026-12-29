@@ -10,7 +10,7 @@
 // LibreOffice is not in /usr/lib/libreoffice.
 //
 // A target is a version of Python and a platform. The extension contains the
-// h3-py build for each target it is given, or for all of them by default.
+// h3-py build for each --target. The default is every target.
 
 import { execFile } from 'node:child_process';
 import { copyFile, cp, mkdir, rm, writeFile } from 'node:fs/promises';
@@ -23,7 +23,7 @@ import { generate } from './generate.ts';
 const run = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-/** The platforms, each with the name that uv uses for it. */
+/** Maps each platform to its name in uv. */
 const PLATFORMS: Record<string, string> = {
   'linux-x86_64': 'x86_64-manylinux_2_17',
   'linux-aarch64': 'aarch64-manylinux_2_17',
@@ -34,7 +34,7 @@ const PLATFORMS: Record<string, string> = {
 
 const PYTHONS = ['310', '311', '312', '313', '314', '315'];
 
-/** Every target that h3-py has a build for. `addin.py` picks one by name. */
+/** Lists the targets that h3-py supports. */
 const TARGETS = PYTHONS.flatMap((python) =>
   Object.keys(PLATFORMS).map((platform) => `cp${python}-${platform}`),
 ).filter((target) => target !== 'cp310-windows-arm64');
@@ -59,7 +59,7 @@ async function installH3(
     ...['--python-platform', uvPlatform, '--target', path.join(dir, target)],
     ...['--requirements', requirements],
   ]);
-  // uv leaves its lock file behind.
+  // Remove the lock file that uv creates.
   await rm(path.join(dir, target, '.lock'), { force: true });
 }
 
@@ -92,13 +92,13 @@ async function build(
     path.join(dir, 'h3.rdb'),
   ]);
 
-  // The version of h3-py in uv.lock, with its hashes.
+  // Write the version and hashes of h3-py from uv.lock.
   const requirements = path.join(outDir, 'requirements.txt');
   await run('uv', [
     ...['export', '--quiet', '--locked', '--no-dev', '--project', here],
     ...['--output-file', requirements],
   ]);
-  // A few at a time, to go easy on the package index.
+  // Install four targets at a time.
   const queue = [...targets];
   await Promise.all(
     Array.from({ length: 4 }, async () => {

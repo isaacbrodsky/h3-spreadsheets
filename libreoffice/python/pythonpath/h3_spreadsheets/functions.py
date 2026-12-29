@@ -1,10 +1,10 @@
 # Copyright 2026 Isaac Brodsky
 # Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-"""The implementations of the functions, with h3-py.
+"""Implements the functions with h3-py.
 
-Each has the arguments and result of the function with the same name in the
-function table, in functions/*.ts.
+Each takes the arguments and returns the result of the function with the same
+name in functions/*.ts.
 """
 
 import math
@@ -180,8 +180,7 @@ def _disk_size(origin, k):
     return 3 * k * (k + 1) + 1 if k >= 0 else 0
 
 
-# The number of rows a result will have, so that one that is too large is
-# refused before it is computed.
+# Counts the rows of a result, to refuse a large one before computing it.
 SIZES = {
     "CELL_TO_CHILDREN": h3.cell_to_children_size,
     # A cell finer than the resolution is not counted. H3 reports it.
@@ -199,7 +198,7 @@ SIZES = {
     ),
 }
 
-# An estimate of the rows, where the number cannot be known.
+# Estimates the rows of a result that cannot be counted before computing it.
 ESTIMATES = {
     "POLYGON_WKT_TO_CELLS": lambda wkt, res: estimate_cells(
         polygons_from_wkt(wkt), res

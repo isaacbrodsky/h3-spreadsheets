@@ -41,7 +41,7 @@ SHARED = ["--shared"] if hasattr(os, "geteuid") and os.geteuid() == 0 else []
 
 
 def command(name):
-    """The path of one of LibreOffice's commands."""
+    """Returns the path of one of LibreOffice's commands."""
     if sys.platform == "win32" and name == "unopkg":
         # The .exe does not write to the console.
         name = "unopkg.com"
@@ -66,7 +66,7 @@ def to_calc(formula):
 
 
 def examples():
-    """The examples of each function, as (formula, result lines)."""
+    """Lists the examples of each function, as (formula, result lines)."""
     found = []
     for page in sorted((ROOT / "docs/api").glob("*.md")):
         for section in page.read_text("utf-8").split("\n## ")[1:]:
@@ -94,7 +94,7 @@ class CalcTest(unittest.TestCase):
                 timeout=300,
             )
 
-        # Registered first, so that a failed install is also cleaned up.
+        # Registered first, to clean up after a failed install.
         cls.addClassCleanup(
             subprocess.run,
             [command("unopkg"), "remove", *SHARED, IDENTIFIER, profile],
@@ -159,7 +159,7 @@ class CalcTest(unittest.TestCase):
         self.sheet = self.document.Sheets[0]
 
     def array(self, formula, rows, columns):
-        """The values of an array formula. A cell past its result is None."""
+        """Returns the values of an array formula. A cell past its result is None."""
         area = self.sheet.getCellRangeByPosition(10, 0, 9 + columns, rows - 1)
         area.setArrayFormula(formula)
         data = area.getDataArray()

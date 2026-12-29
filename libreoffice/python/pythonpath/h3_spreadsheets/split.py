@@ -10,14 +10,14 @@ time.
 
 
 def bounds_of(ring):
-    """The bounding box of a ring: south, west, north, east."""
+    """Returns the bounding box of a ring: south, west, north, east."""
     lats = [lat for lat, _ in ring]
     lngs = [lng for _, lng in ring]
     return min(lats), min(lngs), max(lats), max(lngs)
 
 
 def _clip(ring, axis, bound, sign):
-    """The part of a ring on one side of a line of latitude or longitude.
+    """Clips a ring to one side of a line of latitude or longitude.
 
     `axis` is 0 for latitude and 1 for longitude, and `sign` is 1 to keep what
     is above `bound` and -1 to keep what is below.
@@ -27,7 +27,7 @@ def _clip(ring, axis, bound, sign):
         return sign * (point[axis] - bound) >= 0
 
     def crossing(start, end):
-        """The point where the line between two points crosses the bound."""
+        """Finds the point where the line between two points crosses the bound."""
         part = (bound - start[axis]) / (end[axis] - start[axis])
         other = 1 - axis
         value = start[other] + part * (end[other] - start[other])
@@ -44,7 +44,7 @@ def _clip(ring, axis, bound, sign):
 
 
 def _clip_to_box(ring, box):
-    """The part of a ring in a box, which can have no points."""
+    """Clips a ring to a box. The result can be empty."""
     south, west, north, east = box
     for axis, bound, sign in (
         (0, south, 1),

@@ -1,7 +1,7 @@
 name: libreoffice
 
 # Builds the LibreOffice extension and tests it on each platform. The test and
-# release workflows call this, so that a release has a tested extension.
+# release workflows call it.
 
 on:
   workflow_call:
