@@ -2,6 +2,8 @@
 // Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 import assert from 'node:assert/strict';
+import { appendFileSync } from 'node:fs';
+import path from 'node:path';
 import {
   create,
   type Argument,
@@ -12,9 +14,36 @@ import {
 
 const runtime = create({ prefix: 'H3_' });
 
+// The tests of the LibreOffice extension run the calls that these tests make
+// again, in Python, and compare the results. With H3_RECORD_CALLS set to a
+// directory, each call is written to a file there.
+const recordDir = process.env['H3_RECORD_CALLS'];
+
+function record(name: string, args: Argument[], result: Result | null): void {
+  if (recordDir) {
+    const line = JSON.stringify({
+      name,
+      // JSON has no undefined, which is an argument that is omitted. Calc has
+      // no null, which is a blank cell in Excel.
+      args: args.map((arg) =>
+        arg === undefined ? { omitted: true } : (arg ?? ''),
+      ),
+      result,
+    });
+    appendFileSync(path.join(recordDir, `${process.pid}.jsonl`), `${line}\n`);
+  }
+}
+
 /** Calls a function as a formula would, by its name without the prefix. */
 export function call(name: string, ...args: Argument[]): Result {
-  return runtime.call(name, args);
+  let result: Result | null = null;
+  try {
+    result = runtime.call(name, args);
+    return result;
+  } finally {
+    // The result is null if the call failed.
+    record(name, args, result);
+  }
 }
 
 /** Calls a function that returns rows, and returns the rows. */

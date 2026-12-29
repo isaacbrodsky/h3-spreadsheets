@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![H3 Version](https://img.shields.io/badge/h3-v4.5.0-blue.svg)](https://github.com/uber/h3/releases/tag/v4.5.0)
 
-[h3-spreadsheets](https://github.com/isaacbrodsky/h3-spreadsheets) provides the [H3](https://github.com/uber/h3) geospatial indexing functions as spreadsheet formulas, for Google Sheets and Excel. It is built on [h3-js](https://github.com/uber/h3-js).
+[h3-spreadsheets](https://github.com/isaacbrodsky/h3-spreadsheets) provides the [H3](https://github.com/uber/h3) geospatial indexing functions as spreadsheet formulas, for Google Sheets, Excel and LibreOffice. It is built on [h3-js](https://github.com/uber/h3-js).
 
 Enter a formula in a cell:
 
@@ -32,13 +32,19 @@ To try it, serve the add-in's files over HTTPS and sideload `manifest.xml`. See 
 
 # LibreOffice
 
-There is a prototype of an extension for LibreOffice Calc. It has five of the functions: `H3_LATLNG_TO_CELL`, `H3_CELL_TO_LATLNG`, `H3_CONSTRUCT_CELL`, `H3_COMPACT_CELLS` and `H3_GRID_DISK`. It is not in the releases yet. See [DEVELOPMENT.md](DEVELOPMENT.md#libreoffice-extension) to build it.
+The same functions are available as an extension for LibreOffice Calc, with the same names as in Google Sheets.
 
-The names are the same as in Google Sheets, but Calc differs in some ways:
+1. Download the `.oxt` file from the [latest release](https://github.com/isaacbrodsky/h3-spreadsheets/releases/latest), or build it as described in [DEVELOPMENT.md](DEVELOPMENT.md#libreoffice-extension).
+2. In LibreOffice, open Tools > Extensions, add the file, and restart LibreOffice.
+
+It works on Windows, Linux and Macs with Apple silicon, if LibreOffice uses Python 3.10 or later. On anything else, installing it fails with a message.
+
+Calc differs from the other spreadsheets in some ways:
 
 - A formula that returns several values shows only the first. To see them all, select enough cells and enter it as an array formula, with Ctrl+Shift+Enter.
 - Every error is `#VALUE!`, with no message.
-- A reference to one blank cell counts as 0 where a number is expected, so `H3_LATLNG_TO_CELL` of two blank cells is the cell at 0, 0. A blank in a range, or in place of an H3 index, gives a blank.
+- `TRUE` and `FALSE` results are 1 and 0. They work as conditions, as in `=IF(H3_IS_VALID_CELL(A1); ...)`.
+- A reference to one blank cell counts as 0 where a number is expected, so `H3_LATLNG_TO_CELL` of two blank cells is the cell at 0, 0. A blank in a range, or in place of an H3 index, gives a blank. `H3_IS_VALID_CELL` and the similar functions give 0 for a blank cell.
 - Formulas in a file saved by Calc do not work in Excel or Google Sheets, even in an `.xlsx` file.
 
 # Functions

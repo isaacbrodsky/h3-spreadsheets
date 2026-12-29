@@ -40,7 +40,7 @@ class RuntimeTest(unittest.TestCase):
     def test_every_function_is_implemented(self):
         names = {signature["name"] for signature in SIGNATURES}
         self.assertEqual(names, set(functions.IMPLEMENTATIONS))
-        self.assertLessEqual(set(functions.SIZES), names)
+        self.assertLessEqual(set(functions.SIZES) | set(functions.ESTIMATES), names)
 
     def test_ranges(self):
         lats, lngs = ((37.7759,), (0.0,)), ((-122.418,), (0.0,))

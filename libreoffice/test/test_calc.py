@@ -3,8 +3,7 @@
 
 """Installs the extension in LibreOffice and runs formulas in Calc.
 
-The formulas are the examples in docs/api of the functions that the extension
-has. This needs a Python with the `uno` module.
+The formulas include every example in docs/api. This needs a Python with the `uno` module.
 
 LibreOffice does not let root install an extension for one user, so as root
 this installs it for all users, and then removes it.
@@ -59,20 +58,13 @@ def examples():
     found = []
     for page in sorted((ROOT / "docs/api").glob("*.md")):
         for section in page.read_text("utf-8").split("\n## ")[1:]:
-            if section.split("\n", 1)[0] not in NAMES:
-                continue
             for block in re.findall(r"```formula\n(.*?)```", section, re.S):
                 for line in block.splitlines():
                     if line.startswith("="):
                         found.append((line, []))
                     elif line.strip():
                         found[-1][1].append(line)
-    # Skip those that also call a function that the extension does not have.
-    return [
-        (formula, expected)
-        for formula, expected in found
-        if set(re.findall(r"H3_\w+", formula)) <= set(NAMES)
-    ]
+    return found
 
 
 class CalcTest(unittest.TestCase):
@@ -153,9 +145,11 @@ class CalcTest(unittest.TestCase):
         return cell.String
 
     def assert_shows(self, actual, expected, formula):
-        """Checks a value. h3-js and h3-py can differ in the last digits."""
+        """Checks a value. See `same` in test_conformance.py for the tolerance."""
+        # Calc has no type for TRUE and FALSE. They are numbers.
+        expected = {"TRUE": "1", "FALSE": "0"}.get(expected, expected)
         if isinstance(actual, float):
-            self.assertTrue(math.isclose(actual, float(expected)), formula)
+            self.assertTrue(math.isclose(actual, float(expected), rel_tol=1e-8), formula)
         else:
             self.assertEqual(actual, expected, formula)
 
@@ -165,35 +159,35 @@ class CalcTest(unittest.TestCase):
             with self.subTest(formula):
                 tested.update(re.findall(r"H3_\w+", formula))
                 calc = to_calc(formula)
+                if not expected:
+                    self.assertEqual(self.value(calc), "")
+                    continue
                 if expected[0].startswith("Error: "):
                     self.assertEqual(self.error(calc), "#VALUE!")
                     continue
-                self.assertNotIn("...", expected)
-                rows = [line.split(" | ") for line in expected]
+                # A last line of ... stands for more rows.
+                more = expected[-1] == "..."
+                rows = [line.split(" | ") for line in expected if line != "..."]
                 # One more row than expected, to see that the result ends. A
                 # result of one cell fills the whole area.
                 actual = self.array(calc, len(rows) + 1, len(rows[0]))
-                if len(rows) > 1:
+                if more:
+                    self.assertNotIn(None, actual[-1], formula)
+                elif len(rows) > 1:
                     self.assertEqual(set(actual[-1]), {None}, formula)
+                actual = actual[: len(rows)]
+                if len(rows[0]) == 1 and not more:
+                    # Most of these are in no particular order.
+                    actual, rows = sorted(actual), sorted(rows)
                 for actual_row, row in zip(actual, rows):
                     for a, e in zip(actual_row, row):
                         self.assert_shows(a, e, formula)
-        # The only example of COMPACT_CELLS calls a function that is not
-        # ported. It has its own test.
-        self.assertEqual(tested, set(NAMES) - {"H3_COMPACT_CELLS"})
+        self.assertEqual(tested, set(NAMES))
 
     def test_compact_cells(self):
-        # The children of a cell, with a blank among them.
-        digits = [None, *range(7)]
-        for row, digit in enumerate(digits):
-            if digit is not None:
-                self.sheet.getCellByPosition(0, row).Formula = (
-                    "=H3_CONSTRUCT_CELL(20;0;%d)" % digit
-                )
-        self.assertEqual(
-            self.value("=H3_COMPACT_CELLS(A1:A8)"),
-            self.value("=H3_CONSTRUCT_CELL(20;0)"),
-        )
+        # A range of cells, with blanks after them.
+        self.sheet["A1:A7"].setArrayFormula('=H3_CELL_TO_CHILDREN("%s")' % CELL)
+        self.assertEqual(self.value("=H3_COMPACT_CELLS(A1:A9)"), CELL)
 
     def test_references(self):
         self.sheet["A1:B3"].setDataArray(((37.7759, -122.418), ("", ""), (0.0, 0.0)))
@@ -208,6 +202,18 @@ class CalcTest(unittest.TestCase):
         # blank number as 0.
         self.assertEqual(self.value("=H3_GRID_DISK(D1;1)"), "")
         self.assertEqual(self.value("=H3_LATLNG_TO_CELL(D1;D1;9)"), "89754e64993ffff")
+
+        # Text that is blank is omitted.
+        self.assertEqual(
+            self.value('=H3_CELL_AREA("%s";D1)' % CELL),
+            self.value('=H3_CELL_AREA("%s")' % CELL),
+        )
+
+    def test_conditions(self):
+        self.assertEqual(
+            self.value('=IF(H3_IS_VALID_CELL("%s");"yes";"no")' % CELL), "yes"
+        )
+        self.assertEqual(self.value('=IF(H3_IS_VALID_CELL("x");"yes";"no")'), "no")
 
     def test_plain_formula_shows_the_first_value(self):
         self.assertEqual(self.value('=H3_GRID_DISK("%s";1)' % CELL), CELL)

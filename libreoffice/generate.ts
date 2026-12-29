@@ -8,19 +8,6 @@ import { REPOSITORY } from '../build/bundle.ts';
 import type { FunctionDef, Param } from '../core/definition.ts';
 import { functions } from '../functions/index.ts';
 
-/** The functions that have a Python implementation. */
-const PORTED: readonly string[] = [
-  'LATLNG_TO_CELL',
-  'CELL_TO_LATLNG',
-  'CONSTRUCT_CELL',
-  'COMPACT_CELLS',
-  'GRID_DISK',
-];
-
-export const ported: readonly FunctionDef[] = functions.filter((def) =>
-  PORTED.includes(def.name),
-);
-
 const PREFIX = 'H3_';
 
 /**
@@ -159,9 +146,9 @@ function description(version: string): string {
 /** The generated files, by their path in the extension. */
 export function generate(version: string): Record<string, string> {
   return {
-    'h3.idl': idl(ported),
-    'CalcAddIns.xcu': calcAddIns(ported),
-    'functions.json': JSON.stringify(signatures(ported), null, 2) + '\n',
+    'h3.idl': idl(functions),
+    'CalcAddIns.xcu': calcAddIns(functions),
+    'functions.json': JSON.stringify(signatures(functions), null, 2) + '\n',
     'description.xml': description(version),
     'META-INF/manifest.xml': MANIFEST,
   };
