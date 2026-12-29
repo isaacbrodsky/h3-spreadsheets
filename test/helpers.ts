@@ -15,7 +15,7 @@ import {
 const runtime = create({ prefix: 'H3_' });
 
 // The tests of the LibreOffice extension run the calls that these tests make
-// again, in Python, and compare the results. With H3_RECORD_CALLS set to a
+// in Python and compare the results. With H3_RECORD_CALLS set to a
 // directory, each call is written to a file there.
 const recordDir = process.env['H3_RECORD_CALLS'];
 

@@ -3,8 +3,7 @@
 
 """Checks and converts arguments, and applies functions to ranges.
 
-This is a port of core/runtime.ts and core/types.ts. It differs where Calc
-does:
+It behaves like core/runtime.ts and core/types.ts, except where Calc differs:
 
 - Calc passes a reference to one blank cell as the number 0. For an H3 index or
   text, which is never a number, 0 is treated as blank. For a number, 0 is 0.

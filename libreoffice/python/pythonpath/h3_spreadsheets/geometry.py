@@ -1,7 +1,7 @@
 # Copyright 2026 Isaac Brodsky
 # Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-"""Writes geometry as WKT and GeoJSON text. A port of functions/geometry.ts.
+"""Writes geometry as WKT and GeoJSON text. The Python version of functions/geometry.ts.
 
 Both put the longitude first, and H3 points are (latitude, longitude). A
 polygon is a list of rings: the outline, then any holes.

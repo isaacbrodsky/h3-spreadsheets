@@ -1,7 +1,7 @@
 # Copyright 2026 Isaac Brodsky
 # Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-"""Reads polygons from WKT or GeoJSON text. A port of functions/polygon.ts.
+"""Reads polygons from WKT or GeoJSON text. The Python version of functions/polygon.ts.
 
 The text has the longitude first. A polygon is a list of rings (the outline,
 then any holes), each a list of points in the order H3 uses: (latitude,

@@ -1,7 +1,7 @@
 # Copyright 2026 Isaac Brodsky
 # Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-"""Converts between polygons and cells. A port of functions/regions.ts."""
+"""Converts between polygons and cells. The Python version of functions/regions.ts."""
 
 import math
 

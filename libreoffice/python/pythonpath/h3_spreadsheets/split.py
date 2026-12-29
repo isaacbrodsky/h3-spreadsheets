@@ -3,7 +3,7 @@
 
 """Splits a polygon along a grid over its bounding box.
 
-A port of functions/split.ts. H3 allocates memory for every cell of the
+The Python version of functions/split.ts. H3 allocates memory for every cell of the
 bounding box of a polygon, so a long thin polygon is given to it a part at a
 time.
 """
