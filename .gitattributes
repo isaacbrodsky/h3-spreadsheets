@@ -1,0 +1,2 @@
+# Text files have the same line endings on Windows as elsewhere.
+* text=auto eol=lf
