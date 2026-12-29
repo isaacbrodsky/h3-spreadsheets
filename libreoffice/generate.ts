@@ -26,10 +26,10 @@ const PREFIX = 'H3_';
 /**
  * The UNO module of the add-in, which is also the extension's identifier.
  * Calc saves a formula under the name of the service and method, such as
- * IO.GITHUB.ISAACBRODSKY.H3SPREADSHEETS.FUNCTIONS.GRIDDISK, so changing the
+ * COM.ISAACBRODSKY.H3SPREADSHEETS.FUNCTIONS.GRIDDISK, so changing the
  * module, `SERVICE` or a method breaks saved spreadsheets.
  */
-const MODULE = 'io.github.isaacbrodsky.h3spreadsheets';
+const MODULE = 'com.isaacbrodsky.h3spreadsheets';
 const INTERFACE = 'XFunctions';
 const SERVICE = `${MODULE}.Functions`;
 

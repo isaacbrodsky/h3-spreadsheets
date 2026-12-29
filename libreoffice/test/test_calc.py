@@ -26,7 +26,7 @@ from com.sun.star.connection import NoConnectException
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILT = ROOT / "dist/libreoffice"
-IDENTIFIER = "io.github.isaacbrodsky.h3spreadsheets"
+IDENTIFIER = "com.isaacbrodsky.h3spreadsheets"
 NAMES = [
     "H3_" + function["name"]
     for function in json.loads((BUILT / "h3/functions.json").read_text("utf-8"))[
