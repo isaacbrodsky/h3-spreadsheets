@@ -113,7 +113,9 @@ The files in the extension are:
 - `addin.py` is the component that Calc loads. `pythonpath` has the function implementations and the code that checks and converts arguments.
 - `lib` has the h3-py builds, in a directory for each target.
 
-Calc saves a formula under the names of the extension's service and method, not the name you type. Changing those names breaks saved spreadsheets.
+When Calc saves a spreadsheet, it replaces the name of each function with a longer one from `h3.idl`. For example, `H3_GRID_DISK` is saved as `COM.ISAACBRODSKY.H3SPREADSHEETS.FUNCTIONS.GRIDDISK`. When it opens the file, it looks for a function with that longer name.
+
+The longer name is made of the module and service names in [libreoffice/generate.ts](libreoffice/generate.ts) and the function's name in the function table. If any of these change, the formulas in spreadsheets that are already saved stop working.
 
 When you add a function to the function table, add its implementation to [functions.py](libreoffice/python/pythonpath/h3_spreadsheets/functions.py). When you change `core` or an implementation, make the same change in Python. The tests compare the two.
 
