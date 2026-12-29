@@ -18,6 +18,7 @@ from typing import Literal, TypeAlias, TypedDict, cast
 from test_runtime import BUILT, SIGNATURES, call
 
 from h3_spreadsheets.definition import Argument, CellValue, Value
+from h3_spreadsheets.runtime import H3FunctionError
 
 # An argument or result, as the Node tests write it in JSON.
 Omitted: TypeAlias = dict[Literal["omitted"], Literal[True]]
@@ -81,7 +82,7 @@ def calc_args(name: str, args: list[RecordedArg]) -> list[Argument] | None:
             return None
     # Calc passes TRUE and FALSE as numbers, and 0 in place of text is blank.
     if any(isinstance(v, bool) or (v == 0 and v != "") for v in flat(args)):
-        for param, arg in zip(params, args):
+        for param, arg in zip(params, args, strict=False):
             values = list(flat([arg]))
             text = param["type"] in ("cell", "edge", "vertex", "text", "cells")
             if any(isinstance(v, bool) for v in values) or (text and 0 in values):
@@ -126,7 +127,7 @@ def same(actual: CellValue, expected: Value) -> bool:
         e = NUMBER.split(sort_polygons(expected))
         return len(a) == len(e) and all(
             math.isclose(float(x), float(y), rel_tol=1e-12) if i % 2 else x == y
-            for i, (x, y) in enumerate(zip(a, e))
+            for i, (x, y) in enumerate(zip(a, e, strict=True))
         )
     return isinstance(actual, float) and math.isclose(
         actual, float(expected), rel_tol=1e-8, abs_tol=1e-12
@@ -150,7 +151,7 @@ class ConformanceTest(unittest.TestCase):
                 continue
             with self.subTest(name, args=str(recorded["args"])[:300]):
                 if expected is None:
-                    with self.assertRaises(Exception):
+                    with self.assertRaises(H3FunctionError):
                         call(name, *args)
                     continue
                 compared.add(name)
@@ -166,8 +167,8 @@ class ConformanceTest(unittest.TestCase):
                     distances = [row[-1] for row in actual]
                     self.assertEqual(distances, sorted(distances))
                     actual, expected = sorted(actual), sorted(expected)
-                for actual_row, expected_row in zip(actual, expected):
-                    for a, e in zip(actual_row, expected_row):
+                for actual_row, expected_row in zip(actual, expected, strict=True):
+                    for a, e in zip(actual_row, expected_row, strict=True):
                         self.assertTrue(same(a, e), "%r is not %r" % (a, e))
         # Each function has a call that gave a result.
         self.assertEqual(compared, set(PARAMS))

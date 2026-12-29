@@ -69,7 +69,9 @@ def _ring_area(ring: Ring) -> float:
     """
     total = 0.0
     # Each edge, starting with the one from the last point to the first.
-    for (lat, lng), (next_lat, next_lng) in zip(ring[-1:] + ring[:-1], ring):
+    for (lat, lng), (next_lat, next_lng) in zip(
+        ring[-1:] + ring[:-1], ring, strict=True
+    ):
         across = math.radians(next_lng - lng)
         if across > math.pi:
             across -= 2 * math.pi

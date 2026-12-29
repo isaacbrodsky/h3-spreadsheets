@@ -42,7 +42,7 @@ def _clip(ring: Ring, axis: Literal[0, 1], bound: float, sign: Literal[1, -1]) -
 
     kept: Ring = []
     # Each edge, starting with the one from the last point to the first.
-    for start, end in zip(ring[-1:] + ring[:-1], ring):
+    for start, end in zip(ring[-1:] + ring[:-1], ring, strict=True):
         if inside(end) != inside(start):
             kept.append(crossing(start, end))
         if inside(end):

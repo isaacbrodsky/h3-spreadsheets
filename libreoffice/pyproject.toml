@@ -25,7 +25,24 @@ all = "error"
 missing-override-decorator = "ignore"
 
 [tool.ruff.lint]
-select = ["ANN"]
+select = ["ANN", "B", "E4", "E7", "E9", "F", "I", "UP"]
+# The code formats text with %.
+ignore = ["UP031"]
+
+[tool.ruff.lint.isort]
+section-order = [
+  "future",
+  "standard-library",
+  "third-party",
+  "first-party",
+  "extension",
+  "local-folder",
+]
+# Importing test_runtime makes the extension importable, so it is first.
+known-first-party = ["test_runtime"]
+
+[tool.ruff.lint.isort.sections]
+extension = ["h3", "h3_spreadsheets"]
 
 [tool.coverage.run]
 branch = true

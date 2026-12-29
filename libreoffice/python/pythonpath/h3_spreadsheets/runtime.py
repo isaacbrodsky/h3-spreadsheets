@@ -15,7 +15,7 @@ import math
 import re
 from collections.abc import Callable, Mapping, Sequence
 from enum import Enum
-from typing import Literal, TypeAlias
+from typing import TypeAlias
 
 from .definition import (
     Argument,
@@ -296,7 +296,7 @@ class Runtime:
                     self._convert(
                         param, value[r][c] if isinstance(value, tuple) else value
                     )
-                    for param, value in zip(params, values)
+                    for param, value in zip(params, values, strict=True)
                 ]
                 return _check_value(self._run_once(function, cells))
             except Exception as error:

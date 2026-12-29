@@ -29,6 +29,7 @@ from com.sun.star.connection import NoConnectException
 from com.sun.star.frame import XDesktop
 from com.sun.star.sheet import XSpreadsheet, XSpreadsheetDocument
 from com.sun.star.uno import XComponentContext
+
 from test_runtime import SIGNATURES
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -222,8 +223,8 @@ class CalcTest(unittest.TestCase):
                 if len(rows[0]) == 1 and not more:
                     # Most of these are in no particular order.
                     actual, rows = sorted(actual), sorted(rows)
-                for actual_row, row in zip(actual, rows):
-                    for a, e in zip(actual_row, row):
+                for actual_row, row in zip(actual, rows, strict=True):
+                    for a, e in zip(actual_row, row, strict=True):
                         self.assert_shows(a, e, formula)
         self.assertEqual(tested, set(NAMES))
 

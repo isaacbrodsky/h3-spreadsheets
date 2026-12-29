@@ -7,6 +7,7 @@ import unittest
 from unittest import mock
 
 import test_runtime  # noqa: F401  Makes h3_spreadsheets importable.
+
 from h3_spreadsheets.target import current_target
 
 

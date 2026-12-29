@@ -136,14 +136,15 @@ python3 -m unittest discover libreoffice/test
 - `test_types.py` tests that the type annotations of the Python functions match the function table, and that the names of the parameters in the stubs match h3-py.
 - `test_calc.py` installs the extension in LibreOffice and runs the examples in `docs/api` in Calc.
 
-To check the types in the Python code:
+To check the Python code:
 
 ```bash
 uv run --project libreoffice ty check --project libreoffice
 uv run --project libreoffice ruff check libreoffice
+uv run --project libreoffice ruff format --check libreoffice
 ```
 
-[ty](https://docs.astral.sh/ty/) checks the types with all its rules, except one that needs Python 3.12. [Ruff](https://docs.astral.sh/ruff/) checks that every function has type annotations, without `Any`. The types of h3-py and of LibreOffice's Python modules are in `libreoffice/stubs`, which contains only the parts that the extension uses.
+[ty](https://docs.astral.sh/ty/) checks the types with all its rules, except one that needs Python 3.12. [Ruff](https://docs.astral.sh/ruff/) checks that every function has type annotations, without `Any`, and checks for likely bugs, unused code, outdated syntax, import order and formatting. The types of h3-py and of LibreOffice's Python modules are in `libreoffice/stubs`, which contains only the parts that the extension uses.
 
 To measure the coverage of the Python code, with the calls recorded:
 

@@ -7,6 +7,7 @@ import unittest
 from collections.abc import Callable, Iterable, Mapping
 
 import test_runtime  # noqa: F401  Makes h3_spreadsheets importable.
+
 from h3_spreadsheets.definition import Polygon, Ring
 from h3_spreadsheets.polygon import polygons_from_geojson, polygons_from_wkt
 
