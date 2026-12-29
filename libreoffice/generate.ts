@@ -25,9 +25,11 @@ const PREFIX = 'H3_';
 
 /**
  * The UNO module of the add-in, which is also the extension's identifier.
- * Calc saves a formula under the name of the service and method, such as
- * COM.ISAACBRODSKY.H3SPREADSHEETS.FUNCTIONS.GRIDDISK, so changing the
- * module, `SERVICE` or a method breaks saved spreadsheets.
+ *
+ * In a saved spreadsheet, the name of a function is `SERVICE` and the method,
+ * in upper case: H3_GRID_DISK is saved as
+ * COM.ISAACBRODSKY.H3SPREADSHEETS.FUNCTIONS.GRIDDISK. If any part of that
+ * changes, the formulas in spreadsheets that are already saved stop working.
  */
 const MODULE = 'com.isaacbrodsky.h3spreadsheets';
 const INTERFACE = 'XFunctions';
