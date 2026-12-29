@@ -90,11 +90,20 @@ npm run build:libreoffice
 
 This writes `dist/libreoffice/h3.oxt`. Install it with Tools > Extensions in LibreOffice, then restart LibreOffice.
 
-h3-py is compiled for each version of Python and each platform, so the extension has a copy for each: Python 3.10 to 3.15, on Linux (x86-64 and ARM), Windows (x86-64 and ARM) and macOS (Apple silicon only, as h3-py has no build for Intel). The Python that matters is the one LibreOffice uses. To build faster, name the targets you need:
+h3-py is a compiled library, and each build of it works with one version of Python on one platform. `h3.oxt` contains the builds for these, and loads the one that matches the Python that LibreOffice runs:
+
+- Python 3.10 to 3.15
+- Linux and Windows on x86-64 and ARM, and macOS on Apple silicon
+
+There is no h3-py build for macOS on Intel, or for Python 3.10 on Windows on ARM.
+
+To build for a specific target:
 
 ```bash
 npm run build:libreoffice -- --target cp312-linux-x86_64
 ```
+
+That extension only installs in a LibreOffice that runs Python 3.12 on x86-64 Linux. Elsewhere, installing it fails with a message that names the target LibreOffice needs. Repeat `--target` to include several.
 
 The files in the extension are:
 
@@ -102,7 +111,7 @@ The files in the extension are:
 - `CalcAddIns.xcu` has the names and help text that Calc shows.
 - `functions.json` describes the parameters to the Python code.
 - `addin.py` is the component that Calc loads. `pythonpath` has the function implementations and the code that checks and converts arguments.
-- `lib` has h3-py for each target.
+- `lib` has the h3-py builds, in a directory for each target.
 
 Calc saves a formula under the names of the extension's service and method, not the name you type. Changing those names breaks saved spreadsheets.
 

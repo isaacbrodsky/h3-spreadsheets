@@ -6,10 +6,11 @@
 //
 //   node libreoffice/build.ts [--target cp312-linux-x86_64 ...] [output directory]
 //
-// This needs the LibreOffice SDK, uv and zip. h3-py is
-// compiled for each version of Python and each platform, so the extension has
-// a copy for each target. The default is every target. Set LIBREOFFICE_DIR if
+// This needs the LibreOffice SDK, uv and zip. Set LIBREOFFICE_DIR if
 // LibreOffice is not in /usr/lib/libreoffice.
+//
+// A target is a version of Python and a platform. The extension contains the
+// h3-py build for each target it is given, or for all of them by default.
 
 import { execFile } from 'node:child_process';
 import { copyFile, cp, mkdir, rm, writeFile } from 'node:fs/promises';
