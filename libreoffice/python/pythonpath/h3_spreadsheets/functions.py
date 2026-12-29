@@ -1,11 +1,10 @@
 # Copyright 2026 Isaac Brodsky
 # Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-"""The implementations of the functions, with h3-py.
+"""Implements the functions with h3-py.
 
-Each has the arguments and result of the function with the same name in the
-function table, in functions/*.ts. The functions it lists are PORTED in
-libreoffice/generate.ts.
+Each takes the arguments and returns the result of the function with the same
+name in functions/*.ts. SUPPORTED in libreoffice/generate.ts lists them.
 """
 
 import h3
@@ -20,8 +19,7 @@ IMPLEMENTATIONS = {
     "GRID_DISK": h3.grid_disk,
 }
 
-# The number of rows a result will have, so that one that is too large is
-# refused before it is computed.
+# Counts the rows of a result, to refuse a large one before computing it.
 SIZES = {
     # H3 reports a negative k.
     "GRID_DISK": lambda origin, k: 3 * k * (k + 1) + 1 if k > 0 else 1,

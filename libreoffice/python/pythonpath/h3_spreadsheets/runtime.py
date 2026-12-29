@@ -19,7 +19,7 @@ MAX_ROWS = 100000
 MAX_TEXT_LENGTH = 32767
 MAX_INT = 2**31 - 1
 
-# The set types, each with the type of its values.
+# Maps each set type to the type of its values.
 SET_TYPES = {"cells": "cell", "ints": "int"}
 
 BLANK = ""
@@ -43,7 +43,7 @@ def _is_blank(value, value_type):
 
 
 def _unwrap(arg):
-    """A range of one cell is treated as that cell's value."""
+    """Returns the value of a range of one cell, or any other argument as it is."""
     if _is_range(arg) and len(arg) == 1 and len(arg[0]) == 1:
         return arg[0][0]
     return arg
@@ -76,7 +76,7 @@ def _int(name, value):
 
 
 def _message(error):
-    # Some h3-py errors have no message, only a class that says what is wrong.
+    # Some h3-py errors have no message. The name of their class describes them.
     return str(error) or type(error).__name__
 
 
@@ -137,11 +137,13 @@ class Runtime:
     @staticmethod
     def _index(name, value, is_valid):
         if not isinstance(value, str):
-            raise H3FunctionError("%s must be an H3 index as text" % name)
+            raise H3FunctionError(
+                '%s must be an H3 cell as text, such as "8928308280fffff"' % name
+            )
         # The form H3 writes: lower case, without leading zeros.
         text = value.strip().lower().lstrip("0")
         if not _HEX.fullmatch(text) or not is_valid(text):
-            raise H3FunctionError('%s is not a valid H3 index: "%s"' % (name, value))
+            raise H3FunctionError('%s is not a valid H3 cell: "%s"' % (name, value))
         return text
 
     def _convert(self, param, value):

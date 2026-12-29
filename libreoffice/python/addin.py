@@ -1,7 +1,7 @@
 # Copyright 2026 Isaac Brodsky
 # Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
-"""The UNO component that Calc loads.
+"""Defines the UNO component that Calc loads.
 
 Its methods are the functions in functions.json. Each passes its arguments to
 the runtime.
@@ -19,8 +19,7 @@ from h3_spreadsheets.target import current_target
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# This runs when the extension is installed, so that an unsupported version of
-# Python is reported then and not as an error in each cell.
+# Checks the version of Python when the extension is installed.
 _target = current_target()
 _library = os.path.join(HERE, "lib", _target)
 if not os.path.isdir(_library):
