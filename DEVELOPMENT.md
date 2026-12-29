@@ -80,7 +80,7 @@ The tests load the built `functions.js` with a stand-in for the `CustomFunctions
 
 # LibreOffice extension
 
-The functions are implemented in Python with [h3-py](https://github.com/uber/h3-py), because Calc cannot load JavaScript. Their names, parameters and help text are generated from the function table.
+The functions are implemented in Python with [h3-py](https://github.com/uber/h3-py). Their names, parameters and help text are generated from the function table.
 
 To build it you need Linux with the LibreOffice SDK (`libreoffice-dev` on Debian and Ubuntu), [uv](https://docs.astral.sh/uv/) and `zip`:
 
