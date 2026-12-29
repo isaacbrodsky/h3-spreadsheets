@@ -45,7 +45,6 @@ Calc differs from the other spreadsheets in some ways:
 - Every error is `#VALUE!`, with no message.
 - `TRUE` and `FALSE` results are 1 and 0. They work as conditions, as in `=IF(H3_IS_VALID_CELL(A1); ...)`.
 - A reference to one blank cell counts as 0 where a number is expected, so `H3_LATLNG_TO_CELL` of two blank cells is the cell at 0, 0. A blank in a range, or in place of an H3 index, gives a blank. `H3_IS_VALID_CELL` and the similar functions give 0 for a blank cell.
-- Formulas in a file saved by Calc do not work in Excel or Google Sheets, even in an `.xlsx` file.
 
 # Functions
 
