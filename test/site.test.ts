@@ -66,7 +66,7 @@ test('the site has the home page and a page for each reference file', async () =
   const pages = await sitePages();
   assert.deepEqual(pages[0], HOME);
   assert.ok(pages.some((page) => page.output === INDEXING.output));
-  assert.equal(pages.length, 11);
+  assert.equal(pages.length, 12);
   for (const page of pages) {
     const html = await read(path.join('site', page.output));
     assert.match(html, /^<!doctype html>/);
