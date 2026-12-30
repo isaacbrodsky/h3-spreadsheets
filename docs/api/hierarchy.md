@@ -136,7 +136,7 @@ H3_COMPACT_CELLS(cells)
 
 The smallest set of cells that covers the same area as the given cells. Wherever all the children of a cell are given, that cell replaces them.
 
-- `cells`: a range of cells, all at the same resolution. Blanks in the range are ignored.
+- `cells`: a range of cells, all at the same resolution. Blanks and duplicate cells are ignored.
 - Returns a row for each cell of the compacted set, in no particular order.
 - H3 function: [compactCells](https://h3geo.org/docs/api/hierarchy#compactcells)
 

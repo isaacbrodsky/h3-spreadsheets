@@ -139,3 +139,15 @@ test('CELL_TO_BOUNDARY_GEOJSON', () => {
   assert.equal(ring(PENTAGON).length, 6);
   assert.equal(ring('81083ffffffffff').length, 11);
 });
+
+test('a required blank skips validation of other values in the same row', () => {
+  assert.deepEqual(
+    call(
+      'LATLNG_TO_CELL',
+      column('', 37.7759, 'bad'),
+      column('bad', -122.418, ''),
+      9,
+    ),
+    column('', CELL, ''),
+  );
+});

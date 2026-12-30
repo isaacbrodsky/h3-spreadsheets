@@ -211,3 +211,19 @@ test('UNCOMPACT_CELLS errors', () => {
     column(9, 10),
   );
 });
+
+test('COMPACT_CELLS counts each distinct child once', () => {
+  const child = '8a28308280c7fff';
+  const repeated = column(child.toUpperCase(), ...Array<string>(6).fill(child));
+  assert.deepEqual(call('COMPACT_CELLS', repeated), column(child));
+  assert.deepEqual(
+    call('COMPACT_CELLS', column(...CHILDREN, child)),
+    column(CELL),
+  );
+});
+
+test('a required blank takes precedence over invalid values in sets and scalars', () => {
+  assert.equal(call('UNCOMPACT_CELLS', column('bad', CELL), ''), '');
+  assert.equal(call('UNCOMPACT_CELLS', column('', ''), 16), '');
+  assert.equal(call('CELL_TO_CHILDREN', '', 'bad'), '');
+});

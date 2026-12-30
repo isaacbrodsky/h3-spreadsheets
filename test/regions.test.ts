@@ -616,3 +616,15 @@ test('CELLS_TO_MULTI_POLYGON errors', () => {
 test('a ring with no points is written as ()', () => {
   assert.equal(polygonWkt([[]]), 'POLYGON(())');
 });
+
+test('a cell boundary around either pole passes the area estimate in either winding', () => {
+  for (const lat of [90, -90]) {
+    const ring = h3.cellToBoundary(h3.latLngToCell(lat, 0, 5));
+    for (const points of [ring, [...ring].reverse()]) {
+      assert.deepEqual(
+        sorted(call('POLYGON_WKT_TO_CELLS', polygonWkt([points]), 6)),
+        h3.polygonToCells([points], 6).sort(),
+      );
+    }
+  }
+});
