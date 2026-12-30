@@ -45,6 +45,13 @@ See the [LibreOffice reference](docs/api/libreoffice.md) for the ways that Calc 
 
 Function names follow the [H3 API](https://h3geo.org/docs/api/indexing), in upper case with underscores and an `H3_` prefix (`H3GEO.` in Excel).
 
+- Arguments in square brackets are optional.
+- H3 indexes are text, such as `8928308280fffff`. Latitude and longitude are in degrees.
+- A function that returns one value also accepts ranges, and returns one result for each value. This is much faster than a formula in every row.
+- A function that returns several values fills the cells below or beside the formula.
+
+See [Arguments and results](docs/api/arguments-and-results.md) for blanks, errors and limits.
+
 ## Indexing
 
 See the [indexing reference](docs/api/indexing.md) for details and examples.
@@ -175,19 +182,6 @@ See the [miscellaneous reference](docs/api/miscellaneous.md) for details and exa
 | `H3_DEGS_TO_RADS(degrees)` | An angle converted from degrees to radians    |
 | `H3_RADS_TO_DEGS(radians)` | An angle converted from radians to degrees    |
 | `H3_VERSION()`             | The version of the H3 library                 |
-
-# Conventions
-
-- Latitude and longitude are in degrees, both as arguments and as results.
-- H3 indexes are hexadecimal text, such as `8928308280fffff`, because a spreadsheet number cannot hold a 64-bit index.
-- A function fails if an index is invalid or is the wrong kind, such as a directed edge where a cell is expected.
-- A function returns a blank if any required argument is blank.
-- A function that returns one value also accepts ranges in place of single values. It then returns one result for each value in the range, which is much faster than a formula in every row. All ranges in a call must be the same size.
-- A function that returns several values, such as `H3_GRID_DISK`, fills the rows below the formula.
-- A function that takes a set of cells, such as `H3_COMPACT_CELLS`, takes a range. Blanks in the range are ignored.
-- Arguments in square brackets are optional.
-- WKT and GeoJSON results put the longitude first and round coordinates to 15 significant digits.
-- A function fails if its result has more than 100,000 rows or is text longer than 32,767 characters.
 
 # Development
 
