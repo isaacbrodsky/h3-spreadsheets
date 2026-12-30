@@ -141,9 +141,14 @@ function description(version: string): string {
 <version value="${escapeXml(version)}"/>
 <display-name><name lang="en">H3 functions for Calc</name></display-name>
 <publisher><name xlink:href="${REPOSITORY}" lang="en">h3-spreadsheets</name></publisher>
+<extension-description><src xlink:href="description.txt" lang="en"/></extension-description>
 </description>
 `;
 }
+
+/** The text that the extension manager shows. */
+const DESCRIPTION = `H3: a hexagonal discrete global grid system. Functions include converting between coordinates, cells and polygons.
+`;
 
 /** Generates the files. Each key is a path in the extension. */
 export function generate(version: string): Record<string, string> {
@@ -152,6 +157,7 @@ export function generate(version: string): Record<string, string> {
     'CalcAddIns.xcu': calcAddIns(functions),
     'functions.json': JSON.stringify(signatures(functions), null, 2) + '\n',
     'description.xml': description(version),
+    'description.txt': DESCRIPTION,
     'META-INF/manifest.xml': MANIFEST,
   };
 }

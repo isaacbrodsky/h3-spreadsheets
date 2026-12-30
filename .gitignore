@@ -1,4 +1,6 @@
 node_modules/
 dist/
 lcov.info
+python.info
 __pycache__/
+.venv/

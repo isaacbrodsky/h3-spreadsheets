@@ -95,7 +95,7 @@ async function build(
   // Write the version and hashes of h3-py from uv.lock.
   const requirements = path.join(outDir, 'requirements.txt');
   await run('uv', [
-    ...['export', '--quiet', '--locked', '--project', here],
+    ...['export', '--quiet', '--locked', '--no-dev', '--project', here],
     ...['--output-file', requirements],
   ]);
   // Install four targets at a time.

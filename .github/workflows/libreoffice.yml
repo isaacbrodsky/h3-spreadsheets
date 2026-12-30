@@ -1,0 +1,147 @@
+name: libreoffice
+
+# Builds the LibreOffice extension and tests it on each platform. The test and
+# release workflows call it.
+
+on:
+  workflow_call:
+    secrets:
+      CODECOV_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Install the LibreOffice SDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libreoffice-dev
+
+      - name: Build
+        run: npm run build:libreoffice
+
+      - name: Upload the LibreOffice extension
+        uses: actions/upload-artifact@v7
+        with:
+          name: h3-libreoffice
+          path: dist/libreoffice/h3.oxt
+          if-no-files-found: error
+
+      # A release does not need the coverage.
+      - name: Run the Python tests with coverage
+        if: github.event_name != 'release'
+        env:
+          PYTHONPATH: libreoffice/test
+          COVERAGE_RCFILE: libreoffice/pyproject.toml
+        run: |
+          mkdir dist/libreoffice/calls
+          H3_RECORD_CALLS="$PWD/dist/libreoffice/calls" npm test
+          coverage() { uv run --locked --project libreoffice coverage "$@"; }
+          coverage run -m unittest test_conformance test_polygon test_runtime test_target
+          coverage combine
+          coverage lcov --fail-under=0 -o python.info
+          {
+            echo '```'
+            coverage report --fail-under=0
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          coverage report
+
+      - name: Upload Python coverage to Codecov
+        if: github.event_name != 'release'
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          files: python.info
+          disable_search: true
+          fail_ci_if_error: false
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+  test:
+    name: Test on ${{ matrix.os }}
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # `python` is the Python that LibreOffice runs, and `program` is the
+        # directory of its commands.
+        include:
+          - os: ubuntu-latest
+            install: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libreoffice-calc python3-uno
+            python: /usr/bin/python3
+            program: /usr/bin
+          - os: ubuntu-24.04-arm
+            install: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libreoffice-calc python3-uno
+            python: /usr/bin/python3
+            program: /usr/bin
+          - os: macos-latest
+            install: brew install --cask libreoffice
+            python: /Applications/LibreOffice.app/Contents/Resources/python
+            program: /Applications/LibreOffice.app/Contents/MacOS
+          - os: windows-latest
+            install: choco install libreoffice-fresh --yes --no-progress
+            python: C:/Program Files/LibreOffice/program/python.exe
+            program: C:/Program Files/LibreOffice/program
+    defaults:
+      run:
+        shell: bash
+    env:
+      LIBREOFFICE_PYTHON: ${{ matrix.python }}
+      LIBREOFFICE_PROGRAM: ${{ matrix.program }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Install LibreOffice
+        run: ${{ matrix.install }}
+
+      - name: Download the LibreOffice extension
+        uses: actions/download-artifact@v8
+        with:
+          name: h3-libreoffice
+          path: dist/libreoffice
+
+      - name: Unpack the extension
+        run: '"$LIBREOFFICE_PYTHON" -m zipfile -e dist/libreoffice/h3.oxt dist/libreoffice/h3'
+
+      # The Python tests compare their results with those of these calls.
+      - name: Record the calls that the tests make
+        run: |
+          mkdir dist/libreoffice/calls
+          H3_RECORD_CALLS="$PWD/dist/libreoffice/calls" npm test
+
+      - name: Run the tests in LibreOffice
+        run: |
+          "$LIBREOFFICE_PYTHON" --version
+          "$LIBREOFFICE_PYTHON" -m unittest discover --verbose libreoffice/test

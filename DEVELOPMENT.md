@@ -21,7 +21,7 @@ npm run format
 
 - `npm run typecheck` runs two checks: all the code, then only the code that goes into the scripts (with `tsconfig.shipped.json`), against the ES2019 library alone. The second check catches a call to a method newer than ES2019, such as `Array.prototype.at`, which the build cannot convert.
 - `npm run type-coverage` fails if anything in the checked code has type `any` or is a type assertion.
-- `npm run coverage` runs the tests, prints a coverage report, fails if coverage is below 100% and writes `lcov.info`.
+- `npm run coverage` runs the tests, prints a coverage report of the TypeScript, fails if coverage is below 100% and writes `lcov.info`.
 - `npm run format` formats the code with [Prettier](https://prettier.io/).
 
 The test workflow runs these checks. It adds the coverage report to the summary of each run, uploads `lcov.info` as the `coverage` artifact and sends it to [Codecov](https://codecov.io/), which needs the repository's `CODECOV_TOKEN` secret.
@@ -109,6 +109,7 @@ The files in the extension are:
 
 - `h3.rdb`, compiled from `h3.idl`, declares a method for each function.
 - `CalcAddIns.xcu` defines the names and help text that Calc shows.
+- `description.xml` sets the name and version of the extension. LibreOffice shows the text in `description.txt`.
 - `functions.json` describes the parameters to the Python code.
 - `addin.py` is the component that Calc loads.
 - `pythonpath` contains the function implementations and the code that checks and converts arguments.
@@ -130,7 +131,20 @@ python3 -m unittest discover libreoffice/test
 
 - `test_runtime.py` tests the behavior that is specific to Calc.
 - `test_conformance.py` runs the recorded calls in Python, and compares the results with the recorded results.
+- `test_polygon.py` tests reading polygons, with the same cases as `test/regions.test.ts`.
+- `test_target.py` tests how the extension chooses its h3-py build.
 - `test_calc.py` installs the extension in LibreOffice and runs the examples in `docs/api` in Calc.
+
+To measure the coverage of the Python code, with the calls recorded:
+
+```bash
+export PYTHONPATH=libreoffice/test COVERAGE_RCFILE=libreoffice/pyproject.toml
+uv run --project libreoffice coverage run -m unittest test_conformance test_polygon test_runtime test_target
+uv run --project libreoffice coverage combine
+uv run --project libreoffice coverage report
+```
+
+The report fails if coverage is below 100%. It does not include `addin.py`, which runs inside LibreOffice and is tested by `test_calc.py`. The `libreoffice` workflow runs this and sends the coverage to Codecov.
 
 To update h3-py, change its version in [pyproject.toml](libreoffice/pyproject.toml) and run `uv lock --project libreoffice`. h3-py and h3-js must use the same version of H3. `test_runtime.py` checks this.
 
@@ -142,7 +156,9 @@ To release, publish a GitHub release whose tag is `v` followed by the version in
 - the Excel add-in, as a zip file
 - the LibreOffice extension, as an `.oxt` file
 
-The test workflow also uploads the built packages on each run, as the artifacts `h3-sheets` and `h3-excel`.
+The test workflow also uploads the built packages on each run, as the artifacts `h3-sheets`, `h3-excel` and `h3-libreoffice`.
+
+The LibreOffice extension is tested on Linux, Windows and macOS before a release.
 
 If the repository is public, the release workflow also attests where the files were built. Check a file with `gh attestation verify`.
 
