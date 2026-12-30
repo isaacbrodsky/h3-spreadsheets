@@ -4,27 +4,32 @@
 """Tests reading polygons, with the same cases as test/regions.test.ts."""
 
 import unittest
+from collections.abc import Callable, Iterable, Mapping
 
 import test_runtime  # noqa: F401  Makes h3_spreadsheets importable.
+
+from h3_spreadsheets.definition import Polygon, Ring
 from h3_spreadsheets.polygon import polygons_from_geojson, polygons_from_wkt
 
-TRIANGLE = [(2, 1), (4, 3), (6, 5)]
+_Read = Callable[[str], list[Polygon]]
+
+TRIANGLE: Ring = [(2, 1), (4, 3), (6, 5)]
 
 
 class PolygonTest(unittest.TestCase):
-    def assert_read(self, read, cases):
+    def assert_read(self, read: _Read, cases: Mapping[str, list[Polygon]]) -> None:
         for text, expected in cases.items():
             with self.subTest(text):
                 self.assertEqual(read(text), expected)
 
-    def assert_invalid(self, read, message, texts):
+    def assert_invalid(self, read: _Read, message: str, texts: Iterable[str]) -> None:
         for text in texts:
             with self.subTest(text):
                 with self.assertRaises(ValueError) as caught:
                     read(text)
                 self.assertEqual(str(caught.exception), message)
 
-    def test_wkt(self):
+    def test_wkt(self) -> None:
         self.assert_read(
             polygons_from_wkt,
             {
@@ -41,7 +46,7 @@ class PolygonTest(unittest.TestCase):
             },
         )
 
-    def test_invalid_wkt(self):
+    def test_invalid_wkt(self) -> None:
         self.assert_invalid(
             polygons_from_wkt,
             "wkt must be a WKT POLYGON or MULTIPOLYGON",
@@ -74,7 +79,7 @@ class PolygonTest(unittest.TestCase):
             ],
         )
 
-    def test_geojson(self):
+    def test_geojson(self) -> None:
         self.assert_read(
             polygons_from_geojson,
             {
@@ -92,7 +97,7 @@ class PolygonTest(unittest.TestCase):
             },
         )
 
-    def test_invalid_geojson(self):
+    def test_invalid_geojson(self) -> None:
         self.assert_invalid(
             polygons_from_geojson,
             "geojson must be a GeoJSON Polygon or MultiPolygon",
@@ -111,6 +116,7 @@ class PolygonTest(unittest.TestCase):
                 '{"type":"Polygon"}',
                 '{"type":"Polygon","coordinates":"none"}',
                 '{"type":"Polygon","coordinates":{"x":0}}',
+                '{"type":"Polygon","coordinates":[5]}',
                 '{"type":"Polygon","coordinates":[[]]}',
                 '{"type":"Polygon","coordinates":[[[0,0],[1,0]]]}',
                 '{"type":"Polygon","coordinates":[[[0,0],[1,0],[0,0]]]}',

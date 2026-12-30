@@ -5,10 +5,44 @@ requires-python = ">=3.10"
 dependencies = ["h3==4.5.1"]
 
 [dependency-groups]
-dev = ["coverage==7.18.0; python_version >= '3.11'"]
+dev = [
+  "coverage==7.18.0; python_version >= '3.11'",
+  "ruff==0.17.8",
+  "ty==1.5.0",
+]
 
 [tool.uv]
 package = false
+
+[tool.ty.environment]
+python-platform = "all"
+root = ["python", "python/pythonpath", "test"]
+extra-paths = ["stubs"]
+
+[tool.ty.rules]
+all = "error"
+# Python 3.12 is the first with @override.
+missing-override-decorator = "ignore"
+
+[tool.ruff.lint]
+select = ["ANN", "B", "E4", "E7", "E9", "F", "I", "UP"]
+# The code formats text with %.
+ignore = ["UP031"]
+
+[tool.ruff.lint.isort]
+section-order = [
+  "future",
+  "standard-library",
+  "third-party",
+  "first-party",
+  "extension",
+  "local-folder",
+]
+# Importing test_runtime makes the extension importable, so it is first.
+known-first-party = ["test_runtime"]
+
+[tool.ruff.lint.isort.sections]
+extension = ["h3", "h3_spreadsheets"]
 
 [tool.coverage.run]
 branch = true

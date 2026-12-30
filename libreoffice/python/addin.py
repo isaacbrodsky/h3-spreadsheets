@@ -7,50 +7,55 @@ Its methods are the functions in functions.json. Each passes its arguments to
 the runtime.
 """
 
-import json
-import os
 import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import cast
 
 import uno
 import unohelper
+from com.sun.star.uno import XComponentContext
 
 # LibreOffice puts the pythonpath directory next to this file on sys.path.
+from h3_spreadsheets.definition import Argument, Rows, Signature, read_signatures
 from h3_spreadsheets.target import current_target
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = Path(__file__).absolute().parent
 
 # Checks the version of Python when the extension is installed.
 _target = current_target()
-_library = os.path.join(HERE, "lib", _target)
-if not os.path.isdir(_library):
+_library = HERE / "lib" / _target
+if not _library.is_dir():
     raise ImportError(
         "The H3 functions do not support the Python in this LibreOffice (%s)" % _target
     )
-if _library not in sys.path:
-    sys.path.insert(0, _library)
+if str(_library) not in sys.path:
+    sys.path.insert(0, str(_library))
 
 from h3_spreadsheets.functions import create_runtime  # noqa: E402
+from h3_spreadsheets.runtime import Runtime  # noqa: E402
 
-with open(os.path.join(HERE, "functions.json"), encoding="utf-8") as file:
-    SIGNATURES = json.load(file)
+SIGNATURES = read_signatures(HERE / "functions.json")
 
-_component = None
+_component: type[object] | None = None
 
 
-def _method(runtime, function):
+def _method(runtime: Runtime, function: Signature) -> Callable[..., Rows]:
     name = function["name"]
     repeating = any(param["repeating"] for param in function["params"])
 
-    def method(self, *args):
+    def method(self: object, *args: Argument) -> Rows:
         if repeating:
-            args = args[:-1] + tuple(args[-1] or ())
+            # Calc passes the arguments of a repeating parameter as one sequence.
+            repeated = cast(tuple[Argument, ...] | None, args[-1])
+            args = args[:-1] + (repeated or ())
         # Calc shows any exception as #VALUE!, without its message.
         return runtime.call(name, args)
 
     return method
 
 
-def _create(context):
+def _create(context: XComponentContext) -> object:
     """Creates the component.
 
     LibreOffice does not know the interface until the extension is installed,
@@ -64,7 +69,8 @@ def _create(context):
             for function in SIGNATURES["functions"]
         }
         bases = (unohelper.Base, uno.getClass(SIGNATURES["interface"]))
-        _component = type("Functions", bases, methods)
+        # The interface is only known when this runs.
+        _component = type("Functions", bases, methods)  # ty: ignore[unsupported-dynamic-base]
     return _component()
 
 

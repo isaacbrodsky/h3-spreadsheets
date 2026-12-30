@@ -10,7 +10,7 @@ _SYSTEMS = {"linux": "linux", "darwin": "macos", "win32": "windows"}
 _MACHINES = {"amd64": "x86_64", "arm64": "arm64", "aarch64": "aarch64"}
 
 
-def current_target():
+def current_target() -> str:
     """Returns the target in build.ts to load, such as cp312-linux-x86_64."""
     # On Windows and macOS this is the platform of Python itself, which can
     # differ from that of the computer when it is emulated.
