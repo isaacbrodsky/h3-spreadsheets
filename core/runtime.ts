@@ -64,8 +64,8 @@ const BLANK = '';
  */
 const MISSING = Symbol('missing');
 
-/** A converted argument, or `MISSING`. */
-type Prepared = Converted | typeof MISSING;
+/** Defer conversion until we know that no required argument is blank. */
+type Prepared = (() => Converted) | typeof MISSING;
 
 function takesOneValue(param: Param): param is Param<ValueType> {
   return !isSetType(param.type);
@@ -105,26 +105,26 @@ export function createRuntime<H>(
   const limits: Limits = { ...DEFAULT_LIMITS, ...options.limits };
   const byName = new Map(functions.map((def) => [def.name, def]));
 
-  /** Converts the argument of a parameter that takes one value. */
-  function convertValue(
+  /** Prepares the argument of a parameter that takes one value. */
+  function prepareValue(
     param: Param,
     type: ValueType,
     value: CellValue | undefined,
   ): Prepared {
     if (value === undefined || isBlank(value)) {
       if (param.optional) {
-        return undefined;
+        return () => undefined;
       }
       if (value === undefined) {
         throw new H3FunctionError(`${param.name} is required`);
       }
       return MISSING;
     }
-    return convert(param, type, value, checks);
+    return () => convert(param, type, value, checks);
   }
 
-  /** Collects and converts the arguments of a set parameter. */
-  function convertSet(
+  /** Collects the arguments of a set parameter. */
+  function prepareSet(
     param: Param,
     type: SetType,
     given: readonly Argument[],
@@ -145,13 +145,11 @@ export function createRuntime<H>(
     // `number[]` and not an array of either.
     switch (type) {
       case 'cells':
-        return values.map((value) =>
-          convert(param, SET_TYPES.cells, value, checks),
-        );
+        return () =>
+          values.map((value) => convert(param, SET_TYPES.cells, value, checks));
       case 'ints':
-        return values.map((value) =>
-          convert(param, SET_TYPES.ints, value, checks),
-        );
+        return () =>
+          values.map((value) => convert(param, SET_TYPES.ints, value, checks));
     }
   }
 
@@ -189,13 +187,11 @@ export function createRuntime<H>(
    * result is blank if a required argument is blank.
    */
   function runOnce(def: FunctionDef<H>, prepared: readonly Prepared[]): Result {
-    const converted: Converted[] = [];
-    for (const argument of prepared) {
-      if (argument === MISSING) {
-        return BLANK;
-      }
-      converted.push(argument);
+    const conversions = prepared.filter((argument) => argument !== MISSING);
+    if (conversions.length !== prepared.length) {
+      return BLANK;
     }
+    const converted = conversions.map((convertArgument) => convertArgument());
     if (def.size) {
       // When the size is known in advance, a result that is too large is
       // refused before it is computed.
@@ -232,7 +228,7 @@ export function createRuntime<H>(
     const at = (r: number, c: number): Prepared[] =>
       params.map((param, i) => {
         const value = values[i];
-        return convertValue(
+        return prepareValue(
           param,
           param.type,
           isRange(value) ? value[r]?.[c] : value,
@@ -288,13 +284,13 @@ export function createRuntime<H>(
       if (isSetType(param.type)) {
         if (arg === undefined) {
           if (param.optional) {
-            return [];
+            return () => [];
           }
           throw new H3FunctionError(`${param.name} is required`);
         }
         // A repeating parameter takes all the remaining arguments.
         const given = param.repeating ? args.slice(i) : [arg];
-        return convertSet(param, param.type, given);
+        return prepareSet(param, param.type, given);
       }
       const value = unwrap(arg);
       if (isRange(value)) {
@@ -302,7 +298,7 @@ export function createRuntime<H>(
           `${param.name} must be a single value, not a range`,
         );
       }
-      return convertValue(param, param.type, value);
+      return prepareValue(param, param.type, value);
     });
     return runOnce(def, prepared);
   }

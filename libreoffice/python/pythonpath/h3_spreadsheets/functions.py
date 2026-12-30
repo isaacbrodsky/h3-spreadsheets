@@ -95,6 +95,10 @@ def _is_valid_index(value: Value) -> bool:
 # Hierarchy
 
 
+def _compact_cells(cells: list[str]) -> list[str]:
+    return h3.compact_cells(dict.fromkeys(cells))
+
+
 def _child_pos_to_cell(pos: int, parent: str, res: int) -> str:
     return h3.child_pos_to_cell(parent, res, pos)
 
@@ -276,7 +280,7 @@ IMPLEMENTATIONS: dict[str, Implementation] = {
     "CELL_TO_CHILD_POS": h3.cell_to_child_pos,
     "CHILD_POS_TO_CELL": _child_pos_to_cell,
     "CELL_TO_CHILDREN": h3.cell_to_children,
-    "COMPACT_CELLS": h3.compact_cells,
+    "COMPACT_CELLS": _compact_cells,
     "UNCOMPACT_CELLS": h3.uncompact_cells,
     # Traversal
     "GRID_DISTANCE": h3.grid_distance,

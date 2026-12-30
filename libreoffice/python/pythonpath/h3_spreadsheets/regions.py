@@ -80,7 +80,9 @@ def _ring_area(ring: Ring) -> float:
         total += across * (
             2 + math.sin(math.radians(lat)) + math.sin(math.radians(next_lat))
         )
-    return abs(total) / 2
+    # A ring winding around the north pole measures the complementary area.
+    area = abs(total) / 2
+    return min(area, abs(4 * math.pi - area))
 
 
 def estimate_cells(polygons: list[Polygon], res: int) -> float:

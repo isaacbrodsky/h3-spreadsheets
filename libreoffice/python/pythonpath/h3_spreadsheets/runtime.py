@@ -14,7 +14,7 @@ It behaves like core/runtime.ts and core/types.ts, except where Calc differs:
 import math
 import re
 from collections.abc import Callable, Mapping, Sequence
-from enum import Enum
+from functools import partial
 from typing import TypeAlias
 
 from .definition import (
@@ -65,10 +65,9 @@ _EXAMPLES: dict[IndexType, str] = {
 }
 
 
-class _Missing(Enum):
-    """Marks a required argument that is blank. The result is then blank."""
-
-    MISSING = "missing"
+# Defer conversion until we know that no required argument is blank.
+# None marks a blank required argument.
+_Prepared: TypeAlias = Callable[[], object] | None
 
 
 _HEX = re.compile(r"[0-9a-f]{1,16}")
@@ -229,35 +228,39 @@ class Runtime:
                 "%s%s: %s" % (PREFIX, name, _message(error))
             ) from error
 
-    def _convert(self, param: ValueParam, value: CellValue) -> object:
-        """Converts the argument of a parameter that takes one value."""
+    def _prepare(self, param: ValueParam, value: CellValue) -> _Prepared:
+        """Prepares the argument of a parameter that takes one value."""
         given = _not_blank(value, param["type"])
         if given is None:
             if param["optional"]:
-                return None
+                return lambda: None
             if value is None:
                 raise H3FunctionError("%s is required" % param["name"])
-            return _Missing.MISSING
-        return self._converters[param["type"]](param["name"], given)
+            return None
+        return partial(self._converters[param["type"]], param["name"], given)
 
-    def _convert_set(self, param: SetParam, args: Sequence[Argument]) -> object:
-        """Collects and converts the arguments of a set parameter."""
+    def _prepare_set(self, param: SetParam, args: Sequence[Argument]) -> _Prepared:
+        """Collects the arguments of a set parameter."""
         value_type = SET_TYPES[param["type"]]
         convert = self._converters[value_type]
         values = [
-            convert(param["name"], given)
+            given
             for arg in args
             for row in (arg if isinstance(arg, tuple) else ((arg,),))
             for value in row
             if (given := _not_blank(value, value_type)) is not None
         ]
         # A required set with nothing in it counts as blank.
-        return values if values or param["optional"] else _Missing.MISSING
+        if not values and not param["optional"]:
+            return None
+        return lambda: [convert(param["name"], value) for value in values]
 
-    def _run_once(self, function: Signature, args: Sequence[object]) -> Result:
+    def _run_once(self, function: Signature, prepared: Sequence[_Prepared]) -> Result:
         """Runs a function once. The result is blank if an argument is."""
-        if any(arg is _Missing.MISSING for arg in args):
+        conversions = [arg for arg in prepared if arg is not None]
+        if len(conversions) != len(prepared):
             return BLANK
+        args = [convert() for convert in conversions]
         name = function["name"]
         if name in self._sizes:
             _check_rows(self._sizes[name](*args))
@@ -293,7 +296,7 @@ class Runtime:
         def result(r: int, c: int) -> Value:
             try:
                 cells = [
-                    self._convert(
+                    self._prepare(
                         param, value[r][c] if isinstance(value, tuple) else value
                     )
                     for param, value in zip(params, values, strict=True)
@@ -314,22 +317,22 @@ class Runtime:
 
         Its other arguments must each be a single value.
         """
-        converted: list[object] = []
+        prepared: list[_Prepared] = []
         for i, param in enumerate(function["params"]):
             if param["type"] == "cells" or param["type"] == "ints":
                 # A repeating parameter takes all the remaining arguments.
                 given = args[i:] if param["repeating"] else args[i : i + 1]
                 if not param["optional"] and given[0] is None:
                     raise H3FunctionError("%s is required" % param["name"])
-                converted.append(self._convert_set(param, given))
+                prepared.append(self._prepare_set(param, given))
             else:
                 value = _unwrap(args[i])
                 if isinstance(value, tuple):
                     raise H3FunctionError(
                         "%s must be a single value, not a range" % param["name"]
                     )
-                converted.append(self._convert(param, value))
-        result = self._run_once(function, converted)
+                prepared.append(self._prepare(param, value))
+        result = self._run_once(function, prepared)
         if isinstance(result, (str, int, float)):
             return ((_check_value(result),),)
         _check_rows(len(result))

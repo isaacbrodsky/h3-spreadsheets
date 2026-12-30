@@ -133,7 +133,7 @@ export const hierarchy: FunctionDef[] = [
       shape: 'column',
       description: 'Each cell of the compacted set, in no particular order.',
     },
-    impl: (h3, cells) => h3.compactCells(cells),
+    impl: (h3, cells) => h3.compactCells([...new Set(cells)]),
   }),
   define({
     name: 'UNCOMPACT_CELLS',

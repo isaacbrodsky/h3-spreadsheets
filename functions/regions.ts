@@ -102,7 +102,10 @@ function ringArea(ring: Polygon[number]): number {
     sum += across * (2 + Math.sin(radians(lat)) + Math.sin(radians(next[0])));
     return next;
   });
-  return Math.abs(sum) / 2;
+  // A ring winding around the north pole measures the complementary
+  // area. Use the smaller side of the ring on the unit sphere.
+  const area = Math.abs(sum) / 2;
+  return Math.min(area, Math.abs(4 * Math.PI - area));
 }
 
 /** Estimates the cells at a resolution in a polygon. */
