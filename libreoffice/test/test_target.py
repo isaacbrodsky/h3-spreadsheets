@@ -11,7 +11,7 @@ from h3_spreadsheets.target import current_target
 
 
 class TargetTest(unittest.TestCase):
-    def test_targets(self):
+    def test_targets(self) -> None:
         for system, platform, no_gil, expected in (
             ("linux", "linux-x86_64", 0, "cp312-linux-x86_64"),
             ("linux", "linux-aarch64", None, "cp312-linux-aarch64"),

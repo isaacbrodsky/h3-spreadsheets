@@ -11,6 +11,12 @@ longitude).
 import json
 import math
 import re
+from collections.abc import Callable
+from typing import TypeVar
+
+from .definition import Point, Polygon, Ring
+
+_T = TypeVar("_T")
 
 _NUMBER = r"[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
 _WKT = re.compile(r"\s*(MULTI)?POLYGON\s*(?:(EMPTY)|\((.*)\))\s*", re.I | re.S)
@@ -23,13 +29,17 @@ class _Invalid(Exception):
     """The text is not a polygon."""
 
 
-def _ring(points):
+def _coordinate(value: object) -> float:
+    # In Python, True is an int.
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise _Invalid
+    if not math.isfinite(value):
+        raise _Invalid
+    return value
+
+
+def _ring(points: list[Point]) -> Ring:
     """Checks a ring, and drops the last point when it repeats the first."""
-    for point in points:
-        for value in point:
-            # In Python, True is an int.
-            if type(value) not in (int, float) or not math.isfinite(value):
-                raise _Invalid
     if len(points) > 1 and points[0] == points[-1]:
         points = points[:-1]
     if len(points) < 3:
@@ -37,19 +47,21 @@ def _ring(points):
     return points
 
 
-def _wkt_ring(text):
-    points = []
+def _wkt_ring(text: str) -> Ring:
+    points: list[Point] = []
     for part in text.split(","):
         match = _WKT_POINT.fullmatch(part)
         if not match:
             raise _Invalid
-        points.append((float(match[2]), float(match[1])))
+        points.append((_coordinate(float(match[2])), _coordinate(float(match[1]))))
     return _ring(points)
 
 
-def _wkt_list(pattern, read, body):
+def _wkt_list(
+    pattern: re.Pattern[str], read: Callable[[str], _T], body: str
+) -> list[_T]:
     """Reads a list of items in parentheses, with commas between them."""
-    items = []
+    items: list[_T] = []
     position = 0
     while True:
         match = pattern.match(body, position)
@@ -61,11 +73,11 @@ def _wkt_list(pattern, read, body):
         position = match.end()
 
 
-def _wkt_polygon(body):
+def _wkt_polygon(body: str) -> Polygon:
     return _wkt_list(_WKT_RING, _wkt_ring, body)
 
 
-def polygons_from_wkt(text):
+def polygons_from_wkt(text: str) -> list[Polygon]:
     """Reads the polygons of a WKT POLYGON or MULTIPOLYGON."""
     match = _WKT.fullmatch(text)
     try:
@@ -81,20 +93,25 @@ def polygons_from_wkt(text):
         raise ValueError("wkt must be a WKT POLYGON or MULTIPOLYGON") from None
 
 
-def _geojson_polygon(coordinates):
+def _geojson_point(position: object) -> Point:
+    if not isinstance(position, list) or len(position) < 2:
+        raise _Invalid
+    return (_coordinate(position[1]), _coordinate(position[0]))
+
+
+def _geojson_ring(positions: object) -> Ring:
+    if not isinstance(positions, list):
+        raise _Invalid
+    return _ring([_geojson_point(position) for position in positions])
+
+
+def _geojson_polygon(coordinates: object) -> Polygon:
     if not isinstance(coordinates, list) or not coordinates:
         raise _Invalid
-    rings = []
-    for positions in coordinates:
-        if not isinstance(positions, list) or not all(
-            isinstance(position, list) and len(position) >= 2 for position in positions
-        ):
-            raise _Invalid
-        rings.append(_ring([(position[1], position[0]) for position in positions]))
-    return rings
+    return [_geojson_ring(positions) for positions in coordinates]
 
 
-def _geojson_polygons(geometry):
+def _geojson_polygons(geometry: object) -> list[Polygon]:
     if not isinstance(geometry, dict):
         raise _Invalid
     coordinates = geometry.get("coordinates")
@@ -108,17 +125,15 @@ def _geojson_polygons(geometry):
     raise _Invalid
 
 
-def polygons_from_geojson(text):
+def polygons_from_geojson(text: str) -> list[Polygon]:
     """Reads the polygons of a GeoJSON Polygon or MultiPolygon.
 
     It can also be a Feature that has one.
     """
     try:
-        value = json.loads(text)
+        value: object = json.loads(text)
         if isinstance(value, dict) and value.get("type") == "Feature":
             value = value.get("geometry")
         return _geojson_polygons(value)
     except (_Invalid, ValueError, RecursionError):
-        raise ValueError(
-            "geojson must be a GeoJSON Polygon or MultiPolygon"
-        ) from None
+        raise ValueError("geojson must be a GeoJSON Polygon or MultiPolygon") from None

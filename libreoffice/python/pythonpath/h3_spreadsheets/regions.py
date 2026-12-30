@@ -4,13 +4,18 @@
 """Converts between polygons and cells. The Python version of functions/regions.ts."""
 
 import math
+from collections.abc import Sequence
+from typing import Literal, TypeAlias
 
 import h3
 
+from .definition import Point, Polygon, Ring
 from .split import bounds_of, split
 
+_Containment: TypeAlias = Literal["center", "full", "overlap", "bbox_overlap"]
+
 # Maps the names of each containment mode in H3 bindings to its name in h3-py.
-_CONTAINMENT = {
+_CONTAINMENT: dict[str, _Containment] = {
     "center": "center",
     "containment_center": "center",
     "containmentcenter": "center",
@@ -40,12 +45,12 @@ _MAX_SPLIT = 64
 _EARTH_RADIUS_KM = 6371.007180918475
 
 
-def _cells_in_area(area, res):
+def _cells_in_area(area: float, res: int) -> float:
     """Estimates the cells at a resolution in an area on the unit sphere."""
     return area * _EARTH_RADIUS_KM**2 / h3.average_hexagon_area(res, "km^2")
 
 
-def _cells_in_bounds(rings, res):
+def _cells_in_bounds(rings: Polygon, res: int) -> float:
     """Estimates the cells at a resolution in the bounding box of a polygon."""
     south, west, north, east = bounds_of(rings[0])
     # Like H3, treat a polygon wider than 180 degrees as crossing the
@@ -57,12 +62,12 @@ def _cells_in_bounds(rings, res):
     return _cells_in_area(math.radians(width) * height, res)
 
 
-def _ring_area(ring):
+def _ring_area(ring: Ring) -> float:
     """Computes the area of a ring on the unit sphere.
 
     Each edge goes the shorter way around.
     """
-    total = 0
+    total = 0.0
     # Each edge, starting with the one from the last point to the first.
     for (lat, lng), (next_lat, next_lng) in zip(ring[-1:] + ring[:-1], ring):
         across = math.radians(next_lng - lng)
@@ -76,9 +81,9 @@ def _ring_area(ring):
     return abs(total) / 2
 
 
-def estimate_cells(polygons, res):
+def estimate_cells(polygons: list[Polygon], res: int) -> float:
     """Estimates the cells at a resolution in several polygons."""
-    total = 0
+    total = 0.0
     for outline, *holes in polygons:
         area = _ring_area(outline)
         for hole in holes:
@@ -87,7 +92,7 @@ def estimate_cells(polygons, res):
     return total
 
 
-def _parts_of(rings, res, whole):
+def _parts_of(rings: Polygon, res: int, whole: bool) -> list[Polygon]:
     """Splits a polygon into parts that are small enough for H3.
 
     If `whole` is true, a polygon that needs splitting is refused: use it for a
@@ -107,7 +112,9 @@ def _parts_of(rings, res, whole):
     return split(rings, count)
 
 
-def polygons_to_cells(polygons, res, containment=None):
+def polygons_to_cells(
+    polygons: list[Polygon], res: int, containment: str | None = None
+) -> list[str]:
     """Finds the cells of several polygons, without duplicates."""
     name = "center" if containment is None else containment.strip().lower()
     mode = _CONTAINMENT.get(name)
@@ -116,7 +123,7 @@ def polygons_to_cells(polygons, res, containment=None):
             'containment must be "center", "full", "overlapping" or "overlapping_bbox"'
         )
     # A dict keeps the order and removes duplicates.
-    cells = {}
+    cells: dict[str, None] = {}
     for rings in polygons:
         for part in _parts_of(rings, res, mode == "full"):
             shape = h3.LatLngPoly(*part)
@@ -130,10 +137,10 @@ def polygons_to_cells(polygons, res, containment=None):
     return list(cells)
 
 
-def cells_to_polygons(cells):
+def cells_to_polygons(cells: list[str]) -> list[list[Sequence[Point]]]:
     """Outlines a set of cells as polygons."""
     # H3 can hang if a cell is repeated.
-    seen = set()
+    seen: set[str] = set()
     for cell in cells:
         if cell in seen:
             raise ValueError('cells contains "%s" more than once' % cell)

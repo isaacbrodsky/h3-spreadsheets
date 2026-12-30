@@ -203,6 +203,7 @@ test('text that is not a GeoJSON polygon', () => {
     '{"type":"Polygon"}',
     '{"type":"Polygon","coordinates":"none"}',
     '{"type":"Polygon","coordinates":{"x":0}}',
+    '{"type":"Polygon","coordinates":[5]}',
     '{"type":"Polygon","coordinates":[[]]}',
     '{"type":"Polygon","coordinates":[[[0,0],[1,0]]]}',
     '{"type":"Polygon","coordinates":[[[0,0],[1,0],[0,0]]]}',

@@ -12,8 +12,17 @@ import json
 import math
 import re
 import unittest
+from collections.abc import Iterable, Iterator
+from typing import Literal, TypeAlias, TypedDict, cast
 
 from test_runtime import BUILT, SIGNATURES, call
+
+from h3_spreadsheets.definition import Argument, CellValue, Value
+
+# An argument or result, as the Node tests write it in JSON.
+Omitted: TypeAlias = dict[Literal["omitted"], Literal[True]]
+RecordedArg: TypeAlias = CellValue | list[list[CellValue]] | Omitted
+RecordedResult: TypeAlias = Value | list[list[Value]]
 
 CALLS = BUILT.parent / "calls"
 PARAMS = {signature["name"]: signature["params"] for signature in SIGNATURES}
@@ -21,25 +30,41 @@ SHAPES = {signature["name"]: signature["shape"] for signature in SIGNATURES}
 NUMBER = re.compile(r"(-?\d+\.\d+)")
 
 
-def flat(args):
+class Recorded(TypedDict):
+    """A call that the Node tests made. The result is None if it failed."""
+
+    name: str
+    args: list[RecordedArg]
+    result: RecordedResult | None
+
+
+def flat(args: Iterable[RecordedArg]) -> Iterator[CellValue]:
     """Yields every value in the arguments."""
     for arg in args:
         if isinstance(arg, list):
-            yield from flat(arg)
-        else:
+            for row in arg:
+                yield from row
+        elif not isinstance(arg, dict):
             yield arg
 
 
-def to_calc(arg):
+def calc_value(value: CellValue) -> Value:
+    """Converts a value to the one that Calc passes. A blank is empty text."""
+    if value is None:
+        return ""
+    return value if isinstance(value, str) else float(value)
+
+
+def to_calc(arg: RecordedArg) -> Argument:
     """Converts an argument to the value that Calc passes."""
-    if arg == {"omitted": True}:
+    if isinstance(arg, dict):
         return None
     if isinstance(arg, list):
-        return tuple(tuple("" if v is None else to_calc(v) for v in row) for row in arg)
-    return arg if isinstance(arg, str) else float(arg)
+        return tuple(tuple(calc_value(value) for value in row) for row in arg)
+    return calc_value(arg)
 
 
-def calc_args(name, args):
+def calc_args(name: str, args: list[RecordedArg]) -> list[Argument] | None:
     """Converts the arguments to those that Calc passes, or None if it cannot."""
     params = PARAMS.get(name)
     if params is None:
@@ -68,7 +93,7 @@ def calc_args(name, args):
     return given
 
 
-def sort_polygons(text):
+def sort_polygons(text: str) -> str:
     """Puts the polygons of a multipolygon in one order.
 
     H3 sorts them by area, and the order of polygons with the same area depends
@@ -84,11 +109,11 @@ def sort_polygons(text):
     return text
 
 
-def rows_of(result):
+def rows_of(result: RecordedResult) -> list[list[Value]]:
     return result if isinstance(result, list) else [[result]]
 
 
-def same(actual, expected):
+def same(actual: CellValue, expected: Value) -> bool:
     """Compares values.
 
     h3-js and h3-py can differ in the last digits. Their tables of average
@@ -109,7 +134,7 @@ def same(actual, expected):
 
 
 class ConformanceTest(unittest.TestCase):
-    def test_recorded_calls(self):
+    def test_recorded_calls(self) -> None:
         lines = {
             line
             for file in CALLS.glob("*.jsonl")
@@ -118,7 +143,7 @@ class ConformanceTest(unittest.TestCase):
         self.assertTrue(lines, "No calls are recorded in %s" % CALLS)
         compared = set()
         for line in sorted(lines):
-            recorded = json.loads(line)
+            recorded = cast(Recorded, json.loads(line))
             name, expected = recorded["name"], recorded["result"]
             args = calc_args(name, recorded["args"])
             if args is None:
